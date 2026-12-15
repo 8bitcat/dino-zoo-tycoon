@@ -1,9 +1,9 @@
 {
-  "name": "toy-tycoon",
+  "name": "dino-zoo-tycoon",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Toy Tycoon (io.eightbitcat.toytycoon)",
+  "description": "Dino Zoo Tycoon (io.eightbitcat.dinotycoon)",
   "scripts": {
     "serve": "node tools/serve.mjs",
     "shots": "node tools/shot.mjs",
