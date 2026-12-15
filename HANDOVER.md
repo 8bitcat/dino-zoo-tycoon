@@ -33,10 +33,12 @@ Pusha alltid som 8bitcat utan att byta gh-konto (slapp.mjs gör det själv):
 
 ## Kvar att göra
 
-1. **AI-ljuden.** GPU-jobbet job-000138 (KO.md #51) gör 3 låtar och 21 ljud. Skripten ligger i sessionens scratchpad
-   (`dz_start.cmd`, `ut\kedja.log` → «VALJ KLAR, kod 0»). När de är klara: lägg dem i `audio/sfx` och `audio/music`
-   (namnen finns redan i `js/sound.js`, som faller tillbaka på syntljud), och släpp med `tools/slapp.mjs 1.0.1`.
-   Försvinner scratchpaden: lägg ett nytt jobb i GPU-kön med samma lista (sound.js visar alla namn).
+1. **AI-ljuden.** GPU-jobbet job-000138 (`gpu:51` i KO.md) gör 3 låtar och 28 ljud (alla effekter, inga lånade kvar).
+   Skripten ligger i [`tools/ljud/`](tools/ljud/README.md). Processen som väntar i kön kör kopian i
+   `C:\Users\palss\AppData\Local\Temp\claude\s\192724854954\scratchpad\dz\` (logg `ut\kedja.log`).
+   `tools/ljud/slapp_nar_klart.sh` väntar på «VALJ KLAR, kod 0» och släpper då nästa 1.0.x med `tools/slapp.mjs`
+   och säger till Carl i Tornet-appen (logg `tools/ljud/ut/slapp.log`). Har den inte släppt något: kolla loggarna,
+   eller kör om från repot enligt `tools/ljud/README.md`.
 2. **G4 och G6.** Priser i spelvaluta och erbjudanden från servern, och App Store Server Notifications V2 till
    `dinotycoon.8bitcat.io` (köp och återbetalningar). Det är bara serverkod och kräver inget nytt bygge.
 3. **Bonusreglerna 11–15** (månadshändelse, Game Center, PPO, säsongspass, «Vi saknar dig» 3/7/14) i 1.1.
