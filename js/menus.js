@@ -123,56 +123,58 @@ export function makeMenus(G) {
   DRAW.hatch = (c, a) => {
     const res = a.res;
     a.t += 1 / 60;
-    // bakgrund: mörkt med strålar i sällsynthetens färg
+    // Hela kläckscenen ritas i dubbel skala (text också), så att skärmen har EN pixelstorlek och ungen syns ordentligt.
+    const Z = 2, W2 = ui.W >> 1, H2 = ui.H >> 1;
     c.fillStyle = '#1a1214'; c.fillRect(0, 0, ui.W, ui.H);
     ui.block(0, 0, ui.W, ui.H, () => tap());
-    const cx = ui.W >> 1, cy = (ui.H >> 1) - 6;
+    c.save(); c.scale(Z, Z);
+    const cx = W2 >> 1, cy = (H2 >> 1) + 4;
     const rar = SPECIES[res.sp].rar, col = RARITY[rar].col;
     const opened = a.taps >= 3;
     if (opened) {
       a.ot = (a.ot || 0) + 1 / 60;
-      // strålar
       c.save(); c.translate(cx, cy);
       for (let k = 0; k < 14; k++) {
         c.rotate(Math.PI * 2 / 14 + (k === 0 ? a.ot * 0.25 : 0));
         c.fillStyle = k % 2 ? col : 'rgba(255,248,236,0.25)';
         c.globalAlpha = Math.min(0.5, a.ot);
-        c.beginPath(); c.moveTo(0, 0); c.lineTo(-14, -ui.W); c.lineTo(14, -ui.W); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(-7, -W2); c.lineTo(7, -W2); c.closePath(); c.fill();
       }
       c.restore(); c.globalAlpha = 1;
     }
+    let btn = null;
     if (!opened) {
-      // ägget skakar mer för varje tryck
-      const sh = a.taps * 1.5 + 0.6;
+      const sh = a.taps * 0.8 + 0.4;
       const dx = Math.round(Math.sin(a.t * (14 + a.taps * 6)) * sh);
       const eg = eggBig(a.res.eggKind || res.sp, { crack: a.taps, mut: !!res.mut });
-      if (eg) c.drawImage(eg, cx - eg.width + dx, cy - eg.height + 10, eg.width * 2, eg.height * 2);
-      text(c, L(['Tap the egg!', 'Tryck på ägget!']), cx, ui.H - 40, { big: true, align: 'center', color: C.cream });
-      for (let k = 0; k < 3; k++) { c.fillStyle = k < a.taps ? C.gold : '#5a3a26'; c.fillRect(cx - 14 + k * 11, ui.H - 24, 7, 7); }
+      if (eg) c.drawImage(eg, cx - (eg.width >> 1) + dx, cy - eg.height + 16);
+      text(c, L(['Tap the egg!', 'Tryck på ägget!']), cx, H2 - 22, { big: true, align: 'center', color: C.cream });
+      for (let k = 0; k < 3; k++) { c.fillStyle = k < a.taps ? C.gold : '#5a3a26'; c.fillRect(cx - 7 + k * 6, H2 - 7, 3, 3); }
     } else if (!res.ok) {
-      text(c, L(['The egg was empty…', 'Ägget var tomt …']), cx, cy - 20, { big: true, align: 'center', color: C.cream });
-      para(c, L(['Not every egg hatches. You got research points and 2 amber from the shell.', 'Alla ägg kläcks inte. Du fick forskningspoäng och 2 bärnsten ur skalet.']), cx - 130, cy, 260, { align: 'center', color: '#e0c890' });
-      button(c, cx - 50, ui.H - 40, 100, 24, L(['OK', 'OK']), () => finish(), { color: 'yellow' });
+      text(c, L(['The egg was empty…', 'Ägget var tomt …']), cx, cy - 34, { big: true, align: 'center', color: C.cream });
+      para(c, L(['No dino this time. You got research points and 2 amber.', 'Ingen dino den här gången. Du fick forskningspoäng och 2 bärnsten.']), cx - 100, cy - 16, 200, { align: 'center', color: '#e0c890' });
+      btn = [cx - 30, H2 - 22, 60, 18, L(['OK', 'OK']), () => finish(), 'yellow', null];
     } else {
-      const z = 3;
       const fr = dinoFrame(res.sp, { baby: true, anim: 'happy', frame: Math.floor(a.ot * 6) % 4, mut: res.mut });
-      if (fr) c.drawImage(fr, cx - fr.width * z / 2, cy - fr.height * z + 30, fr.width * z, fr.height * z);
-      // skalbitar
-      if (!a.bits) { a.bits = (shellBits(a.res.eggKind || res.sp) || []).map((b) => ({ b, x: cx, y: cy, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 80 })); }
-      for (const p of a.bits) { p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 220 / 60; if (p.y < ui.H) c.drawImage(p.b, Math.round(p.x), Math.round(p.y), p.b.width * 2, p.b.height * 2); }
-      // namnskylt
+      if (fr) c.drawImage(fr, Math.round(cx - fr.width / 2), cy + 10 - fr.height);
+      if (!a.bits) { a.bits = (shellBits(a.res.eggKind || res.sp) || []).map((b) => ({ b, x: cx, y: cy, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 40 })); }
+      for (const p of a.bits) { p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 110 / 60; if (p.y < H2) c.drawImage(p.b, Math.round(p.x), Math.round(p.y)); }
       const name = spName(res.sp) + (res.mut ? ' · ' + L(MUTATIONS[res.mut].n) : '');
-      const w0 = Math.max(180, tw(name, true) + 30);
-      nine(c, 'band', cx - w0 / 2, 14, w0, 20);
-      text(c, name, cx, 21, { big: true, align: 'center', color: C.cream, shadow: C.dark });
-      text(c, L(RARITY[rar].n).toUpperCase() + (res.mut ? '  ★ ' + L(['MUTANT', 'MUTANT']) : ''), cx, 40, { big: true, align: 'center', color: res.mut ? MUTATIONS[res.mut].col : col, shadow: C.dark });
-      if (res.first) text(c, L(['New species in the Dino Book!', 'Ny art i Dinoboken!']), cx, 54, { align: 'center', color: C.gold, shadow: C.dark });
-      icon(c, sexIcon(res.dino), cx - 8, cy + 36);
-      button(c, cx - 60, ui.H - 34, 120, 24, L(['Find it a home', 'Ge den ett hem']), () => finish(true), { color: 'green', name: 'hatch_home' });
-      // konfetti
-      a.conf ||= Array.from({ length: 40 }, () => ({ x: Math.random() * ui.W, y: -Math.random() * 100, v: 30 + Math.random() * 50, c: [C.gold, col, '#e8604c', '#86c04a', '#fff8ec'][(Math.random() * 5) | 0] }));
-      for (const p of a.conf) { p.y += p.v / 60; c.fillStyle = p.c; c.fillRect(Math.round(p.x + Math.sin(p.y / 9) * 4), Math.round(p.y), 2, 2); }
+      const nm = fit(name, W2 - 24, true);
+      const w0 = Math.min(W2 - 8, Math.max(110, tw(nm, true) + 20));
+      nine(c, 'band', cx - (w0 >> 1), 3, w0, 18);
+      text(c, nm, cx, 8, { big: true, align: 'center', color: C.cream, shadow: C.dark });
+      text(c, L(RARITY[rar].n).toUpperCase() + (res.mut ? ' ★ ' + L(['MUTANT', 'MUTANT']) : ''), cx, 25, { align: 'center', color: res.mut ? MUTATIONS[res.mut].col : col, shadow: C.dark });
+      if (res.first) text(c, L(['New in the Dino Book!', 'Ny i Dinoboken!']), cx, 35, { align: 'center', color: C.gold, shadow: C.dark });
+      icon(c, sexIcon(res.dino), cx + 14, cy - 6);
+      btn = [cx - 46, H2 - 21, 92, 18, L(['Find it a home', 'Ge den ett hem']), () => finish(true), 'green', 'hatch_home'];
+      a.conf ||= Array.from({ length: 30 }, () => ({ x: Math.random() * W2, y: -Math.random() * 50, v: 15 + Math.random() * 25, c: [C.gold, col, '#e8604c', '#86c04a', '#fff8ec'][(Math.random() * 5) | 0] }));
+      for (const p of a.conf) { p.y += p.v / 60; c.fillStyle = p.c; c.fillRect(Math.round(p.x + Math.sin(p.y / 9) * 2), Math.round(p.y), 1, 1); }
     }
+    if (btn) button(c, btn[0], btn[1], btn[2], btn[3], btn[4], null, { color: btn[6], big: true });
+    c.restore();
+    // träffytan för knappen i skärmens skala
+    if (btn) { ui.hit(btn[0] * Z, btn[1] * Z, btn[2] * Z, btn[3] * Z, btn[5]); if (btn[7]) ui.named.set(btn[7], { x: btn[0] * Z, y: btn[1] * Z, w: btn[2] * Z, h: btn[3] * Z }); }
     function tap() {
       if (opened) return;
       a.taps++; play('crack');
@@ -300,7 +302,7 @@ export function makeMenus(G) {
     const r = box(c, 380, 200, d.name);
     slot(c, r.x, r.y, 96, 80);
     const fr = dinoFrame(d.sp, { baby: d.grow < 1, anim: 'idle', frame: Math.floor(M.t * 4) % 4, mut: d.mut });
-    if (fr) { const z = fr.width > 46 ? 1 : 2; c.drawImage(fr, r.x + 48 - fr.width * z / 2, r.y + 72 - fr.height * z, fr.width * z, fr.height * z); }
+    if (fr) { const z = 1; c.drawImage(fr, r.x + 48 - fr.width * z / 2, r.y + 72 - fr.height * z, fr.width * z, fr.height * z); }
     text(c, spName(d.sp), r.x + 104, r.y, { big: true });
     icon(c, sexIcon(d), r.x + 104 + tw(spName(d.sp), true) + 4, r.y - 4);
     text(c, L(RARITY[sp.rar].n) + (d.mut ? ' · ' + L(MUTATIONS[d.mut].n) : '') + (d.grow < 1 ? ' · ' + L(['baby', 'unge']) : ''), r.x + 104, r.y + 13, { color: d.mut ? C.blue : C.ink2 });
@@ -675,12 +677,12 @@ export function makeStart(G) {
     // parken lever i bakgrunden
     if (G.demo) {
       G.demo.sim.update(dt);
-      layers.world(G.demo.cam, (c) => { G.demo.cam.x += dt * 4; if (G.demo.cam.x > 560) G.demo.cam.x = 100; drawWorldRef(c, G.demo, sc.t); });
+      layers.world(G.demo.cam, (c) => { const cm = G.demo.cam; cm.dir ||= 1; cm.x += dt * 5 * cm.dir; const mx = 48 * 16 - ui.W; if (cm.x > mx) { cm.x = mx; cm.dir = -1; } if (cm.x < 0) { cm.x = 0; cm.dir = 1; } drawWorldRef(c, G.demo, sc.t); });
     }
     layers.ui((c) => {
       c.fillStyle = 'rgba(42,28,30,0.35)'; c.fillRect(0, 0, ui.W, ui.H);
       const lg = logo();
-      const z = lg && lg.width * 2 < ui.W * 0.6 ? 2 : 1;
+      const z = 1;
       if (lg) c.drawImage(lg, (ui.W - lg.width * z) >> 1, 10, lg.width * z, lg.height * z);
       const bw = 150, x = (ui.W - bw) >> 1, y = Math.max(80, 18 + (lg ? lg.height * z : 40));
       button(c, x, y, bw, 30, L(['Play', 'Spela']), () => G.play(), { color: 'green', big: true, icon: 'play', name: 'start_play' });

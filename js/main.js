@@ -1,0 +1,253 @@
+// Dino Zoo Tycoon – start. En canvas i enhetens egna pixlar. Allt ritas i UI-pixlar med en HELTALSSKALA (aldrig
+// bråkskala, aldrig suddigt), så att UI-höjden blir ca 225–250 pixlar. Parken ritas med samma skala × zoom (1–3).
+// Scenerna: start → spelet. Ovanpå ligger rutorna i menus.js och guiden i guide.js.
+import { ui, C, text, tw, nine } from './gui.js';
+import { unlockAudio, play, music } from './sound.js';
+import { L, LANG } from './i18n.js';
+import { newSave, makeSim, fixSave, incubCount } from './sim.js';
+import { makeGame } from './game.js';
+import { makeMenus, makeStart, setStartRenderer } from './menus.js';
+import { drawWorld } from './render.js';
+import { VERSION, STATS_APP, APP_STORE_ID, BUNDLE, KEY } from './config.js';
+import { startaAppuppdatering } from './appupdate.js';
+import { happyMoment } from './rate.js';
+import { owns, bindGive, kop, PRODUCTS } from './kop.js';
+import { startShop } from './shop.js';
+import { startNotify, canAsk } from './notify.js';
+import { makeGuide } from './guide.js';
+import { SPECIES, RARITY } from './data.js';
+import { addEnc, addObj, interior } from './world.js';
+
+startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d', { alpha: false });
+let S = 4, dpr = 1;
+const probe = document.createElement('div');
+probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+document.body.appendChild(probe);
+let lastSafe = -1;
+function safeInset() {
+  const cs = getComputedStyle(probe);
+  let m = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
+  const native = !!window.Capacitor?.isNativePlatform?.();
+  if (!m && native && window.innerWidth / window.innerHeight > 1.9) m = 50;
+  return m;
+}
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const cw = Math.round(window.innerWidth * dpr), ch = Math.round(window.innerHeight * dpr);
+  canvas.width = cw; canvas.height = ch;
+  canvas.style.width = window.innerWidth + 'px'; canvas.style.height = window.innerHeight + 'px';
+  S = Math.max(1, Math.floor(Math.min(ch / 225, cw / 470)));
+  ui.S = S; ui.W = Math.floor(cw / S); ui.H = Math.floor(ch / S);
+  const m = safeInset(); lastSafe = m;
+  ui.safeL = ui.safeR = Math.ceil(m * dpr / S);
+}
+setInterval(() => { if (safeInset() !== lastSafe) resize(); }, 500);
+
+// ---------- sparningen ----------
+const SAVE = KEY + '.save', PROG = KEY + '.prog';
+const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full eller privat */ } };
+const prog = readJSON(PROG, { days: [], sessions: 0, happy: 0 });
+prog.sessions = (prog.sessions || 0) + 1;
+function serialize(s) { const o = { ...s }; delete o._W; return o; }
+
+const G = {
+  s: null, sim: null, game: null, menus: null, scene: null, sceneName: null,
+  st8(h, extra) { try { window.stats8?.h(h, extra); } catch { /* ingen statistik */ } },
+  persist() { if (!G.s) return; G.s.lastSeen = Date.now(); writeJSON(SAVE, serialize(G.s)); writeJSON(PROG, prog); },
+  load() {
+    let s = readJSON(SAVE, null);
+    const fresh = !s || s.v !== 1;
+    if (fresh) { s = newSave(); G.st8('spel_start'); }
+    G.s = fixSave(s);
+    G.sim = makeSim(G.s, {
+      owns, L, sound: play,
+      researchBoost: () => 1,
+      on: (ev, a) => G.onSim(ev, a),
+    });
+    bindGive((r) => G.sim.give(r));
+    if (!fresh) { const off = G.sim.offline(); if (off) G.pendingOffline = off; }
+    return fresh;
+  },
+  play() {
+    if (!G.s) G.load();
+    G.goto('game');
+    if (G.pendingOffline) { G.menus.show('offline', G.pendingOffline); G.pendingOffline = null; }
+    G.guide.maybeStart();
+    G.maybeStarter();
+  },
+  newPark() { localStorage.removeItem(SAVE); G.s = null; G.load(); G.guide.reset(); G.play(); },
+  goto(name) {
+    G.menus.closeAll();
+    G.sceneName = name;
+    if (name === 'game') { G.game = makeGame(G); G.scene = G.game; music('dag'); }
+    else { G.persist(); G.scene = makeStart(G); music('meny'); }
+    window.__dz.scene = name;
+  },
+  openPause() { G.menus.show('pause'); },
+  openShop(k = null) { G.menus.show('shop', k === 'eggs' ? 'eggs' : null); },
+  toast(m) { G.game?.toast(m); },
+  happy(why) { prog.happy = (prog.happy || 0) + 1; happyMoment(why, Math.max(prog.days.length, prog.happy >= 3 ? 3 : 0)); },
+  openUrl(u) { try { window.open(u, '_blank'); } catch { /* ok */ } },
+  share() {
+    const url = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+    const txt = L(['Come and see my dinosaur park in Dino Zoo Tycoon!', 'Kom och titta på min dinosauriepark i Dino Zoo Tycoon!']);
+    try { if (window.flerspel8?.dela) { window.flerspel8.dela({ id: APP_STORE_ID, text: txt }); return; } } catch { /* ok */ }
+    try { navigator.share?.({ text: txt, url }) ?? navigator.clipboard?.writeText(txt + ' ' + url); } catch { /* ok */ }
+  },
+  moreGames() { return G._more || []; },
+  // efter första kläckningen: notisfrågan (spelets egen ruta först)
+  afterFirstWin() { if (canAsk()) setTimeout(() => { if (!G.menus.open) G.menus.show('notis'); else G.notisLater = true; }, 1500); },
+  // startpaketet (G2): en gång, efter första framgången, från session 3, i 72 timmar
+  maybeStarter() {
+    if (owns('starter') || prog.starterShown || prog.sessions < 3 || !(G.s?.stats.hatched >= 1)) return;
+    prog.starterShown = Date.now(); writeJSON(PROG, prog);
+    setTimeout(() => { if (!G.menus.open) { G.menus.show('starter'); G.st8('erbjudande_visat'); } }, 2500);
+  },
+  onSim(ev, a) {
+    if (ev === 'nope') { G.game?.toast(a.arg != null ? L(a.why, Array.isArray(a.arg) ? L(a.arg) : a.arg) : a.why); play('fel'); if (a.money && !G.menus.open) { /* kort väg till butiken */ } }
+    if (ev === 'pop') G.game?.pop(a);
+    if (ev === 'level') { play('fanfare'); G.menus.show('level', a); G.st8('niva', { niva: a }); G.happy('niva'); }
+    if (ev === 'nestEgg') { play('kvitter'); G.game?.toast(L(['A nest has an egg! Tap the nest to collect it.', 'Ett bo har ett ägg! Tryck på boet för att plocka det.'])); }
+    if (ev === 'goal') { play('star'); G.game?.toast(L(['Goal reached – tap the goal bar for your reward!', 'Målet nått – tryck på målraden för belöningen!'])); }
+    if (ev === 'researched') { G.game?.toast(a.egg ? L(['Research done – a {0} egg is in the hatchery!', 'Forskningen klar – ett {0}-ägg ligger i kläckeriet!'], L(SPECIES[a.egg].n)) : L(['Research done: {0}', 'Forskningen klar: {0}'], L(a.n))); G.st8('forskning'); }
+    if (ev === 'diet') { G.game?.toast(a.ok ? L(['Yum! {0} eats {1}.', 'Mums! {0} äter {1}.'], L(SPECIES[a.sp].n), L(['this', 'det här'])) : L(['{0} sniffs it and walks away. Try another food!', '{0} nosar och går därifrån. Prova en annan mat!'], L(SPECIES[a.sp].n))); }
+    if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
+    if (ev === 'grown') { G.game?.toast(L(['{0} is all grown up!', '{0} är fullvuxen!'], a.name)); }
+    if (ev === 'day') { G.persist(); }
+  },
+};
+window.__dz = { G, scene: null, prog };
+G.menus = makeMenus(G);
+G.guide = makeGuide(G);
+resize();
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+// ---------- startskärmens levande park ----------
+setStartRenderer((c, demo, t) => drawWorld(c, demo.s, demo.sim, demo.cam, ui.W / demo.cam.z, ui.H / demo.cam.z, t, {}));
+window.__dz.guide = G.guide;
+function makeDemo() {
+  const s = newSave(); s.cash = 1e6; s.lvl = 12; s.research.done.push('r_stone', 'r_steel');
+  const sim = makeSim(s, { owns: () => false });
+  const g = s.objs.find((o) => o.k === 'gate');
+  const mk = (x, y, w, h, lv, ter, sps, dec) => {
+    const e = addEnc(s, x, y, w, h, lv), i = interior(e);
+    if (ter) for (let yy = i.y; yy < i.y + i.h; yy++) for (let xx = i.x; xx < i.x + i.w; xx++) if ((xx * 7 + yy * 3) % 5 < 2) s.tiles[yy * 48 + xx] = ter;
+    for (const [k, dx, dy] of dec) { try { addObj(s, k, i.x + dx, i.y + dy); } catch { /* ok */ } }
+    for (const sp of sps) { const d = { id: s.nextId++, sp, sex: Math.random() < 0.5 ? 'm' : 'f', grow: 1, enc: e.id, x: (i.x + 1 + Math.random() * (i.w - 2)) * 16, y: (i.y + 1 + Math.random() * (i.h - 2)) * 16, dir: 1, hunger: 0.2, happy: 0.9, name: 'x' }; s.dinos.push(d); }
+  };
+  mk(g.x - 9, g.y - 13, 8, 7, 1, 3, ['proto', 'proto', 'proto'], [['trough', 1, 1], ['rock_small', 4, 3], ['cactus', 5, 1]]);
+  mk(g.x + 4, g.y - 13, 9, 7, 3, 0, ['trike', 'trike'], [['trough', 1, 1], ['bush', 5, 2], ['tree_oak', 6, 4]]);
+  mk(g.x - 9, g.y - 5, 8, 6, 2, 4, ['stego', 'stego'], [['tree_conifer', 1, 1], ['fern', 3, 2], ['trough', 5, 1]]);
+  for (let x = g.x - 9; x <= g.x + 12; x++) s.tiles[(g.y - 14) * 48 + x] = 1;
+  for (const [k, x, y] of [['kiosk_snack', g.x + 5, g.y - 4], ['bench', g.x + 3, g.y - 5], ['bin', g.x + 4, g.y - 5]]) { try { addObj(s, k, x, y); } catch { /* ok */ } }
+  s.entry = 5;
+  sim.computeEnv(); sim.computeRating();
+  return { s, sim, cam: { x: (g.x - 14) * 16, y: (g.y - 15) * 16, z: 1 } };
+}
+
+// ---------- rita ----------
+let last = performance.now();
+const layers = {
+  world(cam, f) {
+    ctx.save();
+    const z = S * cam.z;
+    ctx.setTransform(z, 0, 0, z, -Math.round(cam.x * z), -Math.round(cam.y * z));
+    ctx.imageSmoothingEnabled = false;
+    f(ctx);
+    ctx.restore();
+  },
+  ui(f) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false; f(ctx); ctx.restore(); },
+};
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#2a1c1e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ui.begin(); ui.markScrolls(); ui.named.clear();
+  try {
+    G.scene?.draw(ctx, dt, layers);
+    layers.ui((c) => { G.menus.draw(c); G.guide.draw(c, dt); });
+  } catch (e) { console.error(e); }
+  if (G.notisLater && !G.menus.open) { G.notisLater = false; G.menus.show('notis'); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- inmatning ----------
+const pts = new Map();
+let pinch0 = 0, mid0 = null, pinched = false;
+const toUi = (e) => [Math.floor(e.clientX * dpr / S), Math.floor(e.clientY * dpr / S)];
+canvas.addEventListener('pointerdown', (e) => {
+  unlockAudio();
+  canvas.setPointerCapture?.(e.pointerId);
+  const [x, y] = toUi(e);
+  pts.set(e.pointerId, { x, y, sx: x, sy: y });
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); mid0 = [(a.x + b.x) / 2, (a.y + b.y) / 2]; pinched = true; G.scene?.cancelDrag?.(); return; }
+  const r = ui.pointerDown(x, y);
+  const p = pts.get(e.pointerId);
+  p.ui = !!r; p.scroll = ui.scrollAt(x, y); if (p.scroll) p.sy0 = p.scroll.y;
+  if (!r && !G.menus.open) G.scene?.pointerDown?.(x, y);
+});
+canvas.addEventListener('pointermove', (e) => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const [x, y] = toUi(e); p.x = x; p.y = y;
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mid = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    if (mid0) G.scene?.pan?.(mid[0] - mid0[0], mid[1] - mid0[1]); mid0 = mid;
+    if (pinch0 && Math.abs(d - pinch0) > 30) { G.scene?.zoom?.(d > pinch0 ? 1 : -1, mid[0], mid[1]); pinch0 = d; }
+    return;
+  }
+  if (p.scroll) { if (Math.abs(y - p.sy) > 3) p.scrolled = true; p.scroll.y = Math.max(0, Math.min(p.scroll.max, p.sy0 - (y - p.sy))); return; }
+  if (!p.ui && !G.menus.open && !pinched) G.scene?.pointerMove?.(x, y);
+});
+function up(e) {
+  const p = pts.get(e.pointerId); if (!p) return;
+  pts.delete(e.pointerId);
+  if (pinched) { if (!pts.size) { pinched = false; mid0 = null; } return; }
+  const [x, y] = toUi(e);
+  const moved = Math.abs(x - p.sx) + Math.abs(y - p.sy) > 5;
+  if (p.scroll && p.scrolled) return;
+  if (p.ui) { if (!moved || p.scroll) ui.tap(p.sx, p.sy); ui.pointerDown(-1, -1); return; }
+  if (!G.menus.open) G.scene?.pointerUp?.(x, y);
+  ui.pointerDown(-1, -1);
+}
+canvas.addEventListener('pointerup', up);
+canvas.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); if (!pts.size) { pinched = false; mid0 = null; } ui.pointerDown(-1, -1); });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = toUi(e); const s = ui.scrollAt(x, y); if (s) { s.y = Math.max(0, Math.min(s.max, s.y + e.deltaY * 0.3)); return; } G.scene?.wheel?.(e.deltaY); }, { passive: false });
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if (G.menus.open) G.menus.hide(); else if (G.sceneName === 'game') G.openPause(); }
+});
+
+// ---------- appen kommer fram / går undan ----------
+document.addEventListener('visibilitychange', () => { if (document.hidden) G.persist(); else if (G.s) { const off = G.sim.offline(); if (off && G.sceneName === 'game') G.menus.show('offline', off); } });
+window.addEventListener('pagehide', () => G.persist());
+setInterval(() => G.persist(), 15000);
+{
+  const d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (!prog.days.includes(k)) { prog.days.push(k); if (prog.days.length > 90) prog.days.shift(); }
+  writeJSON(PROG, prog);
+}
+
+// ---------- Fler spel ----------
+async function loadMore() {
+  try {
+    const list = await window.flerspel8?.hamta?.({ app: STATS_APP, bundle: BUNDLE, reserv: [] });
+    G._more = (list || []).map((a) => { const im = new Image(); im.src = a.ikon || a.icon || ''; return { namn: a.namn || a.name, genre: a.genre || '', url: a.url || a.lank, img: im }; });
+  } catch { G._more = []; }
+}
+
+// ---------- start ----------
+try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); } catch { /* ingen statistik */ }
+G.load();
+startNotify(G);
+startShop(() => G.persist());
+G.demo = makeDemo();
+G.goto('start');
+loadMore();
+requestAnimationFrame((n) => { last = n; frame(n); });
+// testerna
+window.__dz.newGame = () => { localStorage.removeItem(SAVE); G.s = null; G.load(); G.play(); };
+window.__dz.ui = ui;

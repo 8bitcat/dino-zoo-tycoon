@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Prov: ui.js</title>
+<style>
+  html, body { margin: 0; background: #3c7a34; }
+  #wrap { position: relative; width: 1584px; margin: 0 auto; }
+  canvas { display: block; width: 1584px; image-rendering: pixelated; }
+  #ikon { position: absolute; left: 1338px; top: 24px; width: 192px; height: 192px; image-rendering: pixelated; border-radius: 42px; }
+  #ikon2 { position: absolute; left: 1218px; top: 120px; width: 96px; height: 96px; border-radius: 21px; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas><img id="ikon" alt=""><img id="ikon2" alt=""></div>
+<script type="module">
+import * as UI from '/js/art/ui.js';
+const { panel, drawPanel, icon, emote, FONT, textW, drawText, logo, appIcon, hasGlyph } = UI;
+
+const KRAV_IKONER = ('coin, amber, egg, dino, build, path, fence, trough, nest, tree, tree_conifer, tree_palm, fern, bush, rock, rock_big, cactus, flowers, kiosk, drink, icecream, gift_shop, bin, bench, toilet, lamp, fountain, statue, gate, hatchery, lab, staff, keeper, janitor, scientist, food_fern, food_fruit, food_meat, food_fish, food_bugs, ter_grass, ter_sand, ter_water, ter_mud, ter_rock, research, book, shop, gift, settings, close, star, star_empty, heart, guest, trash, play, pause, speed, info, lock, check, arrow_up, arrow_down, arrow_left, arrow_right, hand, music, sound, bell, share, more, trophy, map, bulldoze, move, zoom_in, zoom_out, mutant, calendar, fire, crown, friends, visit, male, female, dna, hourglass, plus, minus, land, rating, warning, back, menu, cam, flag').split(', ');
+const KRAV_PANELER = 'panel panel_dark band btn_green btn_green_down btn_yellow btn_yellow_down btn_red btn_red_down btn_blue btn_blue_down tab tab_on slot tooltip bar_bg'.split(' ');
+const KRAV_EMO = 'heart angry fear zzz hungry happy sad trash toilet money question exclaim music egg'.split(' ');
+const KRAV_TECKEN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789åäöæøéèêëáàâãíìîïóòôõúùûüçñßłńśźżąęčďěňřšťůžğışİ¿¡ÅÄÖÆØÉÈÊËÁÀÂÃÍÌÎÏÓÒÔÕÚÙÛÜÇÑŁŃŚŹŻĄĘČĎĚŇŘŠŤŮŽĞŞýÝćĆœŒÿ.,;:!?\'"-«»“”„‚’…–—·×+%/:()!?€$£';
+for (const n of KRAV_IKONER) if (!UI.ICON_NAMES.includes(n)) console.error('ikon saknas: ' + n);
+for (const n of KRAV_PANELER) if (!UI.PANEL_NAMES.includes(n)) console.error('panel saknas: ' + n);
+for (const n of KRAV_EMO) if (!UI.EMOTE_NAMES.includes(n)) console.error('pratbubbla saknas: ' + n);
+for (const big of [false, true]) { const m = [...KRAV_TECKEN].filter((ch) => !hasGlyph(ch, big)); if (m.length) console.error('tecken saknas (' + (big ? 'big' : 'small') + '): ' + m.join(' ')); }
+
+const W = 528, H = 1500;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#4c8a36'; g.fillRect(0, 0, W, H);
+const T = (s, x, y, o) => drawText(g, s, x, y, o);
+const LJUS = { color: '#fff8ec', shadow: '#2f5a26' };
+
+// ---- logga + appikon
+g.drawImage(logo(), 8, 6);
+T('logo()  180×56', 8, 66, LJUS);
+T('appIcon() 1024×1024', 404, 76, LJUS);
+const url = appIcon().toDataURL('image/png');
+document.getElementById('ikon').src = url; document.getElementById('ikon2').src = url;
+// loggan på pergament och mörkt trä
+drawPanel(g, 'panel', 196, 4, 196, 68); g.drawImage(logo(), 204, 10);
+
+// ---- paneler: naturlig storlek och utdragna
+let y = 84;
+T('PANELER (9-delade): naturlig storlek, sedan utdragna', 8, y, { ...LJUS, big: true }); y += 14;
+let x = 8;
+for (const n of ['panel', 'panel_dark', 'band', 'slot', 'tooltip', 'tab', 'tab_on', 'bar_bg']) {
+  const p = panel(n); g.drawImage(p.img, x, y);
+  T(n, x, y + p.img.height + 3, LJUS); T(p.img.width + '×' + p.img.height + ' s' + p.slice, x, y + p.img.height + 13, LJUS);
+  x += Math.max(p.img.width, textW(n), 44) + 10;
+}
+y += 54;
+drawPanel(g, 'panel', 8, y, 150, 86);
+drawPanel(g, 'band', 30, y - 5, 106, 18); T('Dinosaurier', 83, y - 1, { big: true, color: '#fff4dc', shadow: '#56321e', align: 'c' });
+for (let i = 0; i < 4; i++) { drawPanel(g, 'slot', 18 + i * 32, y + 20, 28, 28); g.drawImage(icon(['egg', 'dino', 'amber', 'lock'][i]), 24 + i * 32, y + 26); }
+drawPanel(g, 'bar_bg', 18, y + 54, 124, 8); drawPanel(g, 'bar_fill', 19, y + 55, 80, 6);
+drawPanel(g, 'bar_bg', 18, y + 66, 60, 8); drawPanel(g, 'bar_fill_yellow', 19, y + 67, 30, 6);
+drawPanel(g, 'bar_bg', 82, y + 66, 60, 8); drawPanel(g, 'bar_fill_red', 83, y + 67, 12, 6);
+// flikar ovanpå en panel
+drawPanel(g, 'tab', 208, y - 2, 40, 16); drawPanel(g, 'tab', 250, y - 2, 40, 16); drawPanel(g, 'tab_on', 166, y - 4, 40, 18);
+drawPanel(g, 'panel', 164, y + 12, 130, 74);
+drawPanel(g, 'tab_on', 166, y - 4, 40, 18);
+g.drawImage(icon('dino'), 178, y - 2); g.drawImage(icon('build'), 220, y + 1); g.drawImage(icon('shop'), 262, y + 1);
+T('Triceratops', 176, y + 26, { big: true }); T('Växtätare · Nöjd', 176, y + 40); g.drawImage(icon('heart'), 264, y + 22);
+drawPanel(g, 'btn_green', 176, y + 56, 60, 22); T('Mata', 206, y + 62, { big: true, color: '#fff8ec', shadow: '#386c2e', align: 'c' });
+drawPanel(g, 'btn_red', 240, y + 56, 44, 22); T('Sälj', 262, y + 62, { big: true, color: '#fff8ec', shadow: '#8c2636', align: 'c' });
+// mörk panel
+drawPanel(g, 'panel_dark', 302, y - 4, 110, 90);
+T('Pengar', 312, y + 6, { color: '#f2e0b8' }); g.drawImage(icon('coin'), 312, y + 16); T('12 450', 332, y + 20, { big: true, color: '#fff0a0', shadow: '#3a2012' });
+g.drawImage(icon('amber'), 312, y + 36); T('38', 332, y + 40, { big: true, color: '#ffd080', shadow: '#3a2012' });
+drawPanel(g, 'bar_bg', 312, y + 58, 90, 8); drawPanel(g, 'bar_fill_blue', 313, y + 59, 55, 6);
+drawPanel(g, 'btn_yellow', 312, y + 68, 90, 18 + 0); T('Köp mark', 357, y + 72, { color: '#56321e', align: 'c' });
+// pratbubbla utdragen
+drawPanel(g, 'tooltip', 420, y - 4, 100, 44); T('Tryck på ägget för', 428, y + 5); T('att kläcka det!', 428, y + 15); g.drawImage(icon('hand'), 496, y + 20);
+drawPanel(g, 'tooltip', 420, y + 46, 36, 16); drawPanel(g, 'slot', 462, y + 46, 58, 40); drawPanel(g, 'panel', 420, y + 66, 36, 20);
+y += 96;
+
+// ---- knappar
+T('KNAPPAR: uppe och nedtryckta (läppen 2 rader försvinner)', 8, y, { ...LJUS, big: true }); y += 14;
+x = 8;
+for (const [n, txt, sk] of [['btn_green', 'Kläck!', '#386c2e'], ['btn_yellow', 'Bygg', '#a87020'], ['btn_red', 'Riv', '#8c2636'], ['btn_blue', 'Besök', '#284a88']]) {
+  for (const d of [0, 1]) {
+    const nn = n + (d ? '_down' : ''), p = panel(nn);
+    g.drawImage(p.img, x, y);
+    drawPanel(g, nn, x + 20, y, 56, 24);
+    T(txt, x + 48, y + 7 + d * 2, n === 'btn_yellow' ? { big: true, color: '#56321e', align: 'c' } : { big: true, color: '#fff8ec', shadow: sk, align: 'c' });
+    drawPanel(g, nn, x + 80, y, 22, 22); g.drawImage(icon(['check', 'build', 'bulldoze', 'visit'][['btn_green', 'btn_yellow', 'btn_red', 'btn_blue'].indexOf(n)]), x + 83, y + 2 + d * 2);
+    T(nn, x, y + 28, LJUS);
+    x += 108;
+    if (x > W - 100) { x = 8; y += 42; }
+  }
+}
+y += 6;
+
+// ---- pratbubblor
+T('PRATBUBBLOR 11×11', 8, y, { ...LJUS, big: true }); y += 14;
+KRAV_EMO.forEach((n, i) => { g.drawImage(emote(n), 12 + i * 36, y); T(n, 17 + i * 36, y + 14, { ...LJUS, align: 'c' }); });
+y += 30;
+
+// ---- text
+T('TYPSNITT: small (versal 5, rad ' + FONT.small.lineH + ') och big (versal 7, rad ' + FONT.big.lineH + ')', 8, y, { ...LJUS, big: true }); y += 14;
+drawPanel(g, 'panel', 8, y, 512, 262);
+const RADER = ['Zażółć gęślą jaźń', 'Příliš žluťoučký kůň úpěl ďábelské ódy', 'Şimdi ğ ı İ – Çığ öğütür', 'Über die Straße, Größe', 'Ça m\'énerve, où? Cœur naïf, Noël', 'Smörgåsbord Æble Øre', '¿Qué? ¡Año nuevo! Pingüino', 'Não, coração, às três', 'ÅÄÖ ÆØ ÉÈÊË ÁÀÂÃ ÍÌÎÏ ÓÒÔÕ ÚÙÛÜ ÇÑ ŁŃŚŹŻĄĘ ČĎĚŇŘŠŤŮŽ ĞŞİ', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789 «»“”„‚’…–—·×+%/:()!?€$£ ,.;'];
+let ty = y + 14;
+const bryt = (r, big, max) => UI.wrapText(r, max, big);
+for (const r of RADER) for (const q of bryt(r, false, 226)) { T(q, 20, ty); ty += FONT.small.lineH; }
+const slutSmall = ty;
+ty = y + 14;
+for (const r of RADER) for (const q of bryt(r, true, 250)) { T(q, 258, ty, { big: true }); ty += FONT.big.lineH; }
+let tz = slutSmall + 4;
+for (const [r, c] of [['The quick brown fox jumps over the lazy dog. Okänt: 漢 ☃'], ['Dinosaurierna är hungriga! Bygg ett foderbord och anställ en skötare.'], ['Kläckningen är klar om 2:45 · 1 250 mynt · 15 % rabatt', '#3d6cb8'], ['Voittaja! Hyvää yötä. Wij zijn één. Tegenwoordig jij.', '#c23e3a'], ['Selamat datang di kebun dinosaurus!', '#386c2e']])
+  for (const q of bryt(r, false, 226)) { T(q, 20, tz, { color: c }); tz += FONT.small.lineH; }
+drawPanel(g, 'panel_dark', 20, y + 224, 226, 30); T('Ljus text på mörkt trä: Größe çığ žluťoučký', 30, y + 235, { color: '#fff4dc', shadow: true });
+y += 270;
+
+// ---- ikoner
+T('IKONER 16×16 (' + UI.ICON_NAMES.length + ' st)', 8, y, { ...LJUS, big: true }); y += 14;
+const NAMN = [...KRAV_IKONER, ...UI.ICON_NAMES.filter((n) => !KRAV_IKONER.includes(n))];
+const KOL = 8, CW = 64, CH = 30, rader = Math.ceil(NAMN.length / KOL);
+drawPanel(g, 'panel', 4, y, W - 8, rader * CH + 14);
+NAMN.forEach((n, i) => { const cx = 8 + (i % KOL) * CW + CW / 2, cy = y + 8 + Math.floor(i / KOL) * CH;
+  g.drawImage(icon(n), cx - 8, cy); T(n, cx, cy + 19, { align: 'c' }); });
+y += rader * CH + 20;
+// samma ikoner tätt på gräs och på mörkt trä
+drawPanel(g, 'panel_dark', 4, y + 82, W - 8, 86);
+NAMN.forEach((n, i) => { const ix = 10 + (i % 26) * 19.5 | 0, iy = Math.floor(i / 26) * 19; g.drawImage(icon(n), ix, y + iy); g.drawImage(icon(n), ix, y + 88 + iy); });
+// klipp duken till det som ritats
+{ const hh = y + 176, k = document.createElement('canvas'); k.width = W; k.height = hh; k.getContext('2d').drawImage(cv, 0, 0); cv.height = hh; cv.getContext('2d').drawImage(k, 0, 0); }
+</script>
+</body>
+</html>

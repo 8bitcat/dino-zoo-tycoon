@@ -110,7 +110,7 @@ function drawPerson(ctx, look, g, t) {
   const frame = Math.floor((t + (g.id || 0) * 0.21) * (anim === 'walk' ? 8 : 3)) % 4;
   const im = person(look, dir, anim, frame);
   if (!im) return;
-  ctx.drawImage(im, Math.round(g.x - im.width / 2), Math.round(g.y - im.height));
+  ctx.drawImage(im, Math.round(g.x - 6), Math.round(g.y - 23));
   if (g.bub) { const e = emoteImg(g.bub.e); if (e) ctx.drawImage(e, Math.round(g.x - 5), Math.round(g.y - im.height - 12)); }
   if (g.tag) g.tag(ctx, g.x, g.y - im.height - 2);
 }

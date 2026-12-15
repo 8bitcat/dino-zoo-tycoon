@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Prov: världen</title>
+<style>
+  body { margin: 0; padding: 12px; background: #2a2430; color: #fff4dc; font: 13px/1.4 system-ui, sans-serif; }
+  h2 { margin: 14px 0 6px; font-size: 14px; background: #7c4a2a; padding: 4px 8px; }
+  canvas { image-rendering: pixelated; display: block; margin-bottom: 8px; }
+  .rad { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div id="ut"></div>
+<script type="module">
+import { TILE, groundTile, fenceTile, OBJ_META, objCanvas, person, randomLook, staffLook, litter, PERSON } from '/js/art/world.js';
+
+const q = new URLSearchParams(location.search), ONLY = q.get('only'), Z = +(q.get('z') || 3);
+const ut = document.getElementById('ut');
+function ark(titel, w, h, rita, bg) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.style.width = w * Z + 'px'; c.style.height = h * Z + 'px';
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  rita(g);
+  if (titel) { const t = document.createElement('h2'); t.textContent = titel; ut.appendChild(t); }
+  ut.appendChild(c); return g;
+}
+// ritar en karta: kinds[y][x], med rätt grannar
+function mark(g, kinds, ox = 0, oy = 0) {
+  const H = kinds.length, W = kinds[0].length, k = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : kinds[y][x]);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const me = k(x, y), s = (dx, dy) => k(x + dx, y + dy) === me;
+    g.drawImage(groundTile(me, x + ox, y + oy, { n: s(0, -1), e: s(1, 0), s: s(0, 1), w: s(-1, 0), ne: s(1, -1), nw: s(-1, -1), se: s(1, 1), sw: s(-1, 1) }), x * TILE, y * TILE);
+  }
+}
+const grasRuta = (g, w, h, o = 0) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g.drawImage(groundTile('grass', x + o, y + o * 3), x * TILE, y * TILE); };
+// staket: en mängd rutor "x,y" → nivå; grindar i en egen mängd
+function staketLista(cells, gates = new Set()) {
+  const out = [];
+  for (const [key, lvl] of cells) {
+    const [x, y] = key.split(',').map(Number), has = (dx, dy) => cells.has((x + dx) + ',' + (y + dy));
+    out.push({ y: y * TILE + 13, rita: (g) => g.drawImage(fenceTile(lvl, { n: has(0, -1), e: has(1, 0), s: has(0, 1), w: has(-1, 0) }, gates.has(key)), x * TILE, y * TILE - 8) });
+  }
+  return out;
+}
+function rektangel(cells, x0, y0, x1, y1, lvl) { for (let x = x0; x <= x1; x++) { cells.set(x + ',' + y0, lvl); cells.set(x + ',' + y1, lvl); } for (let y = y0; y <= y1; y++) { cells.set(x0 + ',' + y, lvl); cells.set(x1 + ',' + y, lvl); } }
+const objRit = (key, tx, ty, frame = 0) => { const m = OBJ_META[key], c = objCanvas(key, { frame }); return { y: (ty + m.fh) * TILE, rita: (g) => g.drawImage(c, tx * TILE + Math.round((m.fw * TILE - m.w) / 2), (ty + m.fh) * TILE - m.h) }; };
+const folkRit = (look, px, py, dir, anim = 'walk', frame = 0) => ({ y: py, rita: (g) => g.drawImage(person(look, dir, anim, frame), px - 6, py - PERSON.footY - 1) });
+
+// ============ 1. parkutsnitt ============
+if (!ONLY || ONLY === 'scen') {
+  const W = 30, H = 18, K = Array.from({ length: H }, () => Array(W).fill('grass'));
+  const fill = (x0, y0, x1, y1, k) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) K[y][x] = k; };
+  fill(0, 0, 1, H - 1, 'locked'); fill(0, 0, 29, 0, 'locked');
+  fill(3, 8, 26, 8, 'path'); fill(14, 9, 14, 17, 'path'); fill(13, 11, 15, 12, 'path');
+  fill(25, 9, 25, 13, 'path'); fill(19, 13, 25, 13, 'path'); fill(19, 14, 19, 15, 'path'); fill(15, 15, 19, 15, 'path');
+  fill(4, 3, 6, 5, 'sand'); fill(7, 5, 8, 6, 'sand');
+  fill(11, 3, 12, 6, 'mud'); fill(13, 5, 14, 6, 'mud'); fill(14, 3, 15, 4, 'rock');
+  fill(18, 4, 20, 6, 'water'); fill(20, 3, 21, 4, 'water');
+  fill(25, 2, 28, 5, 'water'); fill(26, 6, 27, 6, 'water'); fill(24, 3, 24, 4, 'sand'); fill(27, 10, 28, 11, 'rock'); fill(28, 12, 28, 12, 'rock');
+  const cells = new Map(), gates = new Set(['6,7', '13,7', '19,7', '22,4']);
+  rektangel(cells, 3, 2, 9, 7, 1); rektangel(cells, 10, 2, 16, 7, 2); rektangel(cells, 17, 2, 22, 7, 3);
+  const lista = staketLista(cells, gates);
+  const O = [
+    ['tree_palm', 4, 3], ['cactus', 7, 3], ['trough', 5, 5, 2], ['nest', 7, 6, 1], ['rock_small', 8, 4], ['fern', 4, 6],
+    ['tree_conifer', 11, 3], ['rock_big', 14, 3], ['fern', 12, 5], ['bush', 15, 6], ['trough', 13, 4, 1], ['nest', 11, 6, 0],
+    ['tree_oak', 18, 3], ['trough', 21, 6, 0], ['fern', 21, 5],
+    ['hatchery', 3, 10], ['lab', 7, 10], ['staff_hut', 3, 14], ['toilet', 6, 14], ['statue', 11, 10], ['fountain', 10, 14, 1],
+    ['kiosk_snack', 16, 10], ['kiosk_drink', 19, 10], ['kiosk_ice', 22, 10], ['kiosk_gift', 21, 15],
+    ['gate', 13, 16], ['lamp', 13, 9], ['bin', 15, 9], ['bench', 15, 13], ['bench', 16, 13], ['flowers', 13, 13], ['flowers', 12, 12], ['park_tree', 12, 14], ['park_tree', 16, 16],
+    ['lamp', 24, 9], ['bin', 26, 12], ['bench', 24, 14], ['tree_oak', 27, 14], ['tree_conifer', 28, 8], ['bush', 23, 7], ['tree_oak', 9, 13], ['flowers', 18, 14], ['lamp', 18, 16], ['rock_small', 23, 16], ['tree_palm', 26, 7], ['bush', 2, 12], ['tree_conifer', 2, 9],
+  ];
+  for (const [k, x, y, f] of O) lista.push(objRit(k, x, y, f || 0));
+  const F = [
+    [1, 70, 139, 3, 'walk', 0], [2, 110, 141, 2, 'walk', 2], [3, 150, 138, 3, 'walk', 1], [4, 190, 142, 0, 'walk', 0], [5, 230, 150, 1, 'walk', 2], [6, 232, 190, 0, 'walk', 1],
+    [7, 228, 228, 1, 'walk', 0], [8, 300, 140, 2, 'walk', 0], [9, 340, 139, 3, 'walk', 2], [10, 380, 142, 0, 'eat', 2], [11, 408, 170, 0, 'walk', 0], [12, 406, 200, 1, 'walk', 3],
+    [13, 350, 220, 2, 'walk', 1], [14, 316, 250, 3, 'cheer', 0], [15, 270, 252, 0, 'eat', 0], [16, 248, 219, 0, 'sit', 0], [17, 264, 219, 0, 'sit', 0], [18, 215, 186, 3, 'cheer', 1],
+    [19, 100, 126, 1, 'cheer', 0], [20, 222, 125, 1, 'idle', 0], [21, 310, 126, 1, 'idle', 0], [22, 238, 270, 1, 'walk', 0], [23, 420, 140, 2, 'eat', 3],
+  ];
+  for (const [s, x, y, d, a, f] of F) lista.push(folkRit(randomLook(s), x, y, d, a, f));
+  lista.push(folkRit(staffLook('keeper'), 60, 150, 3, 'walk', 0), folkRit(staffLook('janitor'), 180, 139, 2, 'walk', 1), folkRit(staffLook('scientist'), 135, 186, 0, 'idle', 0));
+  ark('Parkutsnitt (js/art/world.js) – 1 ruta = 16 bildpunkter, ×' + Z, W * TILE, H * TILE, (g) => {
+    mark(g, K);
+    [[200, 133, 0], [262, 137, 1], [330, 134, 2], [228, 205, 3], [396, 215, 0], [290, 244, 2]].forEach(([x, y, k]) => g.drawImage(litter(k), x, y));
+    lista.sort((a, b) => a.y - b.y).forEach((o) => o.rita(g));
+  });
+}
+
+// ============ 2. marken ============
+if (!ONLY || ONLY === 'mark') {
+  const kinds = ['path', 'water', 'sand', 'mud', 'rock'], W = 6 * kinds.length + 7, H = 9, K = Array.from({ length: H }, () => Array(W).fill('grass'));
+  kinds.forEach((k, i) => {
+    const x0 = 1 + i * 6;
+    for (let y = 1; y <= 3; y++) for (let x = x0; x <= x0 + 2; x++) K[y][x] = k;      // block
+    K[4][x0] = k; K[5][x0] = k; K[5][x0 + 1] = k; K[5][x0 + 2] = k; K[5][x0 + 3] = k; K[4][x0 + 3] = k; K[3][x0 + 3] = k; K[7][x0 + 2] = k; K[7][x0] = k;   // sväng och ensam ruta
+  });
+  for (let y = 1; y < 8; y++) for (let x = 31; x < 36; x++) K[y][x] = 'locked';
+  ark('Mark: väg, vatten, sand, lera, klippa (med kanter efter grannarna) och låst mark. Gräs i sex varianter.', W * TILE, H * TILE, (g) => mark(g, K, 40, 40));
+}
+
+// ============ 3. staket ============
+if (!ONLY || ONLY === 'staket') {
+  ark('Staket nivå 1–3: rektangel med grindar (i sidled och på höjden), kors, T och ensam stolpe', 36 * TILE, 8 * TILE, (g) => {
+    grasRuta(g, 36, 8, 3);
+    const lista = [];
+    for (let l = 1; l <= 3; l++) {
+      const x0 = 1 + (l - 1) * 12, cells = new Map(), gates = new Set([(x0 + 2) + ',5', (x0 + 4) + ',3', x0 + ',3']);
+      rektangel(cells, x0, 1, x0 + 4, 5, l);
+      for (const [dx, dy] of [[7, 2], [6, 2], [8, 2], [7, 1], [7, 3], [7, 4], [6, 4], [9, 6], [9, 2], [9, 1]]) cells.set((x0 + dx) + ',' + (1 + dy - 1), l);
+      cells.set((x0 + 10) + ',6', l); cells.set((x0 + 6) + ',6', l); cells.set((x0 + 7) + ',6', l);
+      lista.push(...staketLista(cells, gates));
+      lista.push(folkRit(randomLook(l + 40), (x0 + 2) * TILE + 8, 3 * TILE + 12, 0, 'idle', 0));
+      const one = new Map([[(x0 + 10) + ',3', l]]); lista.push(...staketLista(one, new Set([(x0 + 10) + ',3'])));
+    }
+    lista.sort((a, b) => a.y - b.y).forEach((o) => o.rita(g));
+  });
+}
+
+// ============ 4. alla objekt ============
+if (!ONLY || ONLY === 'objekt') {
+  const keys = Object.keys(OBJ_META), bilder = [];
+  for (const k of keys) for (let f = 0; f < OBJ_META[k].frames; f++) bilder.push(objCanvas(k, { frame: f }));
+  const lagg = (maxW) => { let x = 4, y = 4, rh = 0; const pos = []; for (const c of bilder) { if (x + c.width + 4 > maxW) { x = 4; y += rh + 6; rh = 0; } pos.push([x, y]); x += c.width + 6; rh = Math.max(rh, c.height); } return { pos, h: y + rh + 4 }; };
+  const MW = 500, L = lagg(MW), radH = (i) => { let m = 0; bilder.forEach((c, j) => { if (L.pos[j][1] === L.pos[i][1]) m = Math.max(m, c.height); }); return m; };
+  const rita = (g) => bilder.forEach((c, i) => g.drawImage(c, L.pos[i][0], L.pos[i][1] + radH(i) - c.height));
+  ark('Alla objekt och deras rutor (på gräs)', MW, L.h, (g) => { grasRuta(g, Math.ceil(MW / 16), Math.ceil(L.h / 16), 9); rita(g); });
+  ark('Samma på mörk bakgrund', MW, L.h, rita, '#2a2430');
+  ark('Samma på ljus bakgrund', MW, L.h, rita, '#f4ecd8');
+}
+
+// ============ 5. människor ============
+if (!ONLY || ONLY === 'folk') {
+  const MW = 330, HH = 26 * 15 + 8;
+  const rita = (g) => {
+    let y = 2;
+    for (let i = 0; i < 36; i++) g.drawImage(person(randomLook(i + 1), 0, 'idle', 0), 2 + (i % 24) * 13.6 | 0, y + (i >= 24 ? 26 : 0));
+    y += 52; for (let i = 0; i < 24; i++) g.drawImage(person(randomLook(i + 37), i % 4, "idle", 0), 2 + i * 13.6 | 0, y); // fler, alla riktningar
+    y += 26; let x = 2;
+    for (const s of [3, 8, 12]) for (let d = 0; d < 4; d++) { for (let f = 0; f < 4; f++) { g.drawImage(person(randomLook(s), d, 'walk', f), x, y + (s === 8 ? 26 : s === 12 ? 52 : 0)); x += 13; } x += 4; if (d === 3) x = 2; }
+    y += 78; x = 2;
+    for (const s of [5, 9, 14, 22]) { for (const a of ['sit', 'eat', 'cheer', 'idle']) for (let d = 0; d < 4; d++) for (const f of a === 'sit' ? [0] : a === 'idle' ? [3] : [0, 1, 2, 3]) { if (x > MW - 14) { x = 2; y += 26; } g.drawImage(person(randomLook(s), d, a, f), x, y); x += 13; } x += 6; }
+    y += 26; x = 2;
+    for (const r of ['keeper', 'janitor', 'scientist']) for (let v = 0; v < 2; v++) { for (let d = 0; d < 4; d++) { g.drawImage(person(staffLook(r, v), d, d ? 'walk' : 'idle', d), x, y); x += 13; } x += 6; }
+    x += 10; for (let k = 0; k < 4; k++) { g.drawImage(litter(k), x, y + 14); x += 9; }
+  };
+  ark('Människor: gäster (barn och vuxna), gång i fyra riktningar × fyra rutor, sitta/äta/jubla, personal, skräp', MW, HH, (g) => { grasRuta(g, 21, 26, 5); rita(g); });
+  ark('Samma på ljus bakgrund', MW, HH, rita, '#f4ecd8');
+}
+</script>
+</body>
+</html>

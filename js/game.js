@@ -10,7 +10,7 @@ import { play } from './sound.js';
 export function makeGame(G) {
   const s = G.s, sim = G.sim;
   const g0 = s.objs.find((o) => o.k === 'gate');
-  const cam = { x: (g0 ? (g0.x + 1.5) * TS : 400) - 130, y: (g0 ? g0.y * TS : 300) - 95, z: 2 };
+  const cam = { x: (g0 ? (g0.x + 1.5) * TS : 400) - (ui.W >> 1), y: (g0 ? (g0.y + 2) * TS : 300) - ui.H, z: 1 };
   let mode = 'play', tab = 'path', tool = null, fence = 1;
   let drag = null, ghost = null, pops = [], toasts = [], selDino = null;
   const game = { name: 'game', cam, get mode() { return mode; }, get tool() { return tool; } };
@@ -19,14 +19,14 @@ export function makeGame(G) {
   const view = () => ({ vw: ui.W / cam.z, vh: ui.H / cam.z });
   function clampCam() {
     const { vw, vh } = view();
-    cam.x = Math.max(-40, Math.min(MAP_W * TS - vw + 40, cam.x));
-    cam.y = Math.max(-40, Math.min(MAP_H * TS - vh + 60, cam.y));
+    cam.x = Math.max(0, Math.min(MAP_W * TS - vw, cam.x));
+    cam.y = Math.max(-24, Math.min(MAP_H * TS - vh + 30, cam.y));
   }
   const toWorld = (ux, uy) => [cam.x + ux / cam.z, cam.y + uy / cam.z];
   const toTile = (ux, uy) => { const [wx, wy] = toWorld(ux, uy); return [Math.floor(wx / TS), Math.floor(wy / TS)]; };
   game.center = (wx, wy, z) => { if (z) cam.z = z; const { vw, vh } = view(); cam.x = wx - vw / 2; cam.y = wy - vh / 2; clampCam(); };
   game.zoom = (dz, ux = ui.W / 2, uy = ui.H / 2) => {
-    const nz = Math.max(1, Math.min(3, cam.z + dz)); if (nz === cam.z) return;
+    const nz = 1; // en bildpunkt är lika stor överallt (Drömgården-stilen): ingen zoom if (nz === cam.z) return;
     const [wx, wy] = toWorld(ux, uy); cam.z = nz; cam.x = wx - ux / nz; cam.y = wy - uy / nz; clampCam();
   };
   game.pan = (dx, dy) => { cam.x -= dx / cam.z; cam.y -= dy / cam.z; clampCam(); };
@@ -112,7 +112,7 @@ export function makeGame(G) {
         let x = Math.min(ax, bx), y = Math.min(ay, by), w = Math.abs(bx - ax) + 1, h = Math.abs(by - ay) + 1;
         if (!d.moved) { x = tx - 2; y = ty - 2; w = 6; h = 6; }
         const r = sim.act('enclose', x, y, w, h, fence);
-        if (r.ok) { G.guideEvent?.('built:enclosure'); tool = null; }
+        if (r.ok) { G.guideEvent?.('built:enclosure'); tool = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
         return;
       }
       if (tool === 'land') {
@@ -230,10 +230,6 @@ export function makeGame(G) {
     if (mode !== 'build') drawGoal(c, L0);
     else drawBuild(c, L0, R0 - 2 * bs - 2 * gap);
     // zoom
-    if (mode !== 'build') {
-      iconButton(c, R0 - bs, ui.H - 2 * bs - gap - 4, bs, 'zoom_in', () => game.zoom(1), { name: 'zoom_in' });
-      iconButton(c, R0 - bs, ui.H - bs - 4, bs, 'zoom_out', () => game.zoom(-1), { name: 'zoom_out' });
-    }
     // meddelanden
     let ty = mode === 'build' ? ui.H - 74 : ui.H - 46;
     for (let i = toasts.length - 1; i >= 0; i--) {

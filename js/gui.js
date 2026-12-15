@@ -35,7 +35,7 @@ export function fit(s, maxW, big = false) {
   while (s.length > 1 && tw(s + '..', big) > maxW) s = s.slice(0, -1);
   return s + '..';
 }
-export const LH = { s: 8, b: 11 };
+export const LH = { s: 10, b: 13 };
 export function para(ctx, s, x, y, maxW, o = {}) {
   const lines = wrap(s, maxW, o.big), lh = o.lh || (o.big ? LH.b : LH.s);
   lines.forEach((l, i) => text(ctx, l, o.align === 'center' ? x + (maxW >> 1) : x, y + i * lh, o));
