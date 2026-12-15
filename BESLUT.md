@@ -16,3 +16,4 @@
 - 2026-12-15: namnet «Dino Zoo Tycoon» var ledigt och används på alla 15 språk, med «Dino Zoo» under ikonen.
 - 2026-12-15: köpen (7 st) och priserna följer spelets butik: Allt $4.99, Startpaket $1.99, Extra kläckare $1.99, bärnsten $0.99/4.99/9.99/19.99. Bärnsten 1 ($0.99) är minsta köpet och Bärnsten 4 ($19.99) det största (G1–G7).
 - 2026-12-15: skärmbilderna tas på engelska och svenska (iPhone 6,9", 6,5" och iPad 13"). Övriga 13 språk visar de engelska bilderna.
+- 2026-12-15: startskärmen var Toy Tycoons nalle (förlagan). tools/splash.py ritar nu spelets ikon på #2a1c1e, och startfärgen är samma varma mörkbruna.

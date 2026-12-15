@@ -2,13 +2,13 @@
   "appId": "io.eightbitcat.dinotycoon",
   "appName": "Dino Zoo",
   "webDir": "www",
-  "backgroundColor": "#100e15",
+  "backgroundColor": "#2a1c1e",
   "ios": {
     "contentInset": "never",
     "scrollEnabled": false,
     "allowsLinkPreview": false,
     "preferredContentMode": "mobile",
-    "backgroundColor": "#100e15"
+    "backgroundColor": "#2a1c1e"
   },
   "plugins": {
     "CapacitorUpdater": {
