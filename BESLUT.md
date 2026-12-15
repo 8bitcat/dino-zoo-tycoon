@@ -8,3 +8,7 @@
 - 2026-12-15 Språken: samma 15 som Hollowmere och Frostline (en, sv, de, fr, es, it, pt, nl, nb, da, fi, pl, tr, id, cs), med texterna som par [engelska, svenska] och de övriga i js/i18n/<id>.js.
 - 2026-12-15 Arterna är riktiga dinosaurier och flygödlor med vetenskapliga namn (inga varumärken), 18 arter i fem sällsynthetsnivåer och två specialarter från händelser.
 - 2026-12-15 Köpen: Allt $4.99, Startpaketet $1.99, Extra kläckare $1.99 och bärnsten $0.99/$4.99/$9.99/$19.99 (G2 och G3). Mysterieäggen visar oddsen före köpet (G7). Ingen reklam (G5).
+- 2026-12-15 Parken ritas med samma pixelstorlek som menyerna (ingen zoom). Drömgården-regeln om en pixelstorlek överallt väger tyngre än att kunna zooma.
+- 2026-12-15 Kläckscenen ritas i dubbel skala, text och knappar också, så att skärmen har en pixelstorlek och ungen syns. Det är spelets stora ögonblick.
+- 2026-12-15 Guiden har 6 steg som alla går vidare när spelaren trycker på den utpekade knappen: kläckeriet, ägget, kläck, bygg, rita inhägnaden och flytta in. Inget steg har «Nästa». Startsparningen har två säkra Protoceratops-ägg (hona och hane), och det första kläcks på 15 sekunder.
+- 2026-12-15 Ljud och musik görs av lokal AI via GPU-kön (job-000138). Tills de är klara spelas syntljud för de nya dinoljuden.
