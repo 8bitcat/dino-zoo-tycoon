@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Prov: dinos.js</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; font: 12px/1.3 Verdana, sans-serif; color: #fff8ec; background: #2a1c1e; }
+  h1 { margin: 0; padding: 8px 12px; font-size: 15px; background: #7c4a2a; }
+  section { padding: 8px 12px 14px; }
+  .ljus { background: #86c04a; } .mork { background: #386c2e; }
+  h2 { font-size: 12px; margin: 10px 0 2px; text-shadow: 1px 1px 0 #2a1c1e; }
+  .rad { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 6px; }
+  .rad span { font-size: 10px; opacity: .85; align-self: center; min-width: 34px; text-shadow: 1px 1px 0 #2a1c1e; }
+  canvas { image-rendering: pixelated; display: block; }
+  .ram canvas { outline: 1px dashed rgba(255,255,255,.18); }
+</style>
+</head>
+<body>
+<h1>Dinosaurier och ägg (js/art/dinos.js) – vuxen, unge, alla rörelser, mutationer, porträtt och ägg</h1>
+<div id="ut"></div>
+<script type="module">
+import { DINO_META, ANIMS, dinoFrame, dinoIcon, eggCanvas, eggBig, shellBits } from '/js/art/dinos.js';
+import { SPECIES } from '/js/data.js';
+// ?only=rex,stego visar bara de arterna · ?bg=ljus eller mork visar en bakgrund · ?s=4 ändrar förstoringen · ?ram=1 visar bildens kant
+const q = new URLSearchParams(location.search), only = q.get('only') ? q.get('only').split(',') : null, Z = +(q.get('s') || 3), bgs = q.get('bg') ? [q.get('bg')] : ['ljus', 'mork'];
+const MUTS = ['albino', 'gold', 'neon', 'crystal', 'shadow'];
+const ut = document.getElementById('ut');
+function stor(c) { const o = document.createElement('canvas'); o.width = c.width * Z; o.height = c.height * Z; const g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height); return o; }
+function rad(el, namn) { const r = document.createElement('div'); r.className = 'rad'; if (namn) { const s = document.createElement('span'); s.textContent = namn; r.appendChild(s); } el.appendChild(r); return r; }
+const arts = Object.keys(SPECIES).filter((a) => !only || only.includes(a));
+for (const bg of bgs) {
+  const sec = document.createElement('section'); sec.className = bg + (q.get('ram') ? ' ram' : ''); ut.appendChild(sec);
+  for (const art of arts) {
+    const M = DINO_META[art], h = document.createElement('h2');
+    h.textContent = `${art} (${SPECIES[art].body}, storlek ${SPECIES[art].size}) – bild ${M.w}×${M.h}, footY ${M.footY} · unge ${M.babyW}×${M.babyH}, footY ${M.babyFootY}`; sec.appendChild(h);
+    for (const baby of [false, true]) { const r = rad(sec, baby ? 'unge' : 'vuxen');
+      for (const anim in ANIMS) for (let f = 0; f < ANIMS[anim]; f++) r.appendChild(stor(dinoFrame(art, { baby, anim, frame: f }))); }
+    const r = rad(sec, 'mutant');
+    for (const mut of MUTS) { r.appendChild(stor(dinoFrame(art, { mut }))); r.appendChild(stor(dinoFrame(art, { mut, baby: true, anim: 'walk', frame: 1 }))); }
+    r.appendChild(stor(dinoIcon(art))); for (const mut of MUTS) r.appendChild(stor(dinoIcon(art, mut)));
+  }
+  if (!only || q.get('egg')) {
+    const h = document.createElement('h2'); h.textContent = 'Ägg 16×20: varje art (spricka 0–3), mysterieägg, mutantägg och art med mut'; sec.appendChild(h);
+    let r = rad(sec);
+    for (const kind of [...Object.keys(SPECIES), 'mystery', 'mutant']) for (let crack = 0; crack < 4; crack++) r.appendChild(stor(eggCanvas(kind, { crack })));
+    r = rad(sec, 'mut');
+    for (const kind of ['compy', 'trike', 'rex', 'mystery']) for (let crack = 0; crack < 4; crack++) r.appendChild(stor(eggCanvas(kind, { crack, mut: true })));
+    const h2 = document.createElement('h2'); h2.textContent = 'eggBig 32×40 och skalbitar'; sec.appendChild(h2);
+    r = rad(sec);
+    for (const kind of ['compy', 'stego', 'rex', 'frost', 'ember', 'mystery', 'mutant']) for (let crack = 0; crack < 4; crack++) r.appendChild(stor(eggBig(kind, { crack })));
+    for (let crack = 0; crack < 4; crack++) r.appendChild(stor(eggBig('trike', { crack, mut: true })));
+    r = rad(sec, 'skal');
+    for (const kind of ['compy', 'rex', 'mystery', 'mutant']) for (const b of shellBits(kind)) r.appendChild(stor(b));
+  }
+}
+</script>
+</body>
+</html>

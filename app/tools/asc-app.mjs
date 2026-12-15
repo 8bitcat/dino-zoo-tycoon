@@ -1,4 +1,4 @@
-// Toy Tycoon (Toy Tycoon) i App Store Connect via App Store Connect API – kopierad från
+// Dino Zoo Tycoon (Dino Zoo Tycoon) i App Store Connect via App Store Connect API – kopierad från
 // mobilfabriken/app/tools/asc-app.mjs 2026-12-13 och anpassad: en app, liggande skärmbilder iPhone 6,9" + 6,5" + iPad 13",
 // kategori Games → Simulation, Casual. Texterna läses ur app/appstore-en.md (en-US, huvudspråk) och app/appstore.md (sv).
 //   node app/tools/asc-app.mjs koll        finns appen? versioner, språk, bygge, pris, granskning, åldersgräns
@@ -12,7 +12,7 @@
 //   node app/tools/asc-app.mjs skicka      Add for Review – körs BARA när Carl sagt till
 //   node app/tools/asc-app.mjs avbryt      dra tillbaka ett inskick som väntar på granskning (för att byta bygge)
 //   --bundle <id>   annan app – bara för koll
-// App Privacy är redan satt (stats-server/tools/privacy-statistik.rb io.eightbitcat.toytycoon lagg-till).
+// App Privacy är redan satt (stats-server/tools/privacy-statistik.rb io.eightbitcat.dinotycoon lagg-till).
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -24,7 +24,7 @@ const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const PIXELCITY = '6818844405';
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
-const BUNDLE = opt('bundle', 'io.eightbitcat.toytycoon');
+const BUNDLE = opt('bundle', 'io.eightbitcat.dinotycoon');
 const cmd = args.find((a) => !a.startsWith('--') && a !== opt('bundle', '') && a !== opt('sprak', '') && a !== opt('version', '')) || 'koll';
 
 const key = fs.readFileSync(KEYFILE, 'utf8');
@@ -140,7 +140,7 @@ async function info() {
   // En ny app har null i alla fält, så typen avgörs av listorna (samma svar som Pixelcity har, 2026-11-25).
   // Ja/nej-frågorna → false, gradfrågorna → NONE. Okända fält med värde följer typen på värdet.
   const JANEJ = ['messagingAndChat', 'gambling', 'parentalControls', 'advertising', 'healthOrWellnessTopics', 'unrestrictedWebAccess', 'lootBox', 'socialMedia', 'ageAssurance', 'userGeneratedContent', 'socialMediaAgeRestricted', 'sharedLocation', 'datingAndRelationships'];
-  // Toy Tycoon: leksaksföretag utan våld, alkohol, chatt eller konto (köp i appen anges separat) → 4+.
+  // Dino Zoo Tycoon: leksaksföretag utan våld, alkohol, chatt eller konto (köp i appen anges separat) → 4+.
   const GRAD = ['sexualContentGraphicAndNudity', 'horrorOrFearThemes', 'violenceRealisticProlongedGraphicOrSadistic', 'matureOrSuggestiveThemes', 'violenceCartoonOrFantasy', 'medicalOrTreatmentInformation', 'alcoholTobaccoOrDrugUseOrReferences', 'gamblingSimulated', 'violenceRealistic', 'profanityOrCrudeHumor', 'contests', 'gunsOrOtherWeapons', 'sexualContentOrNudity'];
   for (const k of JANEJ) ny[k] = false;
   for (const k of GRAD) ny[k] = 'NONE';
@@ -395,7 +395,7 @@ async function inskick() {
 }
 
 // drar tillbaka ett inskick som väntar på granskning (WAITING_FOR_REVIEW/IN_REVIEW), t.ex. för att byta bygge.
-// Versionen och köpen blir sedan redigerbara igen; skicka om med `bygge` + `skicka`. (Toy Tycoon 1.0, fel ikon i bygge 1, 13 dec)
+// Versionen och köpen blir sedan redigerbara igen; skicka om med `bygge` + `skicka`. (Dino Zoo Tycoon 1.0, fel ikon i bygge 1, 13 dec)
 async function avbryt() {
   const app = await appen();
   const rs = (await alla(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`)).filter((r) => ['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(r.attributes.state));

@@ -1,38 +1,31 @@
-// Köpen i appen: vilka produkter som finns och vad som är köpt.
-// Det köpta sparas för sig (toytycoon.kop), inte i sparfilen, så att «Börja om» aldrig tar bort ett köp.
-// Kassorna och startpaketets pengar går till tomten som spelas just nu (eller nästa nya spel, om ingen finns).
-// Inget köp låser progressionen: allt går att klara utan att betala, köpen gör det bara snabbare.
-export const KOP_KEY = 'toytycoon.kop';
+// Köpen i appen: vilka produkter som finns och vad som är köpt (id i App Store: io.eightbitcat.dinotycoon.<nyckel>).
+// Det köpta sparas för sig (dinozoo.kop), inte i sparfilen, så att «Börja om» aldrig tar bort ett köp.
+// Inget köp låser progressionen: allt går att nå utan att betala, köpen gör det bara snabbare.
+// Prisstegen (G3): $0.99 … $19.99, «Populärast» och «Bäst värde», och «Allt» överst som jämförelse.
+export const KOP_KEY = 'dinozoo.kop';
 
 // usd = reservpriset som visas tills StoreKit har svarat (StoreKit visar spelarens egen valuta)
 export const PRODUCTS = {
-  allt: { once: true, usd: '$3.99', cash: 15000, gives: ['starter', 'research', 'recruit'], name: 'Allt', desc: 'Startpaketet, forskningsbidraget och toppkandidaterna', icon: 'trophy' },
-  starter: { once: true, usd: '$1.99', cash: 15000, name: 'Startpaketet', desc: '15 000 kr i kassan och statyn Guldnallen (+trivsel, +rykte)', icon: 'teddy' },
-  research: { once: true, usd: '$1.99', name: 'Forskningsbidraget', desc: 'Labbet forskar 50 % snabbare på alla tomter', icon: 'flask' },
-  recruit: { once: true, usd: '$1.99', name: 'Toppkandidater', desc: 'Bland de sökande finns alltid en med fem stjärnor', icon: 'people' },
-  kassa1: { usd: '$1.99', cash: 10000, name: 'Liten kassa', desc: '10 000 kr i kassan', icon: 'coin' },
-  kassa2: { usd: '$3.99', cash: 25000, name: 'Kassa', desc: '25 000 kr i kassan', icon: 'coin' },
-  kassa3: { usd: '$9.99', cash: 80000, name: 'Kassavalvet', desc: '80 000 kr i kassan', icon: 'bag' },
+  allt: { once: true, usd: '$4.99', amber: 300, gives: ['klackare'], n: ['Everything', 'Allt'], d: ['+1 incubator, eggs hatch twice as fast and 300 amber', '+1 kläckare, äggen kläcks dubbelt så fort och 300 bärnsten'], icon: 'crown' },
+  starter: { once: true, usd: '$1.99', cash: 20000, amber: 50, egg: 'trike', n: ['Starter Pack', 'Startpaketet'], d: ['20,000 coins, a Triceratops egg and 50 amber', '20 000 mynt, ett Triceratopsägg och 50 bärnsten'], icon: 'egg' },
+  klackare: { once: true, usd: '$1.99', n: ['Extra Incubator', 'Extra kläckare'], d: ['Hatch one more egg at the same time', 'Kläck ett ägg till samtidigt'], icon: 'hatchery' },
+  amber1: { usd: '$0.99', amber: 40, n: ['Handful of Amber', 'En näve bärnsten'], d: ['40 amber', '40 bärnsten'], icon: 'amber' },
+  amber2: { usd: '$4.99', amber: 250, tag: 'pop', n: ['Bag of Amber', 'En påse bärnsten'], d: ['250 amber', '250 bärnsten'], icon: 'amber' },
+  amber3: { usd: '$9.99', amber: 550, n: ['Chest of Amber', 'En kista bärnsten'], d: ['550 amber', '550 bärnsten'], icon: 'amber' },
+  amber4: { usd: '$19.99', amber: 1200, tag: 'best', n: ['Amber Mine', 'En bärnstensgruva'], d: ['1,200 amber', '1 200 bärnsten'], icon: 'amber' },
 };
-export const ORDER = ['allt', 'starter', 'research', 'recruit', 'kassa1', 'kassa2', 'kassa3'];
+export const ORDER = ['allt', 'starter', 'klackare', 'amber1', 'amber2', 'amber3', 'amber4'];
 
 function read() {
-  try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [], cash: k.cash || 0 }; } catch { return { own: {}, tx: [], cash: 0 }; }
+  try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [], pend: k.pend || [] }; } catch { return { own: {}, tx: [], pend: [] }; }
 }
 export const kop = read();
 export function persistKop() { try { localStorage.setItem(KOP_KEY, JSON.stringify(kop)); } catch { /* ingen lagring */ } }
-// «Allt» ger startpaketet, forskningsbidraget och toppkandidaterna också
-export const owns = (k) => !!kop.own[k] || (k !== 'allt' && !!kop.own.allt && (PRODUCTS.allt.gives.includes(k)));
+export const owns = (k) => !!kop.own[k] || (k !== 'allt' && !!kop.own.allt && (PRODUCTS.allt.gives || []).includes(k));
 
-// main.js kopplar in den pågående sparfilen
-let getSave = () => null, saveNow = () => {};
-export function bindSave(get, persist) { getSave = get; saveNow = persist; }
-
-// kassa som köptes utan sparfil läggs i nästa nya spel
-export function claimPendingCash(s) {
-  if (!s || !kop.cash) return;
-  s.cash += kop.cash; kop.cash = 0; persistKop();
-}
+// main.js kopplar in hur en belöning läggs i den pågående parken
+let giveNow = null;
+export function bindGive(f) { giveNow = f; for (const r of kop.pend.splice(0)) f(r); persistKop(); }
 
 // ger köpet; → true om något nytt gavs
 export function grantProduct(k) {
@@ -40,10 +33,8 @@ export function grantProduct(k) {
   if (!p) return false;
   if (p.once && kop.own[k]) return false;
   if (p.once) kop.own[k] = true;
-  if (p.cash) {
-    const s = getSave();
-    if (s) { s.cash += p.cash; saveNow(); } else kop.cash += p.cash;
-  }
+  const r = { cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, k };
+  if (r.cash || r.amber || r.egg) { if (giveNow) giveNow(r); else kop.pend.push(r); }
   persistKop();
   return true;
 }

@@ -1,4 +1,4 @@
-// Bygger app/www/ – Toy Tycoon som det ligger i iPhone-appen (Capacitor). Spelet har inga byggsteg, så det här
+// Bygger app/www/ – Dino Zoo Tycoon som det ligger i iPhone-appen (Capacitor). Spelet har inga byggsteg, så det här
 // kopierar bara filerna och kontrollerar att index.html inte hämtar något utifrån (allt ska ligga lokalt, så att
 // appen startar utan nät). Grafiken ligger i assets/ (pixelbilderna, utom _preview) och ljuden i audio/.
 //   node build.mjs       (körs av "npm run sync", av app/paket.mjs och i codemagic.yaml)
@@ -15,10 +15,10 @@ for (const f of ['index.html', 'js', 'img', 'audio', 'assets']) {
 }
 if (fs.existsSync(path.join(ROOT, 'privacy.html'))) fs.copyFileSync(path.join(ROOT, 'privacy.html'), path.join(WWW, 'privacy.html'));
 
-// appikonen kommer alltid från spelets egen assets/ui/appicon.png (1024, RGB utan alfa). Bygge 1 fick Cafe Tycoons kopp,
+// appikonen kommer alltid från spelets egen assets/appicon.png (1024, RGB utan alfa). Bygge 1 fick Cafe Tycoons kopp,
 // eftersom app/ios kopierades med motorn och paketera.sh läser ikonen därifrån (13 dec).
 const IKON = path.join(APP, 'ios', 'App', 'App', 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-512@2x.png');
-fs.copyFileSync(path.join(ROOT, 'assets', 'ui', 'appicon.png'), IKON);
+fs.copyFileSync(path.join(ROOT, "assets", "appicon.png"), IKON);
 
 // index.html får inte hämta något utifrån (CDN, typsnitt …) – då startar appen inte utan nät och Apple klagar
 const html = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');

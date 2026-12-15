@@ -1,0 +1,116 @@
+// Ritar parken i spelpixlar: marken (förritad i en canvas som byggs om när kartan ändras), skräp, och sedan allt
+// som står på marken sorterat efter fotens y: staket, föremål, dinosaurier, gäster och personal. Pratbubblor överst.
+import { MAP_W, MAP_H, BUILD, SPECIES } from './data.js';
+import { T, TS, idx, inMap, Wof, TER_NAME, interior, plotRect, PLOTS_W, PLOTS_H } from './world.js';
+import { groundTile, fenceTile, OBJ_META, objCanvas, person, randomLook, staffLook, litter as litterImg } from './art/world.js';
+import { dinoFrame, DINO_META, ANIMS, eggCanvas } from './art/dinos.js';
+import { emote as emoteImg } from './art/ui.js';
+import { flipX, cached } from './art/kit.js';
+
+let groundC = null, groundVer = -1;
+function buildGround(s) {
+  const W = Wof(s);
+  const c = groundC || Object.assign(document.createElement('canvas'), { width: MAP_W * TS, height: MAP_H * TS });
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const kind = (x, y) => (!inMap(x, y) ? null : !W.owned[idx(x, y)] ? 'locked' : W.fence[idx(x, y)] ? 'grass' : TER_NAME[s.tiles[idx(x, y)]]);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const k = kind(x, y);
+    const same = (dx, dy) => { const o = kind(x + dx, y + dy); return o === null ? true : o === k; };
+    const nb = { n: same(0, -1), s: same(0, 1), w: same(-1, 0), e: same(1, 0), nw: same(-1, -1), ne: same(1, -1), sw: same(-1, 1), se: same(1, 1) };
+    const im = groundTile(k, x, y, nb);
+    if (im) g.drawImage(im, x * TS, y * TS);
+  }
+  groundC = c; groundVer = W.ver;
+}
+export const invalidateGround = () => { groundVer = -1; };
+
+const lookCache = new Map();
+const lookOf = (seed) => { let l = lookCache.get(seed); if (!l) { l = randomLook(seed); lookCache.set(seed, l); if (lookCache.size > 600) lookCache.clear(); } return l; };
+function flipped(key, c) { return cached('flip:' + key, () => flipX(c)); }
+
+// anim-namnen för dinosauriernas tillstånd
+const DINO_ANIM = { walk: 'walk', eat: 'eat', sleep: 'sleep', happy: 'happy', sniff: 'eat', idle: 'idle' };
+export function dinoSprite(d, t) {
+  const anim = DINO_ANIM[d.st] || 'idle';
+  const n = ANIMS[anim] || 1;
+  const fps = anim === 'walk' ? 8 : anim === 'sleep' ? 1.5 : 5;
+  const frame = Math.floor((t + d.id * 0.37) * fps) % n;
+  const baby = d.grow < 1;
+  const c = dinoFrame(d.sp, { baby, anim, frame, mut: d.mut || null });
+  const left = d.dir < 0;
+  return { c: left ? flipped(`${d.sp}|${baby}|${anim}|${frame}|${d.mut}`, c) : c, meta: DINO_META[d.sp], baby };
+}
+
+// cam = { x, y, z } i spelpixlar (övre vänstra hörnet). vw, vh = synlig bredd/höjd i spelpixlar.
+export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
+  const W = Wof(s);
+  if (groundVer !== W.ver) buildGround(s);
+  ctx.drawImage(groundC, 0, 0);
+  // köpbar mark: markera i byggläget
+  if (o.landMode) {
+    for (const p of o.landMode) { const r = plotRect(p); ctx.fillStyle = 'rgba(246,208,80,0.28)'; ctx.fillRect(r.x * TS, r.y * TS, r.w * TS, r.h * TS); ctx.strokeStyle = '#f6d050'; ctx.lineWidth = 1; ctx.strokeRect(r.x * TS + 0.5, r.y * TS + 0.5, r.w * TS - 1, r.h * TS - 1); }
+  }
+  const x0 = Math.max(0, Math.floor(cam.x / TS) - 2), y0 = Math.max(0, Math.floor(cam.y / TS) - 2);
+  const x1 = Math.min(MAP_W, Math.ceil((cam.x + vw) / TS) + 2), y1 = Math.min(MAP_H, Math.ceil((cam.y + vh) / TS) + 4);
+  const vis = (x, y, m = 48) => x > cam.x - m && x < cam.x + vw + m && y > cam.y - m && y < cam.y + vh + m * 2;
+  // skräp
+  for (const l of s.litter) if (vis(l.x, l.y)) { const im = litterImg(l.k); if (im) ctx.drawImage(im, l.x - 3, l.y - 3); }
+  const list = [];
+  // staket
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const id = W.fence[idx(x, y)]; if (!id) continue;
+    const e = W.encById.get(id);
+    const f = (dx, dy) => inMap(x + dx, y + dy) && W.fence[idx(x + dx, y + dy)] === id;
+    const gate = !!(e.gate && e.gate.x === x && e.gate.y === y);
+    list.push({ y: (y + 1) * TS - (y === e.y ? 0.5 : 0), draw: () => { const im = fenceTile(e.fence, { n: f(0, -1), s: f(0, 1), w: f(-1, 0), e: f(1, 0) }, gate); if (im) ctx.drawImage(im, x * TS, y * TS - (im.height - TS)); } });
+  }
+  // föremål
+  for (const ob of s.objs) {
+    const b = BUILD[ob.k], fw = b.fw || 1, fh = b.fh || 1;
+    const bx = ob.x * TS, by = (ob.y + fh) * TS;
+    if (!vis(bx, by, 80)) continue;
+    let frame = 0;
+    if (ob.k === 'trough') frame = !ob.amt ? 0 : ob.amt < 6 ? 1 : 2;
+    else if (ob.k === 'nest') frame = ob.egg ? 1 : 0;
+    else if (ob.k === 'bin') frame = (ob.fill || 0) >= 10 ? 1 : 0;
+    else frame = Math.floor(t * 4);
+    list.push({ y: by - 1, draw: () => {
+      const im = objCanvas(ob.k, { frame }); if (!im) return;
+      ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height);
+      if (ob.k === 'nest' && ob.egg && o.hint) { const e = emoteImg('egg'); if (e) ctx.drawImage(e, bx + 3, by - 26 - Math.round(Math.abs(Math.sin(t * 3)) * 3)); }
+      if (ob.k === 'bin' && (ob.fill || 0) >= 10) { const e = emoteImg('trash'); if (e) ctx.drawImage(e, bx + 3, by - 30); }
+    } });
+  }
+  // dinosaurier
+  for (const d of s.dinos) {
+    if (!d.enc || !vis(d.x, d.y, 70)) continue;
+    list.push({ y: d.y, draw: () => {
+      const { c, meta, baby } = dinoSprite(d, t);
+      if (!c) return;
+      const fy = meta ? (baby ? meta.babyFootY : meta.footY) : c.height;
+      ctx.drawImage(c, Math.round(d.x - c.width / 2), Math.round(d.y - fy));
+      if (d.bub) { const e = emoteImg(d.bub.e); if (e) ctx.drawImage(e, Math.round(d.x - 5 + (d.dir < 0 ? -4 : 4)), Math.round(d.y - fy - 13)); }
+      if (o.selDino === d.id) { ctx.fillStyle = '#f6d050'; ctx.fillRect(Math.round(d.x - 1), Math.round(d.y - fy - 6 - Math.abs(Math.sin(t * 4)) * 2), 3, 3); }
+    } });
+  }
+  // gäster och personal
+  for (const g of sim?.guests || []) {
+    if (g.st === 'hide' || !vis(g.x, g.y)) continue;
+    list.push({ y: g.y, draw: () => drawPerson(ctx, lookOf(g.seed), g, t) });
+  }
+  for (const w of sim?.walkers || []) if (vis(w.x, w.y)) list.push({ y: w.y, draw: () => drawPerson(ctx, staffLook(w.role), w, t) });
+  for (const v of o.extra || []) list.push(v);
+  list.sort((a, b) => a.y - b.y);
+  for (const it of list) it.draw();
+}
+function drawPerson(ctx, look, g, t) {
+  const anim = g.st === 'walk' ? 'walk' : g.st === 'sit' ? 'sit' : g.st === 'eat' ? 'eat' : g.st === 'watch' && g.bub ? 'cheer' : 'idle';
+  let dir = g.dir ?? 0;
+  if (g.st === 'watch' && g.face) { const dx = g.face[0] - g.x, dy = g.face[1] - g.y; dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
+  const frame = Math.floor((t + (g.id || 0) * 0.21) * (anim === 'walk' ? 8 : 3)) % 4;
+  const im = person(look, dir, anim, frame);
+  if (!im) return;
+  ctx.drawImage(im, Math.round(g.x - im.width / 2), Math.round(g.y - im.height));
+  if (g.bub) { const e = emoteImg(g.bub.e); if (e) ctx.drawImage(e, Math.round(g.x - 5), Math.round(g.y - im.height - 12)); }
+  if (g.tag) g.tag(ctx, g.x, g.y - im.height - 2);
+}

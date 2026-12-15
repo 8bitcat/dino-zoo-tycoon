@@ -1,4 +1,4 @@
-// Toy Tycoons köp i App Store Connect via App Store Connect API (nyckeln "Codemagic", App Manager) – kopierad från
+// Dino Zoo Tycoons köp i App Store Connect via App Store Connect API (nyckeln "Codemagic", App Manager) – kopierad från
 // santa-surfer/app/tools/asc-iap.mjs. Priser i USD med USA som basland (Apple räknar om övriga länder), närmaste nivå
 // till kronpriserna i docs/SPELIDE.md §6. Alla länder utom Kina. Spelets sida: js/kop.js (PRODUCTS) + js/shop.js.
 // Nyckelfilen läses bara här för att signera anropen – den skrivs aldrig ut. Verktyget skickar aldrig in något
@@ -14,7 +14,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR, '..', 'store');
-const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6846571408';   // Toy Tycoon
+const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6846571814';   // Dino Zoo Tycoon
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // butiken i spelet, iPhone 2208×1242 (tools/iap-bild.mjs)
 const REVIEW = 'Open the shop with SHOP on the start screen, or the bag button at the top right during the game. Everything: Starter Pack + Research Grant + Top Candidates in one purchase. Starter Pack: 15,000 kr in-game cash + the Golden Teddy statue in the office (cosmetic). Research Grant: the research lab works 50 % faster. Top Candidates: the job applicants always include one with five stars. Cash boxes add in-game cash (kr) to the current game. Non-consumables can be restored with RESTORE PURCHASES at the bottom of the shop. Everything in the game can also be reached without buying. No account needed.';
@@ -41,7 +41,7 @@ async function alla(p) { const out = []; let next = p; while (next) { const j = 
 const tyst404 = (pr) => pr.catch((e) => { if (e.status === 404) return null; throw e; });
 
 // ---------- köpen (1.0, val B 2026-12-13; innehållet som i js/kop.js PRODUCTS). Namn ≤ 30, beskrivning ≤ 45 tecken. ----------
-const PFX = 'io.eightbitcat.toytycoon.';
+const PFX = 'io.eightbitcat.dinotycoon.';
 const PRODUKTER = [
   { sku: PFX + 'allt', typ: 'NON_CONSUMABLE', usd: 3.99, loc: {
     'en-US': ['Everything', 'Starter Pack, research grant, top hires'], sv: ['Allt', 'Startpaket, forskningsbidrag, toppkandidater'] } },
