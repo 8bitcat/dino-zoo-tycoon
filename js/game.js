@@ -1,5 +1,5 @@
 // Spelskärmen: kameran över parken, HUD:en, byggläget och tryck på kartan. Rutorna (paneler) ligger i menus.js.
-import { ui, C, text, tw, fit, button, iconButton, icon, nine, bar, stars, panel, slot } from './gui.js';
+import { ui, C, text, tw, fit, wrap, button, iconButton, icon, nine, bar, stars, panel, slot } from './gui.js';
 import { L, num } from './i18n.js';
 import { BUILD, BUILD_TABS, FENCES, TERRAIN, GOALS, SPECIES, xpFor, MAX_LEVEL, MAP_W, MAP_H } from './data.js';
 import { TS, idx, inMap, Wof, canPlace, canEnclose, encCost, encAt, objAt, buyablePlots, nextLandCost, plotOf, plotRect, interior, plotBuyable } from './world.js';
@@ -7,13 +7,15 @@ import { drawWorld } from './render.js';
 import { objCanvas } from './art/world.js';
 import { play } from './sound.js';
 
-export function makeGame(G) {
-  const s = G.s, sim = G.sim;
+export function makeGame(G, opts = {}) {
+  // opts.visit: besök i en väns park (samspel.js). Då är s/sim parkens kopia och visit sköter uppdateringen.
+  const visit = opts.visit || null;
+  const s = visit ? visit.s : G.s, sim = visit ? visit.sim : G.sim;
   const g0 = s.objs.find((o) => o.k === 'gate');
   const cam = { x: (g0 ? (g0.x + 1.5) * TS : 400) - (ui.W >> 1), y: (g0 ? (g0.y + 2) * TS : 300) - ui.H, z: 1 };
   let mode = 'play', tab = 'path', tool = null, fence = 1;
   let drag = null, ghost = null, pops = [], toasts = [], selDino = null;
-  const game = { name: 'game', cam, get mode() { return mode; }, get tool() { return tool; } };
+  const game = { name: visit ? 'visit' : 'game', visit, cam, get mode() { return mode; }, get tool() { return tool; } };
 
   // ---------- kameran ----------
   const view = () => ({ vw: ui.W / cam.z, vh: ui.H / cam.z });
@@ -129,6 +131,7 @@ export function makeGame(G) {
   };
   function tapWorld(ux, uy, tx, ty) {
     const [wx, wy] = toWorld(ux, uy);
+    if (visit) { visit.tap(wx, wy, tx, ty); return; }
     // en dinosaurie nära trycket
     const dn = s.dinos.filter((d) => d.enc && Math.abs(d.x - wx) < 14 + SPECIES[d.sp].size * 3 && wy > d.y - 10 - SPECIES[d.sp].size * 7 && wy < d.y + 6)
       .sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0];
@@ -153,14 +156,14 @@ export function makeGame(G) {
 
   // ---------- rita ----------
   game.draw = (ctx, dt, layers) => {
-    if (!G.menus.open || G.menus.lets?.()) sim.update(dt);
+    if (visit) visit.update(dt); else if (!G.menus.open || G.menus.lets?.()) sim.update(dt);
     ui.t += dt;
     const t = ui.t;
     clampCam();
     const { vw, vh } = view();
     const landMode = mode === 'build' && tool === 'land' ? buyablePlots(s).filter(plotBuyable) : null;
     layers.world(cam, (c) => {
-      drawWorld(c, s, sim, cam, vw, vh, t, { landMode, selDino: G.menus.is('dino') ? selDino : null, hint: true, extra: G.extraSprites?.(c, t) });
+      drawWorld(c, s, sim, cam, vw, vh, t, { landMode, selDino: G.menus.is('dino') ? selDino : null, hint: true, extra: (visit ? visit.sprites : G.extraSprites)?.(c, t) });
       drawGhost(c);
       for (const p of pops) {
         const y = p.y - (1.4 - p.life) * 14;
@@ -194,6 +197,7 @@ export function makeGame(G) {
   // ---------- HUD ----------
   function drawHud(c, dt) {
     const L0 = ui.safeL + 4, R0 = ui.W - ui.safeR - 4;
+    if (visit) { visit.hud(c, L0, R0, mode); if (mode === 'build') drawBuild(c, L0, R0 - 30); drawToasts(c, dt); return; }
     // överst: pengar, bärnsten, nivå, betyg, gäster
     nine(c, 'panel_dark', L0, 3, 236, 22);
     icon(c, 'coin', L0 + 4, 6); text(c, num(s.cash), L0 + 22, 10, { color: '#fff0a0', big: true });
@@ -229,15 +233,16 @@ export function makeGame(G) {
     // nästa mål längst ner till vänster
     if (mode !== 'build') drawGoal(c, L0);
     else drawBuild(c, L0, R0 - 2 * bs - 2 * gap);
-    // zoom
-    // meddelanden
+    drawToasts(c, dt);
+  }
+  function drawToasts(c, dt) {
     let ty = mode === 'build' ? ui.H - 74 : ui.H - 46;
     for (let i = toasts.length - 1; i >= 0; i--) {
       const m = toasts[i]; m.life -= dt;
-      const w0 = Math.min(ui.W - 80, tw(m.s) + 16);
-      nine(c, 'tooltip', (ui.W - w0) >> 1, ty - 14, w0, 15);
-      text(c, fit(m.s, w0 - 10), ui.W >> 1, ty - 10, { align: 'center', color: C.ink });
-      ty -= 17;
+      const lines = wrap(m.s, ui.W - 110).slice(0, 3), w0 = Math.min(ui.W - 90, Math.max(...lines.map((l) => tw(l))) + 16), h0 = lines.length * 10 + 5;
+      nine(c, 'tooltip', (ui.W - w0) >> 1, ty - h0 + 1, w0, h0);
+      lines.forEach((l, k) => text(c, l, ui.W >> 1, ty - h0 + 5 + k * 10, { align: 'center', color: C.ink }));
+      ty -= h0 + 2;
     }
     toasts = toasts.filter((m) => m.life > 0);
   }

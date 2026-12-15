@@ -15,6 +15,7 @@ import { owns, bindGive, kop, PRODUCTS } from './kop.js';
 import { startShop } from './shop.js';
 import { startNotify, canAsk } from './notify.js';
 import { makeGuide } from './guide.js';
+import { startSamspel } from './samspel.js';
 import { SPECIES, RARITY } from './data.js';
 import { addEnc, addObj, interior } from './world.js';
 
@@ -83,7 +84,8 @@ const G = {
   goto(name) {
     G.menus.closeAll();
     G.sceneName = name;
-    if (name === 'game') { G.game = makeGame(G); G.scene = G.game; music('dag'); }
+    if (name === 'game') { G.game = makeGame(G); G.scene = G.game; music('dag'); G.V?.nu(); }
+    else if (name === 'visit' && G.visiting) { G.game = makeGame(G, { visit: G.visiting }); G.scene = G.game; music('dag'); G.V?.nu(); }
     else { G.persist(); G.scene = makeStart(G); music('meny'); }
     window.__dz.scene = name;
   },
@@ -245,6 +247,8 @@ G.load();
 startNotify(G);
 startShop(() => G.persist());
 G.demo = makeDemo();
+G.makeDemoPark = makeDemo;
+startSamspel(G);
 G.goto('start');
 loadMore();
 requestAnimationFrame((n) => { last = n; frame(n); });

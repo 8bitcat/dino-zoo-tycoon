@@ -101,7 +101,7 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   for (const w of sim?.walkers || []) if (vis(w.x, w.y)) list.push({ y: w.y, draw: () => drawPerson(ctx, staffLook(w.role), w, t) });
   for (const v of o.extra || []) list.push(v);
   list.sort((a, b) => a.y - b.y);
-  for (const it of list) it.draw();
+  for (const it of list) it.draw(ctx);
 }
 function drawPerson(ctx, look, g, t) {
   const anim = g.st === 'walk' ? 'walk' : g.st === 'sit' ? 'sit' : g.st === 'eat' ? 'eat' : g.st === 'watch' && g.bub ? 'cheer' : 'idle';
