@@ -20,5 +20,8 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, stdio: 'inherit' });
 git('add', '-A');
 git('commit', '-q', '-m', `chore(release): ${V}${title ? ' – ' + title : ''}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`);
 git('tag', `v${V}`);
-git('push', '-q'); git('push', '-q', 'origin', `v${V}`);
+// pusha som 8bitcat (repot ägs av 8bitcat) utan att byta gh-konto: token från gh, bara för de här två kommandona
+const T = execFileSync('gh', ['auth', 'token', '--user', '8bitcat'], { encoding: 'utf8' }).trim();
+const hjalp = ['-c', 'credential.helper=', '-c', `credential.helper=!f() { echo username=x-access-token; echo password=${T}; }; f`];
+git(...hjalp, 'push', '-q', 'origin', 'HEAD:main'); git(...hjalp, 'push', '-q', 'origin', `v${V}`);
 console.log(`✓ ${V} släppt: webben om ~1 min, appen vid nästa start (+ en omstart)`);

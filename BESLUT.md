@@ -12,3 +12,7 @@
 - 2026-12-15 Kläckscenen ritas i dubbel skala, text och knappar också, så att skärmen har en pixelstorlek och ungen syns. Det är spelets stora ögonblick.
 - 2026-12-15 Guiden har 6 steg som alla går vidare när spelaren trycker på den utpekade knappen: kläckeriet, ägget, kläck, bygg, rita inhägnaden och flytta in. Inget steg har «Nästa». Startsparningen har två säkra Protoceratops-ägg (hona och hane), och det första kläcks på 15 sekunder.
 - 2026-12-15 Ljud och musik görs av lokal AI via GPU-kön (job-000138). Tills de är klara spelas syntljud för de nya dinoljuden.
+- 2026-12-15: 1.0 skickas in med spelets egna syntljud. AI-ljuden (GPU-jobb job-000138) står ~17 jobb bak i kön och kommer som självuppdatering 1.0.x när de är klara. Det kräver inget nytt App Store-bygge.
+- 2026-12-15: namnet «Dino Zoo Tycoon» var ledigt och används på alla 15 språk, med «Dino Zoo» under ikonen.
+- 2026-12-15: köpen (7 st) och priserna följer spelets butik: Allt $4.99, Startpaket $1.99, Extra kläckare $1.99, bärnsten $0.99/4.99/9.99/19.99. Bärnsten 1 ($0.99) är minsta köpet och Bärnsten 4 ($19.99) det största (G1–G7).
+- 2026-12-15: skärmbilderna tas på engelska och svenska (iPhone 6,9", 6,5" och iPad 13"). Övriga 13 språk visar de engelska bilderna.
