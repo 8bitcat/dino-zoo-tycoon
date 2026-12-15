@@ -1,0 +1,52 @@
+# Dino Zoo Tycoon – överlämning (2026-12-15)
+
+Carls idé från Kontrolltornet blev ett eget iOS-spel: en dinosaurie-park i Drömgården-pixelstilen. Spelaren
+bygger vägar, inhägnader, kiosker och soptunnor, kläcker ägg (även mutantägg), avlar fram nya ägg, gissar vad
+arterna äter och samlar alla 20 arter och 5 mutationer i Dinoboken. Två kan spela ihop, och man kan besöka andras
+parker som gäst. Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md).
+
+## Läget
+
+| Del | Var | Status |
+|---|---|---|
+| App Store Connect | «Dino Zoo Tycoon», Apple ID 6846571814, `io.eightbitcat.dinotycoon` | texter på 15 språk, 36 skärmbilder, App Privacy, gratis, inte Kina |
+| Köp i appen | `app/tools/asc-iap.mjs` | 7 köp READY_TO_SUBMIT, skickas med 1.0 |
+| Bygge | `ios-linux/` (xtool i WSL) | 1.0 (1) uppladdat 15 dec |
+| Självuppdatering | GitHub Pages `8bitcat/dino-zoo-tycoon`, `version.json` | 1.0.0 |
+| Server | `server/` → `dinotycoon.8bitcat.io` (Cloudflare) | push (Hub) + Spela ihop (Vanner/Rum) + demovännen DNZDEMAX; test.mjs och test-vanner-live.mjs godkända |
+| Statistik | stats8 (`dino-zoo-tycoon`) | i spelet från 1.0 |
+
+## Kommandon
+
+```
+node tools/slapp.mjs 1.0.1 "Vad som är nytt"     # ny spelversion till webben och appen (ingen App Store-granskning)
+bash tools/server-deploy.sh                       # servern (npm install hängde 15 dec: skriptet lånar Cafe Tycoons wrangler)
+PP_PORT=9433 node tools/storebilder.mjs [en|sv] [iphone69|iphone65|ipad]   # butiksbilderna (visningspark.mjs bygger parken)
+node tools/spel-prov.mjs ; node tools/samspel-prov.mjs                     # spelar guiden / Spela ihop i Playwright
+node tools/i18n-extract.mjs ; node tools/i18n-check.mjs                    # 15 språk: nya texter in, kolla att inget saknas
+wsl.exe -d Ubuntu -- bash /mnt/d/GamesProjects/jag-skulle-vilja-gora-ett-dino-zoo-tycoo/ios-linux/bygg.sh dinotycoon <version>
+node app/tools/asc-app.mjs koll | skicka         # App Store Connect
+```
+
+Pusha alltid som 8bitcat utan att byta gh-konto (slapp.mjs gör det själv):
+`T=$(gh auth token --user 8bitcat); git -c credential.helper= -c "credential.helper=!f() { echo username=x-access-token; echo password=$T; }; f" push origin HEAD:main`
+
+## Kvar att göra
+
+1. **AI-ljuden.** GPU-jobbet job-000138 (KO.md #51) gör 3 låtar och 21 ljud. Skripten ligger i sessionens scratchpad
+   (`dz_start.cmd`, `ut\kedja.log` → «VALJ KLAR, kod 0»). När de är klara: lägg dem i `audio/sfx` och `audio/music`
+   (namnen finns redan i `js/sound.js`, som faller tillbaka på syntljud), och släpp med `tools/slapp.mjs 1.0.1`.
+   Försvinner scratchpaden: lägg ett nytt jobb i GPU-kön med samma lista (sound.js visar alla namn).
+2. **G4 och G6.** Priser i spelvaluta och erbjudanden från servern, och App Store Server Notifications V2 till
+   `dinotycoon.8bitcat.io` (köp och återbetalningar). Det är bara serverkod och kräver inget nytt bygge.
+3. **Bonusreglerna 11–15** (månadshändelse, Game Center, PPO, säsongspass, «Vi saknar dig» 3/7/14) i 1.1.
+4. Två påhittade testpushkoder ligger kvar på servern efter två avbrutna testkörningar. De är inga riktiga enheter.
+
+## Fällor vi gick i
+
+- **Förlagan:** Toy Tycoons startskärm (nallen) låg kvar i `app/ios`. Nu ritar `tools/splash.py` den.
+  `apple-privacy.rb` och `asc-testflight.mjs` pekade på Hollowmere och Mobilfabriken, och Hollowmeres
+  `asc-gamecenter.mjs` hade följt med. Läs bundle-id i varje kopierat verktyg innan du kör det.
+- **429 från ASC:** nyckeln delas av alla appar. `asc-app.mjs` väntar och försöker igen. Bygget laddades upp, men
+  VALID-väntan i bygg.sh gav upp på 429. Kolla då med `node ios-linux/asc-xtool.mjs bygge 1.0 <nr> --vanta`.
+- **Disken D: och processorn** var överbelastade 15 dec: npm install hängde, wrangler tog 20 min och tornet svarade inte.
