@@ -583,6 +583,7 @@ export function makeSim(s, hooks = {}) {
       const x = s.incub[slot]; if (!x || Date.now() < x.t0 + x.dur) return { ok: false };
       s.incub[slot] = null;
       const r = hatchRoll(x.egg);
+    r.eggKind = x.egg.kind;
       if (r.ok) {
         const d = { id: s.nextId++, sp: r.sp, sex: r.sex, mut: r.mut, grow: 0, enc: 0, x: 0, y: 0, dir: 1, hunger: 0.3, happy: 0.6, name: dinoName(r.sp), born: s.day };
         s.dinos.push(d);

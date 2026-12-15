@@ -4,7 +4,7 @@
 let ac = null, master = null, sfxBus = null, musicBus = null, muted = false;
 const MASTER = 0.9;
 // ljud och musik av/på var för sig (inställningarna) – sparas i telefonen
-const LJUD_KEY = 'toytycoon.ljud', MUSIK_KEY = 'toytycoon.musik';
+const LJUD_KEY = 'dinozoo.ljud', MUSIK_KEY = 'dinozoo.musik';
 let musicOff = false;
 try { muted = localStorage.getItem(LJUD_KEY) === 'av'; musicOff = localStorage.getItem(MUSIK_KEY) === 'av'; } catch { /* ingen lagring */ }
 
@@ -29,7 +29,17 @@ const SFX = {
   report: { f: 'betyg', v: 0.55, j: 0 },          // julhandelns rapport (trumvirvel)
   star: { f: 'stjarna', v: 0.55, j: 0 },          // en stjärna i banan (jubel)
   gift: { f: 'gava', v: 0.55, j: 0 },             // dagens belöning
-  fanfare: { f: 'niva', v: 0.55, j: 0 },          // ny fabrik upplåst
+  fanfare: { f: 'niva', v: 0.55, j: 0 },          // ny parknivå
+  roar: { f: 'vral', v: 0.5, j: 0.08 },            // stor dinosaurie
+  kvitter: { f: 'kvitter', v: 0.45, j: 0.1 },      // en unge flyttar in
+  chew: { f: 'tugg', v: 0.3, j: 0.1 },             // äter
+  crack: { f: 'agg_knack', v: 0.55, j: 0.06 },     // skalet knakar
+  hatch: { f: 'klack', v: 0.6, j: 0 },             // ägget kläcks
+  mutant: { f: 'mutant', v: 0.5, j: 0 },           // en mutant!
+  splash: { f: 'plask', v: 0.4, j: 0.08 },
+  fence: { f: 'staket', v: 0.5, j: 0.05 },         // staket byggs
+  cheer: { f: 'jubel', v: 0.35, j: 0.05 },         // gäster jublar
+  bin: { f: 'sop', v: 0.35, j: 0.08 },
 };
 const LOOPS = {};
 const MUSIC = { dag: { f: 'dag', v: 0.3 }, meny: { f: 'meny', v: 0.32 } };
@@ -110,6 +120,16 @@ function noise(dur, vol = 0.3, hp = 800, delay = 0) {
   s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t0);
 }
 const SYNTH = {
+  roar: () => { tone(140, 70, 0.6, 'sawtooth', 0.25); noise(0.5, 0.15, 200); },
+  kvitter: () => { tone(1800, 2400, 0.06, 'triangle', 0.2); tone(2000, 2600, 0.06, 'triangle', 0.2, 0.09); },
+  chew: () => { noise(0.05, 0.12, 900); noise(0.05, 0.12, 900, 0.12); },
+  crack: () => { noise(0.06, 0.35, 2500); tone(900, 500, 0.05, 'square', 0.15); },
+  hatch: () => { noise(0.1, 0.3, 2000); [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.22, 0.1 + i * 0.08)); },
+  mutant: () => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => tone(f, f * 1.01, 0.16, 'sine', 0.18, i * 0.07)),
+  splash: () => noise(0.25, 0.2, 1200),
+  fence: () => { [0, 0.14].forEach((d) => { noise(0.04, 0.3, 400, d); tone(220, 160, 0.05, 'square', 0.18, d); }); },
+  cheer: () => noise(0.6, 0.08, 1500),
+  bin: () => noise(0.08, 0.15, 600),
   click: () => tone(660, 520, 0.05, 'square', 0.25),
   tap: () => tone(880, 880, 0.03, 'square', 0.18),
   open: () => { noise(0.05, 0.12, 3000); tone(523, 784, 0.08, 'triangle', 0.2); },
