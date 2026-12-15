@@ -225,7 +225,7 @@ export const DAILY = [
 ];
 
 // ---------- kartan ----------
-export const MAP_W = 44, MAP_H = 34;     // rutor
-export const START_LAND = { x: 10, y: 6, w: 24, h: 24 };   // köpt mark från början (resten köps i bitar)
+export const MAP_W = 48, MAP_H = 36;     // rutor (8 × 6 markbitar om 6 × 6)
+export const START_LAND = { x: 12, y: 6, w: 24, h: 24 };   // köpt mark från början (4 × 4 markbitar)
 export const LAND_PLOT = 6;              // marken köps i bitar om 6×6 rutor
 export const landCost = (n) => Math.round(1500 * Math.pow(1.35, n));

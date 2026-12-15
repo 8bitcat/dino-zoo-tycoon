@@ -1,0 +1,672 @@
+// Simuleringen: gäster, dinosaurier, personal, ekonomi, avel, kläckning, forskning, nivåer och mål.
+// Allt som spelaren gör går genom sim.act(namn, ...args), så att en vän i samspelet kan skicka samma handlingar.
+// Sparfilen (s) innehåller bara det som ska sparas. Gäster och vandrare finns bara i minnet.
+import {
+  SPECIES, RARITY, RARITIES, NORMAL_SPECIES, FOODS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS,
+  EGG_SHOP, xpFor, MAX_LEVEL, START_LAND, DAILY,
+} from './data.js';
+import {
+  T, TS, idx, inMap, newMap, rebuild, Wof, findPath, objSpots, encSpots, canPlace, addObj, removeObj, canEnclose, addEnc,
+  removeEnc, interior, encAt, objAt, buyablePlots, nextLandCost, plotRect, plotOf, plotBuyable, TER_CODE, isWalk,
+} from './world.js';
+
+export const DAY_SEC = 150;          // en parkdag i sekunder
+const rnd = Math.random;
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+
+// ---------- ny sparfil ----------
+export function newSave() {
+  const s = {
+    v: 1, cash: 6000, amber: 20, xp: 0, lvl: 1, day: 1, dayT: 0, entry: 12,
+    dinos: [], eggs: [], incub: [null], staff: [], litter: [],
+    research: { done: [], rp: 0 },
+    dietKnown: {}, dietWrong: {}, seen: {},
+    goalIdx: 0, goalDone: false,
+    stats: { hatched: 0, nestEggs: 0, guestsTotal: 0, guestsNow: 0, rating: 1, incomeDay: 0, costDay: 0, lastIncome: 0, lastCost: 0 },
+    daily: { last: null, idx: 0, streak: 0 },
+    guide: 0, lastSeen: Date.now(), created: Date.now(),
+  };
+  newMap(s);
+  // två startägg (hane och hona), så att avel är möjlig från början
+  s.eggs.push({ id: 'e1', kind: 'proto', sure: true, sex: 'f', fast: true }, { id: 'e2', kind: 'proto', sure: true, sex: 'm' });
+  s.nextEgg = 3;
+  return s;
+}
+export function fixSave(s) {
+  s.litter ||= []; s.seen ||= {}; s.dietKnown ||= {}; s.dietWrong ||= {}; s.stats ||= {};
+  s.daily ||= { last: null, idx: 0, streak: 0 };
+  rebuild(s);
+  return s;
+}
+
+// ---------- hjälp ----------
+export const incubCount = (s, owns) => 1 + (s.research.done.includes('r_incub') ? 1 : 0) + (s.research.done.includes('r_incub2') ? 1 : 0) + (owns('klackare') ? 1 : 0) + (owns('allt') ? 1 : 0);
+export const dinoAppeal = (d) => RARITY[SPECIES[d.sp].rar].appeal * (d.mut ? MUTATIONS[d.mut].appeal : 1) * (d.grow < 1 ? 1.2 : 1);
+export const encDinos = (s, e) => s.dinos.filter((d) => d.enc === e.id);
+export const isAdult = (d) => d.grow >= 1;
+export const knows = (s, sp, food) => (s.dietKnown[sp] || []).includes(food);
+export const wrongKnown = (s, sp, food) => (s.dietWrong[sp] || []).includes(food);
+export function dinoName(sp) {
+  const N = ['Pip', 'Rex', 'Moss', 'Tuss', 'Kiki', 'Bo', 'Sol', 'Lava', 'Nova', 'Rolf', 'Mix', 'Dot', 'Ziggy', 'Fern', 'Bubba', 'Lu', 'Kofta', 'Momo', 'Taco', 'Ebba', 'Gus', 'Pebble', 'Juno', 'Stomp', 'Yoyo', 'Nugget', 'Saga', 'Otto'];
+  return pick(N);
+}
+
+// ---------- simuleringen ----------
+export function makeSim(s, hooks = {}) {
+  const owns = hooks.owns || (() => false);
+  const emit = (ev, a) => hooks.on?.(ev, a);
+  const sound = (k) => hooks.sound?.(k);
+  const L2 = (p, ...a) => (hooks.L ? hooks.L(p, ...a) : p[0]);
+  const guests = [], walkers = [];
+  let gid = 1, spawnT = 0, envT = 0, secT = 0, rateT = 0;
+  const env = new Map();       // inhägnadens id → { app, stats per art }
+  const sim = { s, guests, walkers, env, speed: 1, paused: false };
+
+  // ---------- ekonomi ----------
+  function earn(n, x, y) { s.cash += n; s.stats.incomeDay += n; if (x != null) emit('pop', { x, y, t: '+' + Math.round(n), c: 'coin' }); }
+  function spend(n) { if (s.cash < n) return false; s.cash -= n; s.stats.costDay += n; return true; }
+  function addXp(n) {
+    if (s.lvl >= MAX_LEVEL) return;
+    s.xp += n;
+    while (s.lvl < MAX_LEVEL && s.xp >= xpFor(s.lvl)) { s.xp -= xpFor(s.lvl); s.lvl++; emit('level', s.lvl); }
+  }
+  sim.addXp = addXp;
+
+  // ---------- inhägnadernas miljö (en gång i sekunden) ----------
+  function computeEnv() {
+    env.clear();
+    for (const e of s.encs) {
+      const ins = interior(e), area = ins.w * ins.h;
+      const ter = { grass: 0, path: 0, water: 0, sand: 0, mud: 0, rock: 0 };
+      for (let y = ins.y; y < ins.y + ins.h; y++) for (let x = ins.x; x < ins.x + ins.w; x++) { const t = s.tiles[idx(x, y)]; ter[['grass', 'path', 'water', 'sand', 'mud', 'rock'][t]]++; }
+      const decs = s.objs.filter((o) => o.enc === e.id);
+      const ds = encDinos(s, e);
+      const need = ds.reduce((a, d) => a + Math.pow(SPECIES[d.sp].size, 1.3) * 2.5 * (isAdult(d) ? 1 : 0.5), 0);
+      const free = area - decs.filter((o) => !['trough', 'nest', 'fern', 'flowers'].includes(o.k)).length * 0.5;
+      const space = need ? clamp(free / need) : 1;
+      const per = {};
+      for (const d of ds) {
+        const sp = SPECIES[d.sp];
+        if (per[d.sp]) continue;
+        const B = BIOMES[sp.biome];
+        const match = B.ter.reduce((a, t) => a + ter[t], 0) / area;
+        const decB = Math.min(0.3, decs.filter((o) => B.dec.includes(o.k)).length * 0.06);
+        const biome = clamp(match * 0.85 + decB + 0.1);
+        const same = ds.filter((x) => x.sp === d.sp).length;
+        const social = sp.social === 'herd' ? (same >= 3 ? 1 : same === 2 ? 0.65 : 0.3) : sp.social === 'pack' ? (same >= 2 ? 1 : 0.45) : sp.social === 'pair' ? (same <= 2 ? 1 : 0.5) : (same === 1 ? 1 : same === 2 ? 0.7 : 0.35);
+        let compat = 1, fear = false, anger = false;
+        for (const o of ds) {
+          if (o.sp === d.sp) continue;
+          const os = SPECIES[o.sp];
+          if (sp.kind !== 'carn' && os.kind === 'carn' && os.size >= sp.size - 1) { compat = Math.min(compat, 0.15); fear = true; }
+          if (sp.kind === 'carn' && os.kind === 'carn') { compat = Math.min(compat, 0.35); anger = true; }
+        }
+        const fenceOk = e.fence >= sp.fence;
+        per[d.sp] = { biome, social, compat, space, fear, anger, fenceOk, same };
+      }
+      const app = ds.reduce((a, d) => a + dinoAppeal(d) * (0.4 + 0.6 * d.happy), 0);
+      env.set(e.id, { per, app, area, ter, space, n: ds.length, trough: decs.find((o) => o.k === 'trough'), nest: decs.find((o) => o.k === 'nest' && !o.egg) });
+    }
+  }
+  sim.computeEnv = computeEnv;
+  // dinosauriens trivsel och vad som drar ner den (visas i panelen)
+  function dinoNeeds(d) {
+    const E = env.get(d.enc), p = E?.per[d.sp];
+    if (!p) return { food: 1 - d.hunger, biome: 0, social: 0, compat: 1, space: 0, target: 0.2 };
+    const food = clamp(1 - d.hunger * 1.15);
+    const target = clamp(0.3 * food + 0.25 * p.biome + 0.15 * p.space + 0.15 * p.social + 0.15 * p.compat);
+    return { food, biome: p.biome, social: p.social, compat: p.compat, space: p.space, target, fear: p.fear, anger: p.anger };
+  }
+  sim.dinoNeeds = dinoNeeds;
+
+  // ---------- dinosaurierna ----------
+  function encRect(e) { const i = interior(e); return { x0: i.x * TS + 4, y0: i.y * TS + 6, x1: (i.x + i.w) * TS - 4, y1: (i.y + i.h) * TS - 2 }; }
+  function randomSpot(e) {
+    const r = encRect(e);
+    for (let k = 0; k < 8; k++) {
+      const x = r.x0 + rnd() * (r.x1 - r.x0), y = r.y0 + rnd() * (r.y1 - r.y0);
+      const t = s.tiles[idx(Math.floor(x / TS), Math.floor(y / TS))];
+      const sp = d0 && SPECIES[d0.sp];
+      if (t !== T.WATER || (sp && (sp.biome === 'coast' || sp.biome === 'swamp'))) return [x, y];
+    }
+    return [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
+  }
+  let d0 = null;
+  function bubble(o, e, t = 2.2) { o.bub = { e, t }; }
+  function updateDino(d, dt) {
+    const e = s.encs.find((x) => x.id === d.enc);
+    if (!e) return;
+    const sp = SPECIES[d.sp];
+    d.t = (d.t || 0) + dt;
+    d.hunger = clamp(d.hunger + dt / (DAY_SEC * 0.9) * (0.6 + sp.size * 0.15));
+    if (d.grow < 1) { d.grow = Math.min(1, d.grow + dt / (DAY_SEC * 2)); if (d.grow >= 1) { emit('grown', d); } }
+    const N = dinoNeeds(d);
+    d.happy += (N.target - d.happy) * Math.min(1, dt * 0.08);
+    if (d.bub) { d.bub.t -= dt; if (d.bub.t <= 0) d.bub = null; }
+    d.st ||= 'wander';
+    d.stT = (d.stT || 0) - dt;
+    const E = env.get(e.id);
+    // besluta
+    if (d.stT <= 0 && d.st !== 'walk') {
+      d0 = d;
+      const tr = E?.trough;
+      if (d.hunger > 0.45 && tr && tr.amt > 0 && !(d.sniffed === tr.food && d.sniffT > 0)) {
+        d.goal = 'trough'; d.st = 'walk'; d.tx = (tr.x + 0.5) * TS + (rnd() - 0.5) * 8; d.ty = (tr.y + 1) * TS + 2;
+      } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; }
+      else if (N.fear && rnd() < 0.5) { bubble(d, 'fear'); const [x, y] = randomSpot(e); d.goal = 'flee'; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1.8; }
+      else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) sound('roar'); }
+      else if (d.happy > 0.82 && rnd() < 0.18) { d.st = 'happy'; d.stT = 1.4; if (rnd() < 0.4) bubble(d, 'heart'); }
+      else if (rnd() < 0.12 && d.happy > 0.5) { d.st = 'sleep'; d.stT = 6 + rnd() * 6; bubble(d, 'zzz', 3); }
+      else if (rnd() < 0.55) { const [x, y] = randomSpot(e); d.goal = null; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1; }
+      else { d.st = 'idle'; d.stT = 1.5 + rnd() * 3; }
+      d0 = null;
+    }
+    if (d.st === 'walk') {
+      const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy);
+      const v = (8 + sp.size * 2.5) * (d.grow < 1 ? 0.8 : 1) * (d.fast || 1);
+      if (dist < 1.5) {
+        d.st = 'idle'; d.stT = 0.5 + rnd() * 2;
+        if (d.goal === 'trough') arriveTrough(d, E?.trough);
+      } else { d.x += dx / dist * v * dt; d.y += dy / dist * v * dt; if (Math.abs(dx) > 0.5) d.dir = dx > 0 ? 1 : -1; }
+    }
+    if (d.sniffT > 0) d.sniffT -= dt;
+  }
+  function arriveTrough(d, tr) {
+    if (!tr || tr.amt <= 0) return;
+    const sp = SPECIES[d.sp];
+    if (sp.diet.includes(tr.food)) {
+      d.st = 'eat'; d.stT = 3; tr.amt = Math.max(0, tr.amt - 1); d.hunger = Math.max(0, d.hunger - 0.7);
+      sound('chew');
+      if (!knows(s, d.sp, tr.food)) { (s.dietKnown[d.sp] ||= []).push(tr.food); emit('diet', { sp: d.sp, food: tr.food, ok: true }); addXp(10); }
+      bubble(d, 'heart', 1.6);
+    } else {
+      d.st = 'sniff'; d.stT = 1.6; d.sniffed = tr.food; d.sniffT = 30;
+      bubble(d, 'question', 2);
+      if (!wrongKnown(s, d.sp, tr.food)) { (s.dietWrong[d.sp] ||= []).push(tr.food); emit('diet', { sp: d.sp, food: tr.food, ok: false }); }
+    }
+  }
+
+  // ---------- gästerna ----------
+  const gate = () => s.objs.find((o) => o.k === 'gate');
+  function spawnGuest() {
+    const g0 = gate(); if (!g0) return;
+    const g = {
+      id: gid++, seed: (rnd() * 1e9) | 0, x: (g0.x + 1.5) * TS, y: (g0.y + 2) * TS + 4, tx: g0.x + 1, ty: g0.y + 1,
+      path: [[g0.x + 1, g0.y + 1], [g0.x + 1, g0.y]], st: 'walk', goal: null, t: 0, dir: 1,
+      hunger: rnd() * 0.4, thirst: rnd() * 0.4, bladder: rnd() * 0.3, energy: 0.8 + rnd() * 0.2, happy: 0.7, money: 40 + rnd() * 60,
+      trash: 0, trashT: 0, seen: new Set(), visits: 0, maxVisits: 4 + Math.floor(rnd() * 5),
+    };
+    guests.push(g);
+    s.stats.guestsTotal++;
+    earn(s.entry);
+  }
+  function chooseGoal(g) {
+    const here = [Math.floor(g.x / TS), Math.floor(g.y / TS)];
+    const tryGo = (goal, targets) => {
+      if (!targets.length) return false;
+      const set = new Set(targets.map(([x, y]) => x + ',' + y));
+      const p = findPath(s, here[0], here[1], (x, y) => set.has(x + ',' + y));
+      if (!p) return false;
+      g.path = p; g.goal = goal; g.st = 'walk'; return true;
+    };
+    const objsOf = (k) => s.objs.filter((o) => o.k === k);
+    const spotsOf = (k, f = () => true) => objsOf(k).filter(f).flatMap((o) => objSpots(s, o).map((p) => [...p, o]));
+    const go = (kind, k, f) => { const sp = spotsOf(k, f); if (!sp.length) return false; const near = sp.sort((a, b) => Math.hypot(a[0] - here[0], a[1] - here[1]) - Math.hypot(b[0] - here[0], b[1] - here[1])).slice(0, 6); return tryGo({ kind, ref: near[0][2] }, near.map((a) => [a[0], a[1]])); };
+    if (g.leaving || g.visits >= g.maxVisits || g.happy < 0.18 || g.energy < 0.06) { g.leaving = true; const g0 = gate(); if (g0 && tryGo({ kind: 'exit' }, [[g0.x + 1, g0.y + 1]])) return; }
+    if (g.trash && go('bin', 'bin', (o) => (o.fill || 0) < 12)) return;
+    if (g.bladder > 0.75 && go('toilet', 'toilet')) return;
+    if (g.hunger > 0.6 && g.money > 8 && go('shop', 'kiosk_snack')) return;
+    if (g.thirst > 0.6 && g.money > 6 && go('shop', 'kiosk_drink')) return;
+    if (g.energy < 0.35 && go('bench', 'bench', (o) => !o.busy)) return;
+    if (rnd() < 0.18 && g.money > 10 && go('shop', 'kiosk_ice')) return;
+    if (rnd() < 0.12 && g.money > 25 && g.visits >= 2 && go('shop', 'kiosk_gift')) return;
+    if (rnd() < 0.08 && go('fun', 'fountain')) return;
+    // en inhägnad han inte sett, helst med dragningskraft
+    const encs = s.encs.filter((e) => !g.seen.has(e.id)).map((e) => ({ e, w: 0.3 + (env.get(e.id)?.app || 0) })).sort((a, b) => b.w * (0.5 + rnd()) - a.w * (0.5 + rnd()));
+    for (const { e } of encs.slice(0, 3)) if (tryGo({ kind: 'watch', ref: e }, encSpots(s, e))) return;
+    // annars strosa
+    g.visits += 0.5;
+    const W = Wof(s), cand = [];
+    for (let k = 0; k < 40; k++) { const x = (rnd() * 48) | 0, y = (rnd() * 36) | 0; if (isWalk(s, W, x, y)) cand.push([x, y]); }
+    if (!tryGo({ kind: 'stroll' }, cand.slice(0, 8))) { g.st = 'idle'; g.t = 2; }
+  }
+  function arrive(g) {
+    const k = g.goal?.kind, o = g.goal?.ref;
+    if (k === 'exit') { g.gone = true; if (g.happy > 0.6) addXp(1); return; }
+    if (k === 'watch') {
+      const E = env.get(o.id);
+      g.st = 'watch'; g.t = 3 + rnd() * 3; g.seen.add(o.id); g.visits++;
+      g.face = [(o.x + o.w / 2) * TS, (o.y + o.h / 2) * TS];
+      if (!E || !E.n) { bubble(g, 'sad'); g.happy -= 0.05; }
+      else {
+        const wow = E.app;
+        g.happy = clamp(g.happy + 0.04 + wow * 0.015);
+        if (wow > 3 || rnd() < 0.3) bubble(g, wow > 5 ? 'exclaim' : 'heart');
+        if (wow > 2 && rnd() < 0.25) emit('cheer', g);
+        addXp(0.2 + wow * 0.05);
+      }
+      return;
+    }
+    if (k === 'shop' && o) {
+      const b = BUILD[o.k];
+      if (g.money >= b.price) {
+        g.money -= b.price; earn(b.price, g.x, g.y - 20);
+        if (b.sell === 'food') { g.hunger = 0; g.trash = 1 + ((rnd() * 2) | 0); }
+        if (b.sell === 'drink') { g.thirst = 0; g.bladder += 0.25; g.trash = 2; }
+        if (b.sell === 'fun') { g.happy = clamp(g.happy + 0.12); g.hunger *= 0.6; g.trash = 3; }
+        if (b.sell === 'gift') { g.happy = clamp(g.happy + 0.2); bubble(g, 'heart'); }
+        g.trashT = 8 + rnd() * 10;
+        g.st = 'eat'; g.t = 2.5;
+        if (rnd() < 0.3) sound('coin');
+      } else { bubble(g, 'money'); g.st = 'idle'; g.t = 1; }
+      return;
+    }
+    if (k === 'bin' && o) { if ((o.fill || 0) < 12) { o.fill = (o.fill || 0) + 1; g.trash = 0; } g.st = 'idle'; g.t = 0.6; return; }
+    if (k === 'toilet') { g.bladder = 0; g.st = 'hide'; g.t = 3; return; }
+    if (k === 'bench' && o) { g.energy = 1; g.st = 'sit'; g.t = 5; o.busy = g.id; g.bench = o; g.x = (o.x + 0.5) * TS; g.y = (o.y + 1) * TS - 2; return; }
+    if (k === 'fun') { g.happy = clamp(g.happy + 0.08); bubble(g, 'heart'); g.st = 'watch'; g.t = 3; return; }
+    g.st = 'idle'; g.t = 0.5 + rnd();
+  }
+  function updateGuest(g, dt) {
+    g.hunger += dt / 140; g.thirst += dt / 120; g.bladder += dt / 170; g.energy -= dt / 260;
+    if (g.bub) { g.bub.t -= dt; if (g.bub.t <= 0) g.bub = null; }
+    if (g.hunger > 0.95 || g.thirst > 0.95 || g.bladder > 0.97) g.happy -= dt * 0.01;
+    // skräp
+    if (g.trash) {
+      g.trashT -= dt;
+      if (g.trashT <= 0 && g.goal?.kind !== 'bin') {
+        s.litter.push({ x: Math.round(g.x + (rnd() - 0.5) * 6), y: Math.round(g.y + (rnd() - 0.5) * 4), k: g.trash - 1 });
+        g.trash = 0;
+        if (s.litter.length > 400) s.litter.shift();
+      }
+    }
+    g.t -= dt;
+    if (g.st === 'walk') {
+      const nxt = g.path[0];
+      if (!nxt) { arrive(g); return; }
+      const tx = (nxt[0] + 0.5) * TS, ty = (nxt[1] + 0.5) * TS + 4, dx = tx - g.x, dy = ty - g.y, dist = Math.hypot(dx, dy);
+      const v = 17 * (g.leaving ? 1.2 : 1);
+      if (dist < 1) { g.path.shift(); if (!g.path.length) arrive(g); }
+      else { g.x += dx / dist * Math.min(dist, v * dt); g.y += dy / dist * Math.min(dist, v * dt); g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
+      // smutsigt omkring sig
+      if (rnd() < dt * 0.3) { const near = s.litter.filter((l) => Math.abs(l.x - g.x) < 40 && Math.abs(l.y - g.y) < 40).length; if (near >= 3) { g.happy -= 0.02; if (rnd() < 0.3) bubble(g, 'trash'); } }
+      return;
+    }
+    if (g.t <= 0) {
+      if (g.bench) { g.bench.busy = 0; g.bench = null; g.y += 6; }
+      chooseGoal(g);
+    }
+  }
+
+  // ---------- personalen ----------
+  function syncWalkers() {
+    for (const p of s.staff) if (!walkers.find((w) => w.id === p.id)) {
+      const g0 = gate(); if (!g0) return;
+      walkers.push({ id: p.id, role: p.role, x: (g0.x + 1.5) * TS, y: g0.y * TS, path: [], st: 'idle', t: 1, dir: 0 });
+    }
+    for (let i = walkers.length - 1; i >= 0; i--) if (!s.staff.find((p) => p.id === walkers[i].id)) walkers.splice(i, 1);
+  }
+  function updateWalker(w, dt) {
+    if (w.bub) { w.bub.t -= dt; if (w.bub.t <= 0) w.bub = null; }
+    w.t -= dt;
+    const here = [Math.floor(w.x / TS), Math.floor(w.y / TS)];
+    if (w.role === 'scientist') {
+      const lab = s.objs.find((o) => o.k === 'lab');
+      if (lab) { w.x = (lab.x + 0.5 + (w.id % 3)) * TS; w.y = (lab.y + 2) * TS + 2; w.st = 'idle'; w.dir = 0; }
+      return;
+    }
+    if (w.st === 'walk') {
+      const nxt = w.path[0];
+      if (!nxt) { w.st = 'work'; w.t = 1.2; return; }
+      const tx = (nxt[0] + 0.5) * TS, ty = (nxt[1] + 0.5) * TS + 4, dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy);
+      if (dist < 1) w.path.shift();
+      else { w.x += dx / dist * Math.min(dist, 22 * dt); w.y += dy / dist * Math.min(dist, 22 * dt); w.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
+      return;
+    }
+    if (w.st === 'work' && w.t <= 0) {
+      // jobbet utförs vid målet
+      if (w.job?.kind === 'litter') {
+        const L0 = s.litter.indexOf(w.job.ref); if (L0 >= 0) s.litter.splice(L0, 1);
+        for (let i = s.litter.length - 1; i >= 0; i--) if (Math.abs(s.litter[i].x - w.x) < 18 && Math.abs(s.litter[i].y - w.y) < 18) s.litter.splice(i, 1);
+      }
+      if (w.job?.kind === 'bin') w.job.ref.fill = 0;
+      if (w.job?.kind === 'trough') refill(w.job.ref, w.job.food, true);
+      w.job = null; w.st = 'idle'; w.t = 0.5;
+      return;
+    }
+    if (w.st !== 'idle' || w.t > 0) return;
+    let targets = [], job = null;
+    if (w.role === 'janitor') {
+      const full = s.objs.find((o) => o.k === 'bin' && (o.fill || 0) >= 8 && !walkers.some((x) => x !== w && x.job?.ref === o));
+      if (full) { targets = objSpots(s, full); job = { kind: 'bin', ref: full }; }
+      else if (s.litter.length) {
+        const l = s.litter.filter((l) => !walkers.some((x) => x !== w && x.job?.ref === l)).sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0];
+        if (l) { const tx = Math.floor(l.x / TS), ty = Math.floor(l.y / TS); targets = [[tx, ty], [tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]; job = { kind: 'litter', ref: l }; }
+      }
+    }
+    if (w.role === 'keeper') {
+      for (const e of s.encs) {
+        const tr = s.objs.find((o) => o.k === 'trough' && o.enc === e.id);
+        if (!tr || tr.amt > 4 || !e.gate || walkers.some((x) => x !== w && x.job?.ref === tr)) continue;
+        const food = bestFood(e);
+        if (!food) continue;
+        targets = [[e.gate.ox, e.gate.oy]]; job = { kind: 'trough', ref: tr, food }; break;
+      }
+    }
+    if (job) {
+      const set = new Set(targets.map((p) => p.join(',')));
+      const p = findPath(s, here[0], here[1], (x, y) => set.has(x + ',' + y));
+      if (p) { w.path = p; w.st = 'walk'; w.job = job; return; }
+    }
+    // strosa en bit
+    w.t = 2 + rnd() * 2;
+    const W = Wof(s), c = [];
+    for (let k = 0; k < 20; k++) { const x = here[0] + ((rnd() * 9) | 0) - 4, y = here[1] + ((rnd() * 9) | 0) - 4; if (isWalk(s, W, x, y)) c.push([x, y]); }
+    if (c.length) { const set = new Set(c.map((p) => p.join(','))); const p = findPath(s, here[0], here[1], (x, y) => set.has(x + ',' + y), 300); if (p && p.length) { w.path = p; w.st = 'walk'; w.job = null; } }
+  }
+  // maten som passar flest i inhägnaden (bara känd mat)
+  function bestFood(e) {
+    const ds = encDinos(s, e); if (!ds.length) return null;
+    const score = {};
+    for (const d of ds) for (const f of (s.dietKnown[d.sp] || [])) score[f] = (score[f] || 0) + 1;
+    const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
+    return best ? best[0] : null;
+  }
+  sim.bestFood = bestFood;
+  const TROUGH_MAX = 12;
+  function refill(tr, food, byKeeper = false) {
+    const need = tr.food === food ? TROUGH_MAX - tr.amt : TROUGH_MAX;
+    const cost = need * FOODS[food].cost;
+    if (!spend(cost)) { if (!byKeeper) emit('toast', ['Not enough coins', 'För lite mynt']); return false; }
+    tr.food = food; tr.amt = TROUGH_MAX;
+    return true;
+  }
+
+  // ---------- dagen ----------
+  function newDay() {
+    s.day++;
+    const wages = s.staff.reduce((a, p) => a + STAFF[p.role].wage, 0);
+    s.cash -= wages; s.stats.costDay += wages;
+    s.stats.lastIncome = s.stats.incomeDay; s.stats.lastCost = s.stats.costDay;
+    s.stats.incomeDay = 0; s.stats.costDay = 0;
+    addXp(Math.round(s.stats.rating * 4));
+    // avel: hane + hona av samma art, vuxna, trivs, och ett tomt bo
+    for (const e of s.encs) {
+      const nest = s.objs.find((o) => o.k === 'nest' && o.enc === e.id && !o.egg);
+      if (!nest) continue;
+      const ds = encDinos(s, e).filter((d) => isAdult(d) && d.happy >= 0.62);
+      const bySp = {};
+      for (const d of ds) (bySp[d.sp] ||= []).push(d);
+      for (const [sp, list] of Object.entries(bySp)) {
+        if (!list.some((d) => d.sex === 'm') || !list.some((d) => d.sex === 'f')) continue;
+        e.breed ||= {};
+        e.breed[sp] = (e.breed[sp] || 0) + 1;
+        if (e.breed[sp] >= SPECIES[sp].eggDays && rnd() < 0.8) {
+          e.breed[sp] = 0;
+          nest.egg = { kind: sp, mut: s.research.done.includes('r_mutant') && rnd() < 0.1 };
+          emit('nestEgg', { e, nest, sp });
+          break;
+        }
+      }
+    }
+    emit('day', s.day);
+  }
+
+  // ---------- betyget ----------
+  function computeRating() {
+    const ds = s.dinos.filter((d) => d.enc);
+    const app = [...env.values()].reduce((a, E) => a + E.app, 0);
+    const dinoScore = clamp(app / (6 + s.lvl * 2.5));
+    const dinoHappy = ds.length ? ds.reduce((a, d) => a + d.happy, 0) / ds.length : 0;
+    const gH = guests.length ? guests.reduce((a, g) => a + g.happy, 0) / guests.length : 0.6;
+    const clean = 1 - clamp(s.litter.length / (6 + guests.length * 0.25));
+    const cnt = (k) => s.objs.filter((o) => o.k === k).length;
+    const amen = clamp((cnt('kiosk_snack') * 14 + cnt('kiosk_drink') * 12 + cnt('kiosk_ice') * 10 + cnt('kiosk_gift') * 8 + cnt('bin') * 5 + cnt('bench') * 3 + cnt('toilet') * 18 + cnt('fountain') * 6 + cnt('statue') * 6) / Math.max(25, guests.length * 2.2));
+    const r = 1 + 4 * (0.32 * dinoScore + 0.18 * dinoHappy + 0.2 * gH + 0.15 * clean + 0.15 * amen);
+    s.stats.rating = Math.round(clamp(r, 1, 5) * 2) / 2;
+    s.stats.parts = { dinoScore, dinoHappy, gH, clean, amen };
+    s.stats.guestsNow = guests.length;
+    s.stats.appeal = app;
+  }
+  sim.computeRating = computeRating;
+  // hur många gäster parken drar
+  function targetGuests() {
+    const app = s.stats.appeal || 0;
+    const cap = 12 + s.lvl * 8;
+    const fair = 10 + app * 3;
+    const priceF = clamp(1.4 - 0.6 * s.entry / fair, 0.15, 1.2);
+    const n = (4 + app * 4) * (0.5 + s.stats.rating / 5) * priceF;
+    return Math.min(cap, Math.round(n));
+  }
+  sim.targetGuests = targetGuests;
+
+  // ---------- huvudloopen ----------
+  sim.update = function (dt0) {
+    if (sim.paused) return;
+    const steps = sim.speed;
+    for (let k = 0; k < steps; k++) step(dt0);
+  };
+  function step(dt) {
+    envT -= dt; if (envT <= 0) { envT = 1; computeEnv(); }
+    rateT -= dt; if (rateT <= 0) { rateT = 2; computeRating(); }
+    secT -= dt;
+    if (secT <= 0) {
+      secT = 1;
+      // forskning
+      if (s.objs.some((o) => o.k === 'lab')) {
+        const sci = s.staff.filter((p) => p.role === 'scientist').length;
+        s.research.rp += (1 + sci) / 6 * (hooks.researchBoost?.() || 1);
+      }
+      syncWalkers();
+      // målet
+      const G = GOALS[s.goalIdx];
+      if (G && !s.goalDone && G.test(s)) { s.goalDone = true; emit('goal', G); }
+    }
+    s.dayT += dt;
+    if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }
+    // gäster
+    spawnT -= dt;
+    if (spawnT <= 0) { spawnT = 1.2 + rnd() * 1.6; if (guests.length < targetGuests() && s.objs.some((o) => o.k === 'gate')) spawnGuest(); }
+    for (const g of guests) updateGuest(g, dt);
+    for (let i = guests.length - 1; i >= 0; i--) if (guests[i].gone) guests.splice(i, 1);
+    for (const d of s.dinos) if (d.enc) updateDino(d, dt);
+    for (const w of walkers) updateWalker(w, dt);
+  }
+
+  // ---------- äggen och kläckningen ----------
+  function rollSpecies(minOrd = 0) {
+    let r = rnd(), rar = 'common';
+    const pool = RARITIES.filter((x) => RARITY[x].ord >= minOrd);
+    const tot = pool.reduce((a, x) => a + RARITY[x].odds, 0);
+    r *= tot;
+    for (const x of pool) { r -= RARITY[x].odds; if (r <= 0) { rar = x; break; } rar = x; }
+    return pick(NORMAL_SPECIES.filter((k) => SPECIES[k].rar === rar));
+  }
+  function rollMut() { let r = rnd(); for (const m of MUT_IDS) { r -= MUTATIONS[m].chance; if (r <= 0) return m; } return MUT_IDS[0]; }
+  function eggDur(egg) {
+    let min = egg.kind === 'mystery' ? 4 : egg.kind === 'mutant' ? 8 : SPECIES[egg.kind].hatchMin;
+    if (egg.fast) min = 0.25;
+    if (owns('allt')) min /= 2;
+    return Math.round(min * 60000);
+  }
+  sim.eggDur = eggDur;
+  function hatchRoll(egg) {
+    let sp = egg.kind, mut = null;
+    if (egg.kind === 'mystery') sp = rollSpecies();
+    if (egg.kind === 'mutant') { sp = rollSpecies(); mut = rollMut(); }
+    if (egg.mut) mut = rollMut();
+    const ok = egg.sure || rnd() < RARITY[SPECIES[sp].rar].hatch;
+    return { ok, sp, mut, sex: egg.sex || (rnd() < 0.5 ? 'm' : 'f') };
+  }
+
+  // ---------- handlingarna ----------
+  const A = {
+    path(x, y) {
+      const c = canPlace(s, 'path', x, y); if (!c.ok) return c;
+      spend(BUILD.path.cost); s.tiles[idx(x, y)] = T.PATH; rebuild(s); return { ok: true };
+    },
+    build(k, x, y) {
+      const b = BUILD[k];
+      if (b.lvl && s.lvl < b.lvl) return { ok: false, why: ['Unlocks at park level {0}', 'Låses upp på parknivå {0}'], arg: b.lvl };
+      if (b.need && !s.research.done.includes(b.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
+      if ((k === 'lab' || k === 'staff_hut') && s.objs.some((o) => o.k === k)) return { ok: false, why: ['You already have one', 'Du har redan en'] };
+      const c = canPlace(s, k, x, y); if (!c.ok) return c;
+      spend(b.cost); const o = addObj(s, k, x, y); sound('place');
+      return { ok: true, o };
+    },
+    enclose(x, y, w, h, level) {
+      const F = FENCES[level];
+      if (F.need && !s.research.done.includes(F.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
+      const c = canEnclose(s, x, y, w, h, level); if (!c.ok) return c;
+      spend(c.cost); const e = addEnc(s, x, y, w, h, level); sound('fence'); computeEnv(); return { ok: true, e };
+    },
+    terrain(encId, x, y, ter) {
+      const e = s.encs.find((q) => q.id === encId), i = e && interior(e);
+      if (!e || x < i.x || y < i.y || x >= i.x + i.w || y >= i.y + i.h) return { ok: false };
+      const code = TER_CODE[ter]; if (s.tiles[idx(x, y)] === code) return { ok: true, same: true };
+      if (objAt(s, x, y)) return { ok: false, why: ['Something is in the way', 'Något står i vägen'] };
+      const cost = 5 + (ter === 'water' ? 10 : ter === 'rock' ? 5 : 0);
+      if (!spend(cost)) return { ok: false, why: ['Not enough coins', 'För lite mynt'], money: true };
+      s.tiles[idx(x, y)] = code; rebuild(s); return { ok: true };
+    },
+    bulldoze(x, y) {
+      if (!inMap(x, y)) return { ok: false };
+      const o = objAt(s, x, y);
+      if (o) {
+        if (BUILD[o.k].cat === 'core' && o.k !== 'lab' && o.k !== 'staff_hut') return { ok: false, why: ["That can't be removed", 'Den går inte att riva'] };
+        removeObj(s, o); earn(Math.round(BUILD[o.k].cost * 0.4)); sound('riv'); return { ok: true };
+      }
+      const W = Wof(s);
+      if (W.fence[idx(x, y)]) {
+        const e = W.encById.get(W.fence[idx(x, y)]);
+        for (const d of encDinos(s, e)) d.enc = 0;
+        removeEnc(s, e); sound('riv'); computeEnv(); return { ok: true, enc: true };
+      }
+      if (s.tiles[idx(x, y)] === T.PATH) { s.tiles[idx(x, y)] = T.GRASS; rebuild(s); sound('riv'); return { ok: true }; }
+      return { ok: false };
+    },
+    land(p) {
+      if (!buyablePlots(s).includes(p) || !plotBuyable(p)) return { ok: false };
+      const c = nextLandCost(s);
+      if (!spend(c)) return { ok: false, why: ['Not enough coins', 'För lite mynt'], money: true };
+      s.plots.push(p); rebuild(s); sound('build'); addXp(15); return { ok: true };
+    },
+    feed(objId, food) {
+      const tr = s.objs.find((o) => o.id === objId && o.k === 'trough'); if (!tr) return { ok: false };
+      const ok = refill(tr, food); if (ok) sound('place'); return { ok };
+    },
+    collectNest(objId) {
+      const n = s.objs.find((o) => o.id === objId && o.k === 'nest'); if (!n || !n.egg) return { ok: false };
+      s.eggs.push({ id: 'e' + (s.nextEgg++), kind: n.egg.kind, mut: n.egg.mut, nest: true });
+      n.egg = null; s.stats.nestEggs++; sound('crack'); addXp(8); return { ok: true };
+    },
+    incubate(eggId) {
+      const n = incubCount(s, owns);
+      while (s.incub.length < n) s.incub.push(null);
+      const slot = s.incub.findIndex((x, i) => !x && i < n);
+      if (slot < 0) return { ok: false, why: ['All incubators are busy', 'Alla kläckare är upptagna'] };
+      const i = s.eggs.findIndex((e) => e.id === eggId); if (i < 0) return { ok: false };
+      const egg = s.eggs.splice(i, 1)[0];
+      s.incub[slot] = { egg, t0: Date.now(), dur: eggDur(egg) };
+      sound('place'); emit('incubate', slot); return { ok: true, slot };
+    },
+    speedUp(slot) {
+      const x = s.incub[slot]; if (!x) return { ok: false };
+      const left = x.t0 + x.dur - Date.now(); if (left <= 0) return { ok: true };
+      const cost = Math.max(1, Math.ceil(left / 60000));
+      if (s.amber < cost) return { ok: false, why: ['Not enough amber', 'För lite bärnsten'], amber: true };
+      s.amber -= cost; x.dur = Date.now() - x.t0; return { ok: true };
+    },
+    // → { ok, res: { ok, sp, mut, dino } }
+    hatch(slot) {
+      const x = s.incub[slot]; if (!x || Date.now() < x.t0 + x.dur) return { ok: false };
+      s.incub[slot] = null;
+      const r = hatchRoll(x.egg);
+      if (r.ok) {
+        const d = { id: s.nextId++, sp: r.sp, sex: r.sex, mut: r.mut, grow: 0, enc: 0, x: 0, y: 0, dir: 1, hunger: 0.3, happy: 0.6, name: dinoName(r.sp), born: s.day };
+        s.dinos.push(d);
+        s.stats.hatched++;
+        const ord = RARITY[SPECIES[r.sp].rar].ord;
+        const first = !s.seen[r.sp];
+        s.seen[r.sp] ||= {}; const was = s.seen[r.sp][r.mut || 'n']; s.seen[r.sp][r.mut || 'n'] = 1;
+        addXp(15 + ord * 20 + (first ? 40 : 0) + (r.mut ? 30 : 0));
+        if (first) s.research.rp += 15 + ord * 10;
+        r.dino = d; r.first = first; r.newMut = r.mut && !was;
+      } else {
+        const ord = RARITY[SPECIES[r.sp].rar].ord;
+        s.research.rp += 10 + ord * 10; s.amber += 2;
+      }
+      return { ok: true, res: r };
+    },
+    place(dinoId, encId) {
+      const d = s.dinos.find((q) => q.id === dinoId), e = s.encs.find((q) => q.id === encId);
+      if (!d || !e) return { ok: false };
+      if (e.fence < SPECIES[d.sp].fence) return { ok: false, why: ['Needs a stronger fence: {0}', 'Behöver starkare staket: {0}'], arg: FENCES[SPECIES[d.sp].fence].n };
+      d.enc = e.id; d0 = d; const [px, py] = randomSpot(e); d0 = null; d.x = px; d.y = py; d.st = 'idle'; d.stT = 1;
+      computeEnv(); sound('kvitter'); return { ok: true };
+    },
+    unplace(dinoId) { const d = s.dinos.find((q) => q.id === dinoId); if (!d) return { ok: false }; d.enc = 0; computeEnv(); return { ok: true }; },
+    sell(dinoId) {
+      const i = s.dinos.findIndex((q) => q.id === dinoId); if (i < 0) return { ok: false };
+      const d = s.dinos[i], v = Math.round(SPECIES[d.sp].price * (d.grow < 1 ? 0.5 : 1) * (d.mut ? 2 : 1));
+      s.dinos.splice(i, 1); earn(v); computeEnv(); sound('cash'); return { ok: true, v };
+    },
+    hire(role) {
+      if (!s.objs.some((o) => o.k === 'staff_hut') && s.staff.length >= 2) return { ok: false, why: ['Build a staff hut to hire more', 'Bygg en personalstuga för att anställa fler'] };
+      if (role === 'scientist' && !s.objs.some((o) => o.k === 'lab')) return { ok: false, why: ['Build the lab first', 'Bygg labbet först'] };
+      const cost = STAFF[role].wage * 3;
+      if (!spend(cost)) return { ok: false, why: ['Not enough coins', 'För lite mynt'], money: true };
+      s.staff.push({ id: s.nextId++, role, name: dinoName() }); syncWalkers(); sound('hire'); return { ok: true };
+    },
+    fire(staffId) { s.staff = s.staff.filter((p) => p.id !== staffId); syncWalkers(); return { ok: true }; },
+    research(id) {
+      const r = RESEARCH.find((q) => q.id === id); if (!r || s.research.done.includes(id)) return { ok: false };
+      if (s.lvl < r.lvl) return { ok: false, why: ['Unlocks at park level {0}', 'Låses upp på parknivå {0}'], arg: r.lvl };
+      if (r.need && !s.research.done.includes(r.need)) return { ok: false, why: ['Research the step before first', 'Forska fram steget före först'] };
+      if (s.research.rp < r.rp) return { ok: false, why: ['Not enough research points', 'För lite forskningspoäng'] };
+      s.research.rp -= r.rp; s.research.done.push(id);
+      if (r.egg) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
+      addXp(Math.round(r.rp / 4)); sound('research'); emit('researched', r); return { ok: true };
+    },
+    entry(v) { s.entry = Math.max(0, Math.min(99, Math.round(v))); return { ok: true }; },
+    buyEgg(kind) {
+      const E = EGG_SHOP[kind]; if (!E) return { ok: false };
+      if (kind === 'mutant' && !s.research.done.includes('r_mutant')) return { ok: false, why: ['Research the mutation lab first', 'Forska fram mutationslabbet först'] };
+      if (s.amber < E.amber) return { ok: false, why: ['Not enough amber', 'För lite bärnsten'], amber: true };
+      s.amber -= E.amber; s.eggs.push({ id: 'e' + (s.nextEgg++), kind, sure: true }); sound('buy'); return { ok: true };
+    },
+    claimGoal() {
+      const G = GOALS[s.goalIdx]; if (!G || !s.goalDone) return { ok: false };
+      give(G.reward); s.goalIdx++; s.goalDone = false; addXp(20); return { ok: true, reward: G.reward };
+    },
+  };
+  function give(r) {
+    if (r.cash) earn(r.cash);
+    if (r.amber) s.amber += r.amber;
+    if (r.egg) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
+  }
+  sim.give = give;
+  sim.A = A;
+  sim.act = (name, ...args) => {
+    const r = A[name] ? A[name](...args) : { ok: false };
+    if (r && !r.ok && r.why && !r.quiet) emit('nope', r);
+    if (r && r.ok) emit('acted', { name, args });
+    return r;
+  };
+
+  // ---------- borta: parken tjänar en del medan spelet är stängt ----------
+  sim.offline = function () {
+    const away = (Date.now() - (s.lastSeen || Date.now())) / 1000;
+    s.lastSeen = Date.now();
+    if (away < 120) return null;
+    const perSec = Math.max(0, (s.stats.lastIncome || 0) - (s.stats.lastCost || 0)) / DAY_SEC;
+    const sec = Math.min(away, 7200);
+    const cash = Math.round(perSec * sec * 0.5);
+    return cash > 20 ? { cash, sec: away } : null;
+  };
+
+  computeEnv(); computeRating(); syncWalkers();
+  // första sekunderna: några gäster direkt så att parken lever
+  return sim;
+}
