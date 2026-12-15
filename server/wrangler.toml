@@ -1,27 +1,49 @@
-# Toy Tycoon – servern: tar emot telefonernas pushkoder och skickar «leksaksföretaget väntar»-push till den som
-# inte öppnat spelet på länge (Durable Object-larm varje timme). Gratisnivån: Worker + en SQLite-Durable Object + ett larm (ingen cron).
+# Dino Zoo Tycoon – servern: pushkoder och «dinosaurierna saknar dig»-push (Durable Object-larm varje timme), och
+# spela ihop: vänner + rum i realtid (src/vanner.js, src/rum.js, src/demo.js – samma moduler som Pixel Pizza).
+# Gratisnivån: Worker + tre SQLite-Durable Objects (Hub, Vanner, Rum), ingen cron.
 # Driftsätt: bash tools/server-deploy.sh  (första gången med --secrets). Kontraktet står överst i src/index.js.
-# Hemligheter: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J), TEST_NYCKEL = nyckeln för /test/*.
-name = "toytycoon"
+# Hemligheter: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J), TEST_NYCKEL = nyckeln för /test/* och /van/anmalningar.
+name = "dinotycoon"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 workers_dev = true
-routes = [{ pattern = "toytycoon.8bitcat.io", custom_domain = true }]
+routes = [{ pattern = "dinotycoon.8bitcat.io", custom_domain = true }]
 
 [vars]
 TEAM_ID = "GYTVJ3CTBJ"
-TOPIC = "io.eightbitcat.toytycoon"
+TOPIC = "io.eightbitcat.dinotycoon"
 APNS_KEY_ID = "LSUKCX663J"
+SPELNAMN = "Dino Zoo Tycoon"            # rubrik och {spel} i vänpusharna
+STANDARDNAMN = "Park Keeper"            # namnet när appen inte skickat något
+DEMO = "1"                              # demovännen för Apples granskning (src/demo.js); "0" stänger av
+DEMO_KOD = "DNZDEMAX"
+DEMO_NAMN = "Dino Demo"
+DEMO_STALLE = "Dino Park"
 
-# Ingen cron: kontots fem gratis cron-triggers är slut. Hubben väcker sig själv med ett Durable Object-larm varje timme.
+# Ingen cron (kontots fem gratis cron-triggers är slut): hubben väcker sig själv med ett larm varje timme.
 [triggers]
 crons = []
 
-# Hub: EN Durable Object för pushkoderna (SQLite).
 [[durable_objects.bindings]]
 name = "HUB"
 class_name = "Hub"
 
+[[durable_objects.bindings]]
+name = "VANNER"
+class_name = "Vanner"
+
+[[durable_objects.bindings]]
+name = "RUM"
+class_name = "Rum"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Vanner"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Rum"]

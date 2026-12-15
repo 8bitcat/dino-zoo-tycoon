@@ -24,7 +24,7 @@ const ORD = ['Raptor', 'Rex', 'Trike', 'Stego', 'Ptero', 'Fossil', 'Amber', 'Fer
 export const genNamn = (rnd = Math.random) => `${FORNAMN[(rnd() * FORNAMN.length) | 0]} ${ORD[(rnd() * ORD.length) | 0]} ${10 + ((rnd() * 90) | 0)}`;
 // handlingar som en vän får göra i värdens park
 const VAN_ACT = new Set(['path', 'build', 'enclose', 'terrain', 'bulldoze', 'feed']);
-const BUILT = { path: ['laid a path', 'lade en väg'], build: ['built something', 'byggde något'], enclose: ['built an enclosure', 'byggde en inhägnad'], terrain: ['painted the ground', 'målade marken'], bulldoze: ['removed something', 'rev något'], feed: ['filled a trough', 'fyllde ett tråg'] };
+const BUILT = { build: ['{0} built something', '{0} byggde något'], enclose: ['{0} built an enclosure', '{0} byggde en inhägnad'], bulldoze: ['{0} removed something', '{0} rev något'], feed: ['{0} filled a trough', '{0} fyllde ett tråg'] };
 const FEL = {
   natet: ['No contact with the server', 'Ingen kontakt med servern'], okand: ['No player has that code', 'Ingen spelare har den koden'],
   kod: ['The code does not look right', 'Koden ser inte rätt ut'], full: ['Your friend list is full', 'Vänlistan är full'],
@@ -91,7 +91,7 @@ export function startSamspel(G) {
       const v = host.vis.get(m.fran);
       if (!v || m.roll !== 'van' || !VAN_ACT.has(m.a) || !Array.isArray(m.args)) return;
       const r = G.sim.act(m.a, ...m.args.slice(0, 8));
-      if (r?.ok) { if (m.a !== 'path' && m.a !== 'terrain') G.toast?.(`${v.namn} ${L(BUILT[m.a])}`); }
+      if (r?.ok) { if (BUILT[m.a]) G.toast?.(L(BUILT[m.a], v.namn)); }
       else host.conn?.send({ t: 'nej', till: m.fran, why: r?.why || null });
     }
   }

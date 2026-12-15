@@ -119,7 +119,7 @@ export function makeGame(G, opts = {}) {
       }
       if (tool === 'land') {
         const p = plotOf(tx, ty);
-        if (inMap(tx, ty) && buyablePlots(s).includes(p) && plotBuyable(p)) G.menus.show('confirm', { title: ['Buy land', 'Köp mark'], text: [`Buy this land for ${num(nextLandCost(s))} coins?`, `Köpa marken för ${num(nextLandCost(s))} mynt?`], ok: () => sim.act('land', p) });
+        if (inMap(tx, ty) && buyablePlots(s).includes(p) && plotBuyable(p)) G.menus.show('confirm', { title: ['Buy land', 'Köp mark'], text: L(['Buy this land for {0} coins?', 'Köpa marken för {0} mynt?'], num(nextLandCost(s))), ok: () => sim.act('land', p) });
         return;
       }
       ghost = tryAt(tx, ty, false);

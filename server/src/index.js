@@ -1,6 +1,6 @@
-// Toy Tycoon – servern (Cloudflare Worker + en SQLite-Durable Object + larm varje timme, gratisnivån).
+// Dino Zoo Tycoon – servern (Cloudflare Worker + SQLite-Durable Objects + larm varje timme, gratisnivån).
 // Den gör en sak: kommer-tillbaka-push. Spelet (js/notify.js) skickar telefonens pushkod hit vid start och varje
-// gång appen kommer fram. Har en telefon inte hörts av på 6 dagar skickas «Leksaksföretaget väntar på dig» – högst
+// gång appen kommer fram. Har en telefon inte hörts av på 6 dagar skickas «Dinosaurierna väntar på dig» – högst
 // var 4:e dag, bara 17–19 i telefonens egen tid (aldrig 21–08), och inget alls efter 3 veckor. Inget konto, inget
 // namn: bara pushkoden, språket, tidszonen och när appen senast öppnades.
 //
@@ -11,8 +11,15 @@
 //   POST /test/skicka {nyckel, token}      → skickar en push till en kod och svarar med Apples svar
 //   POST /test/stada {nyckel, tokens:[]}   → tar bort testkoder
 //   GET  /                                 → {ok, tjanst, koder}
-// Hemligheter: APNS_KEY (Apples .p8), TEST_NYCKEL. Variabler: TEAM_ID, APNS_KEY_ID, TOPIC.
+// Hemligheter: APNS_KEY (Apples .p8), TEST_NYCKEL. Variabler: TEAM_ID, APNS_KEY_ID, TOPIC, SPELNAMN.
+//
+// Spela ihop: POST /van/… → Durable Object Vanner (src/vanner.js, kontraktet står där) och WebSocket
+// GET /rum/<vardkod>?kod=…&hemlig=… → Durable Object Rum per värd (src/rum.js). Samma moduler som Pixel Pizza.
+// Skicka ALDRIG /intern/… vidare till Vanner: den adressen litar på att anropet kommer från rum.js.
 import { DurableObject } from 'cloudflare:workers';
+import { Vanner } from './demo.js';   // Vanner med demovännen (DEMO = "1")
+import { Rum, tillRum } from './rum.js';
+export { Vanner, Rum };
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
 const svar = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
@@ -21,8 +28,21 @@ const H = 3600e3, DAG = 24 * H;
 const TYST = 6 * DAG, MELLAN = 4 * DAG, SLUTA = 21 * DAG;
 
 const TEXT = {
-  sv: 'Leksaksföretaget väntar på dig. Kom och ta fram nästa succé! 🧸',
-  en: 'Your toy company is waiting. Come back and invent the next hit! 🧸',
+  en: 'Your dinosaurs miss you. Come back and hatch a new egg! 🦕',
+  sv: 'Dinosaurierna saknar dig. Kom tillbaka och kläck ett nytt ägg! 🦕',
+  de: 'Deine Dinos vermissen dich. Komm zurück und brüte ein neues Ei aus! 🦕',
+  fr: 'Tes dinos te manquent. Reviens faire éclore un nouvel œuf ! 🦕',
+  es: 'Tus dinos te echan de menos. ¡Vuelve y eclosiona un huevo nuevo! 🦕',
+  it: 'I tuoi dino ti aspettano. Torna e fai schiudere un nuovo uovo! 🦕',
+  pt: 'Seus dinos sentem sua falta. Volte e choque um ovo novo! 🦕',
+  nl: 'Je dino\'s missen je. Kom terug en broed een nieuw ei uit! 🦕',
+  nb: 'Dinosaurene savner deg. Kom tilbake og klekk et nytt egg! 🦕',
+  da: 'Dinosaurerne savner dig. Kom tilbage og klæk et nyt æg! 🦕',
+  fi: 'Dinosi kaipaavat sinua. Tule takaisin hautomaan uusi muna! 🦕',
+  pl: 'Twoje dinozaury tęsknią. Wróć i wykluj nowe jajo! 🦕',
+  tr: 'Dinozorların seni özledi. Geri gel ve yeni bir yumurta çatlat! 🦕',
+  id: 'Dinosaurusmu rindu. Kembali dan tetaskan telur baru! 🦕',
+  cs: 'Tvoji dinosauři se stýskají. Vrať se a vylíhni nové vejce! 🦕',
 };
 // telefonens lokala timme: tz = Date.getTimezoneOffset() (minuter, UTC − lokal)
 const lokalTimme = (nu, tz) => new Date(nu - (tz || 0) * 60000).getUTCHours();
@@ -50,7 +70,7 @@ async function skickaPush(env, token, body) {
       authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC, 'apns-push-type': 'alert', 'apns-priority': '5',
       'apns-expiration': String(Math.floor(Date.now() / 1000) + 6 * 3600), 'apns-collapse-id': 'tillbaka', 'content-type': 'application/json',
     },
-    body: JSON.stringify({ aps: { alert: { title: 'Toy Tycoon', body }, sound: 'default' }, typ: 'tillbaka' }),
+    body: JSON.stringify({ aps: { alert: { title: 'Dino Zoo', body }, sound: 'default' }, typ: 'tillbaka' }),
   });
   if (r.status === 200) return { status: 200 };
   const f = await r.json().catch(() => ({}));
@@ -73,7 +93,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (req.method === 'GET' && url.pathname === '/') return svar({ ok: true, tjanst: 'Toy Tycoon', koder: await hubOf(env).antal() });
+    if (url.pathname.startsWith('/van/')) return env.VANNER.get(env.VANNER.idFromName('alla')).fetch(req);
+    if (url.pathname.startsWith('/rum/')) return tillRum(req, env);
+    if (req.method === 'GET' && url.pathname === '/') return svar({ ok: true, tjanst: 'Dino Zoo Tycoon', koder: await hubOf(env).antal() });
     if (req.method !== 'POST') return svar({ ok: false, fel: 'bara POST' }, 405);
     let d;
     try { d = await req.json(); } catch { return svar({ ok: false, fel: 'trasig JSON' }, 400); }

@@ -311,8 +311,8 @@ export function makeMenus(G) {
     rows.forEach(([n, v], i) => { const y = r.y + 38 + i * 9; text(c, L(n), r.x + 104, y); bar(c, r.x + 160, y + 1, r.w - 166, v, happyColor(v), 4); });
     // tips: det som drar ner mest
     const worst = rows.slice().sort((a, b) => a[1] - b[1])[0];
-    const tips = { Food: ['Fill the feeder with the right food.', 'Fyll foderbordet med rätt mat.'], Home: [`Paint ${L(BIOMES[sp.biome].n).toLowerCase()} ground and add plants.`, `Måla mark för ${L(BIOMES[sp.biome].n).toLowerCase()} och lägg till växter.`], Friends: [sp.social === 'herd' ? 'Herd animal: wants at least 3 of its kind.' : sp.social === 'pack' ? 'Wants at least one of its kind.' : sp.social === 'pair' ? 'Likes to live in a pair.' : 'Likes to live alone.', sp.social === 'herd' ? 'Flockdjur: vill vara minst 3 av samma art.' : sp.social === 'pack' ? 'Vill ha minst en av samma art.' : sp.social === 'pair' ? 'Vill bo i par.' : 'Vill bo ensam.'], Safety: ['Keep meat-eaters away from plant-eaters.', 'Håll köttätare borta från växtätare.'], Space: ['Make the enclosure bigger.', 'Gör inhägnaden större.'] };
-    if (worst[1] < 0.75) para(c, '💡 ' + L(tips[worst[0][0]]), r.x + 104, r.y + 86, r.w - 104, { color: C.ink2 });
+    const tips = { Food: ['Fill the feeder with the right food.', 'Fyll foderbordet med rätt mat.'], Home: L(['Paint {0} ground and add plants.', 'Måla mark för {0} och lägg till växter.'], L(BIOMES[sp.biome].n).toLowerCase()), Friends: [sp.social === 'herd' ? 'Herd animal: wants at least 3 of its kind.' : sp.social === 'pack' ? 'Wants at least one of its kind.' : sp.social === 'pair' ? 'Likes to live in a pair.' : 'Likes to live alone.', sp.social === 'herd' ? 'Flockdjur: vill vara minst 3 av samma art.' : sp.social === 'pack' ? 'Vill ha minst en av samma art.' : sp.social === 'pair' ? 'Vill bo i par.' : 'Vill bo ensam.'], Safety: ['Keep meat-eaters away from plant-eaters.', 'Håll köttätare borta från växtätare.'], Space: ['Make the enclosure bigger.', 'Gör inhägnaden större.'] };
+    if (worst[1] < 0.75) para(c, '→ ' + L(tips[worst[0][0]]), r.x + 104, r.y + 86, r.w - 104, { color: C.ink2 });
     // kost
     text(c, L(['Diet', 'Kost']), r.x, r.y + 86, { big: true });
     FOOD_IDS.forEach((f, i) => { const x = r.x + i * 19, y = r.y + 99; icon(c, FOODS[f].icon, x, y); if (knows(s, d.sp, f)) icon(c, 'check', x + 7, y + 8); else if (wrongKnown(s, d.sp, f)) text(c, '×', x + 11, y + 9, { color: C.red, big: true }); else text(c, '?', x + 11, y + 9, { color: C.blue, big: true }); });
@@ -320,7 +320,7 @@ export function makeMenus(G) {
     const by = r.y + r.h - 22;
     const val = Math.round(sp.price * (d.grow < 1 ? 0.5 : 1) * (d.mut ? 2 : 1));
     button(c, r.x, by, 110, 22, L(['Move', 'Flytta']), () => { sim().act('unplace', d.id); M.closeAll(); M.show('placeDino', d.id); }, { icon: 'move' });
-    button(c, r.x + r.w - 130, by, 130, 22, L(['Sell', 'Sälj']) + ' ' + num(val), () => M.show('confirm', { title: ['Sell dinosaur', 'Sälj dinosaurie'], text: [`Sell ${d.name} for ${num(val)} coins?`, `Sälja ${d.name} för ${num(val)} mynt?`], ok: () => { sim().act('sell', d.id); M.closeAll(); } }), { color: 'red', icon: 'coin' });
+    button(c, r.x + r.w - 130, by, 130, 22, L(['Sell', 'Sälj']) + ' ' + num(val), () => M.show('confirm', { title: ['Sell dinosaur', 'Sälj dinosaurie'], text: L(['Sell {0} for {1} coins?', 'Sälja {0} för {1} mynt?'], d.name, num(val)), ok: () => { sim().act('sell', d.id); M.closeAll(); } }), { color: 'red', icon: 'coin' });
   };
 
   // ========== FORSKNINGEN ==========
