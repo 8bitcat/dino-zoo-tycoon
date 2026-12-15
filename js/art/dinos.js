@@ -20,10 +20,10 @@ export const ANIMS = { idle: 4, walk: 4, eat: 4, sleep: 2, happy: 4 };
 
 /* ===================================================  ritbuffert  =================================================== */
 // origo = fötternas mitt på marken: y = -1 är raden närmast marken, negativt y är uppåt
-function tone(m, s, lu, lv) {
+function tone(m, s, lu, lv, np) {
   if (m.b && s > m.bt) return s > 0.86 ? m.b[2] : s > m.bt + 0.3 ? m.b[1] : m.b[0];
   let c = s < -0.5 ? m.r[0] : s < 0.22 ? m.r[1] : s < 0.7 ? m.r[2] : m.r[3];
-  if (m.pat) { const q = m.pat(lu, lv, s, c); if (q != null) c = q; }
+  if (m.pat && !np) { const q = m.pat(lu, lv, s, c); if (q != null) c = q; }
   return c;
 }
 function Buf(w = 144, h = 120, ox = 72, oy = 98) {
@@ -40,12 +40,12 @@ function Buf(w = 144, h = 120, ox = 72, oy = 98) {
         const nx = (x - cx) / (rx + 0.2), ny = (y - cy) / (ry + 0.2); if (nx * nx + ny * ny > 1) continue;
         B.p(x, y, tone(m, ny * 0.85 + nx * 0.32, x - R(cx), y - R(cy))); } },
     // avsmalnande «korv» från a (radie r0) till b (radie r1), skuggad tvärs över
-    cap(a, r0, b, r1, m) { const x0 = a[0], y0 = a[1], dx = b[0] - x0, dy = b[1] - y0, l2 = dx * dx + dy * dy || 1e-6, len = Math.sqrt(l2), rm = Math.max(r0, r1) + 1;
+    cap(a, r0, b, r1, m, u0 = 0) { const x0 = a[0], y0 = a[1], dx = b[0] - x0, dy = b[1] - y0, l2 = dx * dx + dy * dy || 1e-6, len = Math.sqrt(l2), rm = Math.max(r0, r1) + 1, np = Math.max(r0, r1) < 1.9;
       for (let y = Math.floor(Math.min(y0, b[1]) - rm); y <= Math.ceil(Math.max(y0, b[1]) + rm); y++)
         for (let x = Math.floor(Math.min(x0, b[0]) - rm); x <= Math.ceil(Math.max(x0, b[0]) + rm); x++) {
-          let t = ((x - x0) * dx + (y - y0) * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          let t = ((x - x0) * dx + (y - y0) * dy) / l2; const tu = t; t = t < 0 ? 0 : t > 1 ? 1 : t;
           const ox2 = x - (x0 + dx * t), oy2 = y - (y0 + dy * t), r = r0 + (r1 - r0) * t + 0.3; if (ox2 * ox2 + oy2 * oy2 > r * r) continue;
-          B.p(x, y, tone(m, (ox2 * 0.35 + oy2 * 0.9) / r, R(t * len), R(oy2))); } },
+          B.p(x, y, tone(m, (ox2 * 0.35 + oy2 * 0.9) / r, R(tu * len + u0), R(oy2), np)); } },
     poly(pts, fn) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
       for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) { let ins = false;
         for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j];
@@ -84,14 +84,15 @@ function makeColors(col, mut, pat) {
   let fn = null;
   if (M) fn = MUTPAT[mut] || null;
   else if (pat) { const pc = pat[1] === 'det' ? det : pat[1] === 'dark' ? sh : pat[1] === 'belly' ? belly : hi, sp = pat[2] || 4;
-    if (pat[0] === 'stripes') fn = (lu, lv, s) => ((mod(lu, sp) === 0 && s < 0.1) || (mod(lu, sp) === 1 && s < -0.45)) ? pc : null;
+    if (pat[0] === 'stripes') fn = (lu, lv, s) => (mod(lu, sp) === 0 && s < 0.12) ? pc : null;
+    else if (pat[0] === 'back') fn = (lu, lv, s) => s < -0.6 ? pc : null;
     else if (pat[0] === 'spots') fn = (lu, lv, s) => (s < 0.15 && hash(lu >> 1, lv >> 1, sp) < 0.2) ? pc : null;
     else if (pat[0] === 'armor') fn = (lu, lv, s) => s >= 0.25 ? null : (mod(lu, 3) === 0 && mod(lv, 2) === 0) ? hi : (mod(lu, 3) === 1 && mod(lv, 2) === 0) ? dark : null; }
   return { skin: { r, b, bt: 0.32, pat: fn }, top: { r, pat: M ? fn : null }, plain: { r }, jaw: { r: [b[0], b[0], b[1], b[2]] },
     arm: { r: [base, sh, sh, dark] }, far: { r: [fc, fc, fd, fd] }, det: { r: detR }, detFar: { r: [detR[2], detR[2], detR[3], detR[3]] },
     horn: { r: mut === 'shadow' ? [0xd8c0f0, 0xb49ad8, 0x8a70b4, 0x5c4888] : [CREAM, 0xf0e4cc, 0xd8c8ac, 0xa89880] },
     beak: { r: [mix(det, CREAM, 0.35), mix(det, dark, 0.15), mix(det, dark, 0.5), mix(det, INK, 0.5)] },
-    wing: mix(base, dark, 0.42), wingDk: mix(dark, INK, 0.15), eye: M ? M.eye : INK, lid: mix(dark, INK, 0.25), base, dark, belly, det, hi, sh, mut };
+    wing: mix(base, dark, 0.42), wingDk: mix(dark, INK, 0.15), eye: M ? M.eye : INK, lid: mix(dark, INK, 0.25), base, dark, belly, hi, sh, mut };
 }
 
 /* ======================================================  poser  ===================================================== */
@@ -146,12 +147,12 @@ function tailPts(start, T, ta, lie) {
   for (let i = 1; i <= n; i++) { if (!lie) a += rad(T.curl || 0); x += Math.cos(a) * sl; y -= Math.sin(a) * sl; const r = lerp(T.r, r1, i / n); if (y > -r - 0.4) y = -r - 0.4; pts.push([x, y, r]); }
   return pts;
 }
-function drawTail(B, pts, m) { for (let i = 0; i < pts.length - 1; i++) B.cap(pts[i], pts[i][2], pts[i + 1], pts[i + 1][2], m); }
+function drawTail(B, pts, m) { let u = 2; for (let i = 0; i < pts.length - 1; i++) { B.cap(pts[i], pts[i][2], pts[i + 1], pts[i + 1][2], m, u); u += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); } }
 function headTarget(n0, N, h, idle, eat, lie) {
   if (lie) return [n0[0] + Math.max(N.len * 0.9, h.r * 1.2), -(h.r * 1.05 + 0.6)];
   if (!eat) return idle;
   const gy = -(h.r + 1.2), dyy = gy - n0[1]; let t = [n0[0] + Math.max(N.len * 0.6, Math.sqrt(Math.max(0, N.len * N.len - dyy * dyy))), gy];
-  const vx = t[0] - n0[0], vy = t[1] - n0[1], l = Math.hypot(vx, vy), mx = N.len * (N.str ?? 1.5) + 1; if (l > mx) t = [n0[0] + vx / l * mx, n0[1] + vy / l * mx];
+  const vx = t[0] - n0[0], vy = t[1] - n0[1], l = Math.hypot(vx, vy), mx = N.len * (N.str ?? 1.7) + 1; if (l > mx) t = [n0[0] + vx / l * mx, n0[1] + vy / l * mx];
   return lp(idle, t, eat);
 }
 
@@ -160,8 +161,8 @@ function bleg(B, c, hip, dx, lift, far, C, p, F, ctx) {
   const L = c.leg, w = I1(L.w), foot = I1(L.foot), fh = I1(L.fh || 1), hop = p.hop || 0, m = far ? C.far : C.top;
   const ca = far ? C.far.r[0] : C.base, cb = far ? C.far.r[2] : C.sh, cf = far ? C.far.r[2] : C.sh;
   if (p.lie) { B.blob(hip[0] + L.tw * 0.4, -L.th - 0.5, L.tw, L.th, m); for (let j = 0; j < fh; j++) B.rect(R(hip[0] + L.tw * 0.5), -1 - j, foot + 1, 1, cf); return; }
-  const gy = -1 - lift - hop, fx = R(hip[0] + dx - (L.back || 0)), ky = hip[1] + L.th * 0.7;
-  if (ky < gy) B.limb(hip[0] + dx * 0.4 - (w > 1 ? 0.5 : 0), ky, fx, gy, w, ca, cb);
+  const back = L.back ?? (w > 1 ? w * 0.5 : 0), gy = -1 - lift - hop, fx = R(hip[0] + dx - back), ky = hip[1] + L.th * 0.7;
+  if (ky < gy) B.limb(hip[0] + dx * 0.4 + back * 0.6 - (w > 1 ? 0.5 : 0), ky, fx, gy, w, ca, cb);
   for (let j = 0; j < fh; j++) B.rect(fx, gy - j, foot - (j ? 1 : 0), 1, j ? ca : cf);
   if (!far && c.k >= 0.9 && foot >= 3) B.p(fx + foot - 1, gy, C.horn.r[1]);
   B.blob(hip[0] + dx * 0.3, hip[1] + L.th * 0.3, L.tw, L.th, m);
@@ -169,7 +170,7 @@ function bleg(B, c, hip, dx, lift, far, C, p, F, ctx) {
 }
 function biped(B, c, p, C, F) {
   const lie = p.lie, hop = p.hop || 0, eat = p.eat || 0, k = c.k;
-  const th = lie ? 0 : rad(c.pitch + eat * (c.eatP ?? -28));
+  const th = lie ? 0 : rad(c.pitch + eat * (c.eatP ?? -20));
   const hx = c.hx || 0, hy = lie ? -c.r0 - 0.4 : -c.H - hop - (p.bob || 0);
   const dx = Math.cos(th), dy = -Math.sin(th);
   const p0 = [hx - dx * c.len * 0.3, hy - dy * c.len * 0.3], p1 = [hx + dx * c.len * 0.7, hy + dy * c.len * 0.7 + (lie ? c.r0 - c.r1 : 0)];
@@ -220,10 +221,10 @@ function quad(B, c, p, C, F) {
     top: (t, o = 0) => { const q = lp(p0, p1, t), r = lerp(c.r0, c.r1, Math.max(0, Math.min(1, t))) + o; return [q[0] + dy * r, q[1] - dx * r]; }, nrm: [dy, -dx], ax: [dx, dy] };
   const T = c.tail, ta = lie ? Math.PI + 0.05 : Math.PI - rad(T.up || 0) - (p.tail || 0) * (T.wag ?? 0.13) - eat * 0.1;
   ctx.tail = tailPts([p0[0] - c.r0 * 0.3, p0[1] - c.r0 * (T.at ?? 0.15)], T, ta, lie);
-  const N = c.neck, na = rad(N.ang), n0 = [p1[0] + c.r1 * (N.fx ?? 0.45), p1[1] - c.r1 * (N.fy ?? 0.3)];
+  const N = c.neck, na = rad(p.icon ? Math.max(N.ang, 28) : N.ang), n0 = [p1[0] + c.r1 * (N.fx ?? 0.45), p1[1] - c.r1 * (N.fy ?? 0.3)];
   const idle = [n0[0] + Math.cos(na) * N.len, n0[1] - Math.sin(na) * N.len + (p.br ? 1 : 0)];
   const hd = headTarget(n0, N, c.head, idle, eat, lie);
-  const ha = lie ? rad(c.head.lieAng ?? 0) : rad(c.head.ang || 0) - eat * rad(c.head.eat ?? 30);
+  const ha = lie ? rad(c.head.lieAng ?? 0) : rad(p.icon ? Math.max(c.head.ang || 0, -9) : c.head.ang || 0) - eat * rad(c.head.eat ?? 30);
   ctx.n0 = n0; ctx.hd = hd;
   const G = c.leg, w = I1(G.w), off = R(G.off ?? 2), st = STEP(I1(G.s || 1)), ws = p.step >= 0, big = k >= 0.9 && w >= 3;
   const xr = R(p0[0] + (G.rx ?? -c.r0 * 0.35)), xf = R(p1[0] + (G.fx ?? -w + c.r1 * 0.25)), tr = yR + c.r0 * 0.35, tf = yF + c.r1 * 0.35;
@@ -243,8 +244,11 @@ function quad(B, c, p, C, F) {
 
 /* ==================================================  flygödlor  ===================================================== */
 function wingDraw(B, S, tip, root, C, far) {
-  const m = lp(lp(tip, root, 0.5), S, 0.22), fill = far ? C.far.r[1] : C.wing;
-  B.poly([S, tip, m, root], fill);
+  const m = lp(lp(tip, root, 0.5), S, 0.12), fill = far ? C.far.r[1] : C.wing;
+  const vx = tip[0] - S[0], vy = tip[1] - S[1], el = [S[0] + vx * 0.38 + Math.abs(vy) * 0.16 + 1, S[1] + vy * 0.38 - Math.abs(vx) * 0.1];
+  B.poly([S, el, tip, m, root], fill);
+  B.line(S, el, far ? C.far.r[0] : C.hi); B.line(el, tip, far ? C.far.r[0] : C.hi); B.line(el, m, far ? C.far.r[3] : C.wingDk);
+  B.line(root, m, far ? C.far.r[3] : C.wingDk); B.line(m, tip, far ? C.far.r[3] : C.wingDk); return;
   B.line(S, m, far ? C.far.r[3] : C.wingDk); B.line(root, m, far ? C.far.r[3] : C.wingDk); B.line(m, tip, far ? C.far.r[3] : C.wingDk);
   B.line(S, tip, far ? C.far.r[0] : C.hi); B.line([S[0], S[1] + 1], lp([S[0], S[1] + 1], tip, 0.6), far ? C.far.r[0] : C.base);
 }
@@ -252,9 +256,9 @@ function flying(B, c, p, C, F) {
   const k = c.k, f = p.fly, W = c.wing, alt = W.alt + [0, 1, 0, -1][f] + (p.hop || 0), y = -alt - c.r0;
   const p0 = [-c.len * 0.5, y + 0.6 * k], p1 = [c.len * 0.5, y - 0.6 * k];
   const ctx = { c, k, fk: c.fk ?? 1, p0, p1, r0: c.r0, r1: c.r1, fly: 1 };
-  const S = [p1[0] - c.r1 * 0.4, p1[1] - c.r1 * 0.5], root = [p0[0] + c.len * 0.15, p0[1] - c.r0 * 0.2];
-  const tp = [[-0.3, -0.95], [-0.62, -0.3], [-0.38, 0.62], [-0.62, 0.02]][f], tip = [S[0] + tp[0] * W.span, S[1] + tp[1] * W.span];
-  const tf = [[-0.12, -0.85], [-0.4, -0.42], [-0.2, 0.45], [-0.42, -0.12]][f];
+  const S = [p1[0] - c.r1 * 0.2, p1[1] - c.r1 * 0.5], root = [p0[0] - c.len * 0.25, p0[1] + c.r0 * 0.1];
+  const tp = [[-0.5, -0.9], [-0.9, -0.35], [-0.55, 0.7], [-0.95, 0.05]][f], tip = [S[0] + tp[0] * W.span, S[1] + tp[1] * W.span];
+  const tf = [[-0.3, -0.85], [-0.7, -0.45], [-0.4, 0.5], [-0.75, -0.1]][f];
   wingDraw(B, [S[0] + 1.5 * k, S[1]], [S[0] + 1.5 * k + tf[0] * W.span, S[1] + tf[1] * W.span], [root[0] + 1.5 * k, root[1]], C, 1);
   const lg = c.H * 0.8 + 1.5; B.line([p0[0], p0[1] + c.r0 * 0.5], [p0[0] - lg, p0[1] + c.r0 * 0.5 + 1], C.far.r[0]); B.line([p0[0], p0[1]], [p0[0] - lg, p0[1] + (f & 1)], C.sh);
   const N = c.neck, na = rad(14), n0 = [p1[0], p1[1] - c.r1 * 0.2], hd = [n0[0] + Math.cos(na) * N.len * 0.85, n0[1] - Math.sin(na) * N.len * 0.85];
@@ -317,7 +321,7 @@ const F = {
   armor: {
     post(B, x, C) { if (x.k < 0.5) return; const n = Math.floor(x.c.len / (3.4 * x.k)) + 2; for (let i = 0; i < n; i++) { const t = -0.12 + i / (n - 1) * 1.2, q = lp(x.p0, x.p1, t), y = q[1] + lerp(x.r0, x.r1, t) * 0.22;
         B.p(q[0], y, C.horn.r[0]); B.p(q[0] - 1, y + 1, C.horn.r[1]); B.p(q[0], y + 1, C.horn.r[2]); if (x.k > 0.9) B.p(q[0] - 1, y + 2, C.horn.r[3]); } },
-    tail(B, x, C) { const e = x.tail[x.tail.length - 1], r = 2.3 * x.k; B.blob(e[0] - r * 0.5, Math.min(e[1], -r - 0.5), r, r * 0.85, { r: [C.horn.r[1], C.horn.r[2], C.horn.r[3], C.dark] }); },
+    tail(B, x, C) { const e = x.tail[x.tail.length - 1], r = 2.9 * x.k; B.blob(e[0] - r * 0.6, Math.min(e[1], -r - 0.5), r, r * 0.8, C.horn); },
     headPost(B, x, C) { B.pt(x.hl(-0.8, 0.85), C.horn.r[0]); B.pt(x.hl(-1.15, 1.1), C.horn.r[1]); B.pt(x.hl(-0.85, -0.5), C.horn.r[1]); B.pt(x.hl(-1.15, -0.75), C.horn.r[2]); },
   },
   horns: {
@@ -330,12 +334,12 @@ const F = {
   },
   raptor: {
     head(B, x, C) { const f = x.fk; B.line(x.hl(-0.3, 0.8), x.hl(-0.3 - 1.5 * f, 1.3), C.det.r[1]); B.line(x.hl(-0.6, 0.5), x.hl(-0.6 - 1.6 * f, 0.7), C.det.r[2]); B.line(x.hl(0, 0.9), x.hl(-1.0 * f, 1.7), C.det.r[0]); },
-    tail(B, x, C) { const T = x.tail, e = T[T.length - 1], a = T[T.length - 2], k = x.k; B.poly([[a[0], a[1] - 1.6 * k], [e[0] - 3 * k, e[1] - 2 * k], [e[0] - 3.4 * k, e[1] + 1], [a[0], a[1] + 1.4]], C.det.r[1]); B.line([a[0], a[1] - 1.6 * k], [e[0] - 3 * k, e[1] - 2 * k], C.det.r[0]); B.line([a[0], a[1]], [e[0] - 3.4 * k, e[1]], C.det.r[2]); },
-    hand(B, x, C) { if (x.lie) return; const s = lp(x.aS, x.hand, 0.2), k = x.k; B.poly([s, x.hand, [x.hand[0] - 2.4 * k, x.hand[1] + 1.6 * k], [s[0] - 2 * k, s[1] + 1]], C.det.r[1]); B.line(s, x.hand, C.det.r[0]); B.line([s[0] - 2 * k, s[1] + 1], [x.hand[0] - 2.4 * k, x.hand[1] + 1.6 * k], C.det.r[2]); },
+    tail(B, x, C) { const T = x.tail, e = T[T.length - 1], a = T[T.length - 2], k = x.k; B.poly([[a[0], a[1] - 1.4 * k], [e[0] - 2 * k, e[1] - 1.8 * k], [e[0] - 2.4 * k, e[1] + 1], [a[0], a[1] + 1.2]], C.det.r[1]); B.line([a[0], a[1] - 1.4 * k], [e[0] - 2 * k, e[1] - 1.8 * k], C.det.r[0]); },
+    hand(B, x, C) { if (x.lie) return; const k = x.k, h = x.hand; B.line(x.aS, h, C.det.r[1]); B.line([x.aS[0] - 1, x.aS[1] + 1], [h[0] - 1.6 * k, h[1] + 0.6 * k], C.det.r[2]); B.pt(h, C.det.r[0]); },
     foot(B, x, C, p, ft) { if (x.k >= 0.9) { B.p(ft[0] + ft[2] - 1, ft[1] - 1, C.horn.r[0]); B.p(ft[0] + ft[2], ft[1] - 2, C.horn.r[1]); } },
   },
   dome: {
-    headPost(B, x, C) { const f = x.fk, q = x.hl(0.05, 0.62); B.blob(q[0], q[1], x.hr * 0.95, x.hr * (0.45 + 0.35 * f), C.det);
+    headPost(B, x, C) { const f = x.fk, q = x.hl(0.05, 0.62); B.blob(q[0], q[1], x.hr * 0.9, x.hr * (0.42 + 0.26 * f), C.det);
       B.pt(x.hl(-1.05, 0.25), C.horn.r[0]); B.pt(x.hl(-1.1, -0.3), C.horn.r[1]); if (f === 1) { B.pt(x.hl(-0.8, 0.75), C.horn.r[0]); B.pt(x.hp(x.h.len * 0.7, x.h.r1 + 0.3), C.horn.r[1]); } },
   },
   longneck: {
@@ -368,42 +372,42 @@ const F = {
 };
 // måtten för de vuxna. b = tvåbent, q = fyrbent, f = flygödla (tvåbent skelett + vingar). pat = mönster på ryggen.
 const T = {
-  tiny_biped: { kind: 'b', pat: ['stripes', 'det', 3], c: { H: 4.2, len: 5, r0: 1.7, r1: 1.4, pitch: 8, eatP: -30, tail: { len: 7, r: 1.2, up: 10, curl: -2 }, neck: { len: 2.8, r: 1, r1: 0.9, ang: 58 },
-    head: { r: 1.5, len: 2.7, r1: 0.8, ang: -5, eye: [0.3, 0.25] }, leg: { tw: 1.3, th: 1.5, w: 1, foot: 2, s: 1, gap: 1 }, arm: { len: 1.7, r: 0.4, ang: -50 }, sk: 4 } },
-  beak_small: { kind: 'b', pat: ['spots', 'dark', 3], c: { H: 3.4, len: 5.2, r0: 2.5, r1: 2.1, pitch: 12, eatP: -30, tail: { len: 6.5, r: 1.8, up: 6, curl: -3 }, neck: { len: 1.6, r: 1.8, ang: 42 },
-    head: { r: 2.3, len: 2.6, r1: 1.1, ang: -8, drop: 0.5, beak: 1.3, eye: [0.25, 0.3] }, leg: { tw: 1.6, th: 1.6, w: 1, foot: 2, s: 1, gap: 2 }, arm: { len: 1.8, r: 0.4, ang: -60 }, sk: 5 } },
-  ostrich: { kind: 'b', c: { H: 7.5, len: 7, r0: 3, r1: 2.4, pitch: 6, eatP: -22, tail: { len: 8.5, r: 1.9, up: 12, curl: -2 }, neck: { len: 6.5, r: 1.2, r1: 1, ang: 68, str: 1.2 },
-    head: { r: 1.7, len: 3.2, r1: 0.8, ang: -5, beak: 1.5, eye: [0.2, 0.2] }, leg: { tw: 2, th: 2.6, w: 1, foot: 3, s: 2, gap: 2 }, arm: { len: 3, r: 0.5, ang: -70 }, sk: 7 } },
-  raptor: { kind: 'b', pat: ['stripes', 'dark', 3], c: { H: 6, len: 7.5, r0: 2.7, r1: 2.3, pitch: 4, eatP: -28, tail: { len: 10.5, r: 1.7, up: 10, curl: 0, wag: 0.09 }, neck: { len: 3.6, r: 1.6, r1: 1.4, ang: 55 },
-    head: { r: 2.1, len: 4.6, r1: 1.1, ang: -6, eye: [0.25, 0.25] }, leg: { tw: 2, th: 2.3, w: 1, foot: 3, s: 2, gap: 2 }, arm: { len: 2.8, r: 0.5, ang: -40 }, sk: 8 } },
-  dome: { kind: 'b', pat: ['spots', 'dark', 5], c: { H: 6, len: 7, r0: 3, r1: 2.5, pitch: 14, eatP: -34, tail: { len: 9, r: 2.1, up: 4, curl: -2 }, neck: { len: 2.8, r: 1.9, r1: 1.7, ang: 55 },
-    head: { r: 2.4, len: 3.4, r1: 1.2, ang: -10, drop: 0.4, eye: [0.35, 0.05] }, leg: { tw: 2.1, th: 2.4, w: 1, foot: 3, s: 2, gap: 2 }, arm: { len: 2.2, r: 0.5, ang: -60 }, sk: 7 } },
-  duckbill: { kind: 'b', pat: ['stripes', 'dark', 5], c: { H: 9, len: 12, r0: 5, r1: 4, pitch: 4, eatP: -16, tail: { len: 13, r: 3.4, up: 6, curl: -1.5 }, neck: { len: 6, r: 2.4, r1: 2.1, ang: 55 },
-    head: { r: 2.7, len: 5.6, r1: 1.5, ang: -10, drop: 0.5, beak: 2, eye: [0.25, 0.25], es: 1 }, leg: { tw: 3.2, th: 3.6, w: 2, foot: 4, s: 2, gap: 3 }, arm: { len: 7.5, r: 1, ang: -78 }, sk: 12 } },
-  crest_biped: { kind: 'b', pat: ['spots', 'dark', 2], c: { H: 9, len: 10.5, r0: 4, r1: 3.3, pitch: 8, eatP: -30, tail: { len: 13.5, r: 2.8, up: 8, curl: -1.5 }, neck: { len: 5.5, r: 2, r1: 1.8, ang: 52 },
-    head: { r: 2.7, len: 6, r1: 1.5, ang: -6, eye: [0.2, 0.2], es: 1, teeth: 1, brow: 0 }, leg: { tw: 2.8, th: 3.4, w: 2, foot: 4, s: 2, gap: 3 }, arm: { len: 3.4, r: 0.7, ang: -50 }, sk: 11 } },
-  big_biped: { kind: 'b', pat: ['stripes', 'det', 4], c: { H: 11, len: 14, r0: 5.3, r1: 4.5, pitch: 8, eatP: -30, tail: { len: 17, r: 3.8, up: 7, curl: -1.2 }, neck: { len: 4.6, r: 3.2, r1: 3, ang: 46 },
-    head: { r: 3.9, len: 8, r1: 2.4, ang: -6, eye: [0.25, 0.3], es: 1, teeth: 1 }, leg: { tw: 3.8, th: 4.6, w: 2, foot: 5, fh: 2, s: 3, gap: 4 }, arm: { len: 3.6, r: 0.8, ang: -50 }, sk: 14 } },
-  rex: { kind: 'b', pat: ['stripes', 'det', 5], c: { H: 14, len: 17, r0: 7.2, r1: 6.2, pitch: 10, eatP: -30, tail: { len: 21, r: 5.2, up: 5, curl: -1, wag: 0.09 }, neck: { len: 5, r: 4.6, r1: 4.6, ang: 44 },
-    head: { r: 5.6, len: 11, r1: 3.7, ang: -5, jaw: 0.68, eye: [0.2, 0.38], es: 1, teeth: 1, brow: 1 }, leg: { tw: 5.2, th: 6.2, w: 3, foot: 7, fh: 2, s: 3, gap: 5 }, arm: { len: 3, r: 0.7, ang: -35 }, sk: 18 } },
-  sail: { kind: 'b', pat: ['spots', 'dark', 6], c: { H: 12, len: 18, r0: 5.8, r1: 4.8, pitch: 3, eatP: -22, tail: { len: 21, r: 4.4, up: 5, curl: -1, wag: 0.09 }, neck: { len: 7.5, r: 3.2, r1: 2.8, ang: 36 },
-    head: { r: 3.3, len: 11, r1: 1.7, ang: -8, eye: [0.25, 0.3], es: 1, teeth: 1 }, leg: { tw: 4.4, th: 5.2, w: 3, foot: 6, fh: 2, s: 3, gap: 4 }, arm: { len: 4.6, r: 0.9, ang: -55 }, sk: 17 } },
-  claws: { kind: 'b', pat: ['stripes', 'dark', 4], c: { H: 9.5, len: 11, r0: 5.6, r1: 4, pitch: 34, eatP: -40, tail: { len: 9, r: 3.2, up: -8, curl: 3 }, neck: { len: 8.5, r: 1.9, r1: 1.5, ang: 74 },
-    head: { r: 2.2, len: 3.8, r1: 1, ang: -6, beak: 1.5, eye: [0.2, 0.2] }, leg: { tw: 3.4, th: 4, w: 2, foot: 4, s: 2, gap: 3 }, arm: { len: 6, r: 1.1, ang: -38 }, sk: 10 } },
-  frill_quad: { kind: 'q', c: { Hr: 3.6, Hf: 3.4, len: 8.5, r0: 3.7, r1: 3.4, tail: { len: 6.5, r: 2.3, up: -14, curl: 4 }, neck: { len: 2.2, r: 2.4, ang: 8 },
-    head: { r: 2.8, len: 4.4, r1: 1.3, ang: -16, drop: 0.6, beak: 1.7, eye: [0.3, 0.2] }, leg: { w: 2, off: 2, s: 1 }, sk: 9 } },
-  plates: { kind: 'q', c: { Hr: 7, Hf: 4.6, len: 13, r0: 5.6, r1: 4.2, tail: { len: 12, r: 2.8, up: -4, curl: 2 }, neck: { len: 4.5, r: 2, r1: 1.7, ang: -18, fy: -0.1 },
-    head: { r: 1.9, len: 3.8, r1: 1, ang: -14, eye: [0.2, 0.2] }, leg: { w: 3, off: 2, s: 2, thigh: 3.2 }, sk: 13 } },
-  armor: { kind: 'q', pat: ['armor'], c: { Hr: 3.6, Hf: 3.4, len: 14.5, r0: 5.4, r1: 5, tail: { len: 9.5, r: 2.2, r1: 1, up: -6, curl: 2 }, neck: { len: 2.2, r: 2.6, ang: -4, fy: 0 },
-    head: { r: 2.8, len: 3.6, r1: 1.7, ang: -10, beak: 1.2, eye: [0.25, 0.2] }, leg: { w: 3, off: 2, s: 1 }, sk: 14 } },
+  tiny_biped: { kind: 'b', pat: ['back', 'det'], c: { H: 5.6, len: 4.6, r0: 2, r1: 1.6, pitch: 18, eatP: -26, tail: { len: 6, r: 1.3, up: 16, curl: -3 }, neck: { len: 2.4, r: 1.1, r1: 1, ang: 62 },
+    head: { r: 1.9, len: 2.9, r1: 0.9, ang: -5, eye: [0.3, 0.25] }, leg: { tw: 1.4, th: 1.7, w: 1, foot: 2, s: 1, gap: 2 }, arm: { len: 1.6, r: 0.4, ang: -50 }, sk: 4 } },
+  beak_small: { kind: 'b', pat: ['back', 'dark'], c: { H: 4.8, len: 5, r0: 2.7, r1: 2.3, pitch: 16, eatP: -26, tail: { len: 5.5, r: 1.9, up: 8, curl: -3 }, neck: { len: 1.6, r: 1.9, ang: 45 },
+    head: { r: 2.6, len: 2.8, r1: 1.1, ang: -8, drop: 0.6, beak: 1.4, eye: [0.25, 0.3] }, leg: { tw: 1.7, th: 1.7, w: 1, foot: 2, s: 1, gap: 2 }, arm: { len: 1.8, r: 0.4, ang: -60 }, sk: 5 } },
+  ostrich: { kind: 'b', c: { H: 9, len: 6.5, r0: 3.1, r1: 2.5, pitch: 8, eatP: -18, tail: { len: 7.5, r: 1.9, up: 14, curl: -2 }, neck: { len: 6.5, r: 1.3, r1: 1.1, ang: 70, str: 1.4 },
+    head: { r: 1.9, len: 3.3, r1: 0.8, ang: -5, beak: 1.5, eye: [0.2, 0.2] }, leg: { tw: 2.1, th: 2.6, w: 1, foot: 3, s: 2, gap: 2 }, arm: { len: 3, r: 0.5, ang: -70 }, sk: 7 } },
+  raptor: { kind: 'b', pat: ['stripes', 'dark', 4], c: { H: 7.6, len: 7, r0: 2.9, r1: 2.4, pitch: 8, eatP: -22, tail: { len: 9, r: 1.7, up: 12, curl: 0, wag: 0.09 }, neck: { len: 3.4, r: 1.7, r1: 1.5, ang: 58 },
+    head: { r: 2.4, len: 4.8, r1: 1.1, ang: -6, eye: [0.25, 0.25] }, leg: { tw: 2.1, th: 2.5, w: 1, foot: 3, s: 2, gap: 2 }, arm: { len: 2.6, r: 0.5, ang: -30 }, sk: 8 } },
+  dome: { kind: 'b', pat: ['back', 'dark'], c: { H: 7.2, len: 6.6, r0: 3.1, r1: 2.6, pitch: 16, eatP: -26, tail: { len: 8, r: 2.1, up: 6, curl: -2 }, neck: { len: 2.8, r: 1.9, r1: 1.7, ang: 58 },
+    head: { r: 2.6, len: 3.5, r1: 1.2, ang: -10, drop: 0.4, eye: [0.35, 0.05] }, leg: { tw: 2.2, th: 2.6, w: 1, foot: 3, s: 2, gap: 2 }, arm: { len: 2.2, r: 0.5, ang: -60 }, sk: 7 } },
+  duckbill: { kind: 'b', pat: ['back', 'dark'], c: { H: 10.5, len: 11, r0: 5, r1: 4, pitch: 6, eatP: -14, tail: { len: 12, r: 3.4, up: 6, curl: -1.5 }, neck: { len: 6, r: 2.4, r1: 2.1, ang: 58 },
+    head: { r: 2.9, len: 5.8, r1: 1.5, ang: -10, drop: 0.5, beak: 2, eye: [0.25, 0.25], es: 1 }, leg: { tw: 3.2, th: 3.8, w: 2, foot: 4, s: 2, gap: 3 }, arm: { len: 8.5, r: 1, ang: -80 }, sk: 12 } },
+  crest_biped: { kind: 'b', pat: ['spots', 'dark', 2], c: { H: 11, len: 9.5, r0: 4.1, r1: 3.4, pitch: 10, eatP: -22, tail: { len: 12, r: 2.8, up: 9, curl: -1.5 }, neck: { len: 5.2, r: 2.1, r1: 1.9, ang: 55 },
+    head: { r: 2.9, len: 6.2, r1: 1.5, ang: -6, eye: [0.2, 0.2], es: 1, teeth: 1 }, leg: { tw: 2.9, th: 3.6, w: 2, foot: 4, s: 2, gap: 3 }, arm: { len: 3.4, r: 0.7, ang: -50 }, sk: 11 } },
+  big_biped: { kind: 'b', pat: ['stripes', 'det', 4], c: { H: 13.5, len: 12.5, r0: 5.4, r1: 4.6, pitch: 10, eatP: -20, tail: { len: 15, r: 3.9, up: 8, curl: -1.2 }, neck: { len: 4.6, r: 3.3, r1: 3.1, ang: 48 },
+    head: { r: 4.1, len: 8.2, r1: 2.5, ang: -6, eye: [0.25, 0.3], es: 1, teeth: 1 }, leg: { tw: 4, th: 5, w: 3, foot: 6, fh: 2, s: 3, gap: 4 }, arm: { len: 3.6, r: 0.8, ang: -50 }, sk: 14 } },
+  rex: { kind: 'b', pat: ['stripes', 'det', 5], c: { H: 17, len: 14.5, r0: 7.4, r1: 6.4, pitch: 12, eatP: -18, tail: { len: 17, r: 5.3, up: 6, curl: -1, wag: 0.09 }, neck: { len: 5, r: 4.8, r1: 4.8, ang: 46 },
+    head: { r: 5.8, len: 11, r1: 3.8, ang: -5, jaw: 0.68, eye: [0.2, 0.38], es: 1, teeth: 1, brow: 1 }, leg: { tw: 5.4, th: 6.8, w: 4, foot: 8, fh: 2, s: 3, gap: 5 }, arm: { len: 3, r: 0.7, ang: -35 }, sk: 17 } },
+  sail: { kind: 'b', pat: ['spots', 'dark', 6], c: { H: 14.5, len: 16.5, r0: 5.8, r1: 4.8, pitch: 5, eatP: -16, tail: { len: 18, r: 4.4, up: 6, curl: -1, wag: 0.09 }, neck: { len: 7, r: 3.2, r1: 2.8, ang: 38 },
+    head: { r: 3.4, len: 11, r1: 1.7, ang: -8, eye: [0.25, 0.3], es: 1, teeth: 1 }, leg: { tw: 4.4, th: 5.4, w: 3, foot: 6, fh: 2, s: 3, gap: 4 }, arm: { len: 4.6, r: 0.9, ang: -55 }, sk: 16 } },
+  claws: { kind: 'b', pat: ['stripes', 'dark', 4], c: { H: 11, len: 10.5, r0: 5.6, r1: 4, pitch: 36, eatP: -34, tail: { len: 8.5, r: 3.2, up: -6, curl: 3 }, neck: { len: 8, r: 1.9, r1: 1.6, ang: 74 },
+    head: { r: 2.4, len: 3.9, r1: 1, ang: -6, beak: 1.5, eye: [0.2, 0.2] }, leg: { tw: 3.4, th: 4.2, w: 2, foot: 4, s: 2, gap: 3 }, arm: { len: 6, r: 1.1, ang: -38 }, sk: 10 } },
+  frill_quad: { kind: 'q', c: { Hr: 3.8, Hf: 3.6, len: 8.5, r0: 3.7, r1: 3.4, tail: { len: 6, r: 2.3, up: -14, curl: 4 }, neck: { len: 2.2, r: 2.4, ang: 8 },
+    head: { r: 2.9, len: 4.4, r1: 1.3, ang: -16, drop: 0.6, beak: 1.7, eye: [0.3, 0.2] }, leg: { w: 2, off: 2, s: 1 }, sk: 9 } },
+  plates: { kind: 'q', c: { Hr: 7, Hf: 4.8, len: 13, r0: 5.6, r1: 4.2, tail: { len: 12, r: 2.8, up: -4, curl: 2 }, neck: { len: 4.5, r: 2.1, r1: 1.8, ang: -16, fy: -0.1 },
+    head: { r: 2.1, len: 3.9, r1: 1.1, ang: -14, eye: [0.2, 0.2] }, leg: { w: 3, off: 2, s: 2, thigh: 3.2 }, sk: 13 } },
+  armor: { kind: 'q', pat: ['armor'], c: { Hr: 3.8, Hf: 3.6, len: 14.5, r0: 5.4, r1: 5, tail: { len: 9, r: 2.2, r1: 1.2, up: 2, curl: 1 }, neck: { len: 2.2, r: 2.6, ang: -4, fy: 0 },
+    head: { r: 2.9, len: 3.7, r1: 1.7, ang: -10, beak: 1.2, eye: [0.25, 0.2] }, leg: { w: 3, off: 2, s: 1 }, sk: 14 } },
   horns: { kind: 'q', c: { Hr: 7, Hf: 6.4, len: 13.5, r0: 7, r1: 6.4, tail: { len: 9.5, r: 3.4, up: -22, curl: 5 }, neck: { len: 3, r: 4, ang: 4, fy: 0.15 },
     head: { r: 4.3, len: 8, r1: 2, ang: -17, drop: 1, beak: 2.4, eye: [0.3, 0.2], es: 1 }, leg: { w: 4, off: 3, s: 2 }, sk: 16 } },
   longneck: { kind: 'q', pat: ['spots', 'det', 8], c: { Hr: 10, Hf: 12.5, len: 15, r0: 7, r1: 7.4, dip: 0, tail: { len: 17, r: 3.8, up: -26, curl: 4, at: -0.1 }, neck: { len: 27, r: 3.6, r1: 2.1, ang: 68, fx: 0.25, fy: 0.55, str: 1 },
-    head: { r: 2.7, len: 4.8, r1: 1.7, ang: -6, eat: 50, eye: [0.25, 0.1], es: 1 }, leg: { w: 4, off: 3, s: 2 }, sk: 17 } },
-  flyer: { kind: 'f', c: { H: 3, len: 5, r0: 2.3, r1: 2, pitch: 34, eatP: -30, tail: { len: 2, r: 1, up: -20 }, neck: { len: 4, r: 1.3, r1: 1.1, ang: 70 },
-    head: { r: 1.8, len: 7.5, r1: 0.6, ang: -8, jaw: 0.45, eye: [0.2, 0.15] }, leg: { tw: 1.2, th: 1.4, w: 1, foot: 2, s: 1, gap: 1 }, wing: { span: 11, alt: 5, fold: 7 }, sk: 5 } },
-  giant_flyer: { kind: 'f', c: { H: 7, len: 8, r0: 3.7, r1: 3.2, pitch: 38, eatP: -34, tail: { len: 2.5, r: 1.2, up: -20 }, neck: { len: 12, r: 1.7, r1: 1.5, ang: 78, str: 1.1 },
-    head: { r: 2.5, len: 13.5, r1: 0.7, ang: -10, jaw: 0.45, eye: [0.2, 0.15], es: 1 }, leg: { tw: 1.8, th: 2.4, w: 1, foot: 3, s: 2, gap: 2 }, wing: { span: 17, alt: 9, fold: 12 }, sk: 9 } },
+    head: { r: 2.8, len: 4.8, r1: 1.7, ang: -6, eat: 50, eye: [0.25, 0.1], es: 1 }, leg: { w: 4, off: 3, s: 2 }, sk: 17 } },
+  flyer: { kind: 'f', c: { H: 3.4, len: 5, r0: 2.3, r1: 2, pitch: 34, eatP: -30, tail: { len: 2, r: 1, up: -20 }, neck: { len: 4, r: 1.3, r1: 1.1, ang: 70 },
+    head: { r: 1.9, len: 7.5, r1: 0.6, ang: -8, jaw: 0.45, eye: [0.2, 0.15] }, leg: { tw: 1.2, th: 1.4, w: 1, foot: 2, s: 1, gap: 1 }, wing: { span: 11, alt: 5, fold: 7 }, sk: 5 } },
+  giant_flyer: { kind: 'f', c: { H: 7.5, len: 8, r0: 3.7, r1: 3.2, pitch: 38, eatP: -34, tail: { len: 2.5, r: 1.2, up: -20 }, neck: { len: 12, r: 1.7, r1: 1.5, ang: 78, str: 1.1 },
+    head: { r: 2.6, len: 13.5, r1: 0.7, ang: -10, jaw: 0.45, eye: [0.2, 0.15], es: 1 }, leg: { tw: 1.8, th: 2.4, w: 1, foot: 3, s: 2, gap: 2 }, wing: { span: 17, alt: 9, fold: 12 }, sk: 9 } },
 };
 const NOSCALE = new Set(['pitch', 'eatP', 'ang', 'up', 'curl', 'eat', 'wag', 'lieAng', 'open', 'jaw', 'teeth', 'es', 'brow', 'str', 'at', 'fx', 'fy', 'k', 'fk']);
 function scale(c, k) { const o = {}; for (const key in c) { const v = c[key];
@@ -464,12 +468,12 @@ export function dinoFrame(art, { baby = false, anim = 'idle', frame = 0, mut = n
 }
 
 // porträtt 24×24: huvud och axlar, ritat i egen storlek (inte förstorat)
-const ICON_OFF = { horns: [-2, 3], frill_quad: [-2, 2], duckbill: [-3, 2], flyer: [0, 1], giant_flyer: [3, 1], sail: [3, 0], rex: [2, 1], big_biped: [2, 1], crest_biped: [2, 2], raptor: [1, 1], longneck: [0, 1], dome: [0, 2] };
-const ICON_R = { flyer: 4, giant_flyer: 3.6, sail: 4.4, horns: 4.6, rex: 5.4, big_biped: 5.2, raptor: 5.2, crest_biped: 5, duckbill: 5, frill_quad: 5 };
+const ICON_OFF = { plates: [-4, 0], armor: [-2, 1], horns: [-3, 3], frill_quad: [-2, 2], duckbill: [-3, 2], flyer: [0, 1], giant_flyer: [3, 1], sail: [3, 0], rex: [2, 1], big_biped: [2, 1], crest_biped: [2, 2], raptor: [1, 1], longneck: [0, 1], dome: [0, 2] };
+const ICON_R = { plates: 3, armor: 4.4, flyer: 4, giant_flyer: 3.6, sail: 4.4, horns: 4, rex: 5.4, big_biped: 5.2, raptor: 5.2, crest_biped: 5, duckbill: 5, frill_quad: 5 };
 export function dinoIcon(art, mut = null) {
   if (!SPECIES[art]) art = 'compy'; if (mut && !MUT[mut]) mut = null;
   return cached(`dinoicon|${art}|${mut || ''}`, () => {
-    const body = SPECIES[art].body, ks = (ICON_R[body] || 5.8) / T[body].c.head.r, p = poseOf('idle', 0, false), off = ICON_OFF[body] || [0, 0];
+    const body = SPECIES[art].body, ks = (ICON_R[body] || 5.8) / T[body].c.head.r, p = poseOf('idle', 0, false), off = ICON_OFF[body] || [0, 0]; p.icon = 1;
     const dry = drawDino(Buf(1, 1, 0, 0), art, false, p, mut, ks), hd = dry.hd;
     const B = Buf(24, 24, R(10 - hd[0] - off[0]), R(11 - hd[1] + off[1]));
     drawDino(B, art, false, p, mut, ks);
@@ -510,12 +514,12 @@ function eggPix(kind, crack, mut, big) {
   const lvl = E.glow ? Math.min(3, crack + 1) : crack, cc = E.glow || mix(E.dark, INK, 0.55);
   if (lvl > 0) { const set = CRACKS[lvl - 1], inside = (x, y) => { const v = P.get(R(x), R(y)); return v >= 0; };
     const seg = (a, b) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) || 1; for (let i = 0; i <= n; i++) { const x = R(a[0] + (b[0] - a[0]) * i / n), y = R(a[1] + (b[1] - a[1]) * i / n); if (!inside(x, y)) continue;
-      if (E.glow) for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = P.get(x + ex, y + ey); if (v >= 0 && v !== cc) P.px(x + ex, y + ey, mix(v, E.glow2, 0.45)); }
+      if (E.glow && big) for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = P.get(x + ex, y + ey); if (v >= 0 && v !== cc) P.px(x + ex, y + ey, mix(v, E.glow2, 0.45)); }
       P.px(x, y, cc); } };
     for (const line of set) { let pts = line.map((q) => [q[0] * S + (big ? 0 : 0), q[1] * S + (big ? 1 : 0)]);
       if (big) { const o = []; pts.forEach((q, i) => { o.push(q); if (i < pts.length - 1) { const m = lp(q, pts[i + 1], 0.5), j = hash(q[0], q[1], i) < 0.5 ? -1.5 : 1.5; o.push([m[0] + j, m[1] - j * 0.4]); } }); pts = o; }
       for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1]); }
-    if (crack >= 3) { const hole = mix(E.dark, INK, 0.75); for (const [hx, hy] of [[9, 5], [10, 5], [10, 6], [9, 6], [11, 6]]) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) if (inside(hx * S + i, hy * S + j + (big ? 1 : 0))) P.px(hx * S + i, hy * S + j + (big ? 1 : 0), E.glow && (i + j) % 2 === 0 && big ? E.glow2 : hole);
+    if (crack >= 3) { const hole = mix(E.dark, INK, 0.75); for (const [hx, hy] of [[9, 5], [10, 5], [10, 6], [9, 6], [11, 6]]) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) if (inside(hx * S + i, hy * S + j + (big ? 1 : 0))) P.px(hx * S + i, hy * S + j + (big ? 1 : 0), hole);
       if (big) { P.px(17, 11, hole); P.px(24, 12, hole); P.px(23, 14, hole); } } }
   P.kontur();
   const Sh = Pix(W, H); Sh.skugga(R(cx), R(cy + ry) + (big ? 1 : 0), big ? 10 : 5, big ? 2 : 1, 0.28);
