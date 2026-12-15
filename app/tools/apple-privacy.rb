@@ -9,9 +9,9 @@
 # för att skicka notiser). Allt annat – sparningen, köpen – stannar på telefonen eller sköts av Apple.
 require 'spaceship'
 
-BUNDLE = 'io.eightbitcat.hollowmere'
-# Hollowmere (1.0, 2026-12-13): kompisfunktionen skickar ett slumpat installations-id, smeknamn ur spelets lista,
-# rang, svit och dagens resultat till hollowmere.8bitcat.io = User ID + Gameplay Content, för appens funktion, inte
+BUNDLE = 'io.eightbitcat.dinotycoon'
+# Dino Zoo Tycoon (1.0, 2026-12-15): Spela ihop skickar ett slumpat installations-id (vänkoden), ett genererat namn
+# och parken (karta, dinosaurier, gäster) till dinotycoon.8bitcat.io = User ID + Gameplay Content, för appens funktion, inte
 # kopplat till någon identitet (inga konton), ingen spårning. Statistiken läggs till med stats-server/tools/privacy-statistik.rb.
 DEKLARATION = [
   { 'category' => 'GAMEPLAY_CONTENT', 'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_NOT_LINKED_TO_YOU] },

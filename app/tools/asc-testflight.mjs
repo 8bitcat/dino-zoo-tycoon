@@ -4,7 +4,7 @@
 import fs from 'fs';
 import crypto from 'crypto';
 const args = process.argv.slice(2);
-const BUNDLE = args.includes('--bundle') ? args[args.indexOf('--bundle') + 1] : 'io.eightbitcat.mobilfabriken';
+const BUNDLE = args.includes('--bundle') ? args[args.indexOf('--bundle') + 1] : 'io.eightbitcat.dinotycoon';
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53';
 const p8 = fs.readFileSync('C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8', 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
