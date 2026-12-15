@@ -5,3 +5,9 @@ build/
 *.ipa
 *.log
 .secrets/
+shots/
+test-results/
+app/www/
+app/out/
+app/ios/App/build/
+__pycache__/

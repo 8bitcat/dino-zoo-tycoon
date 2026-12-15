@@ -1,0 +1,48 @@
+# Pixel Pizza – servern: tar emot telefonernas pushkoder och skickar «gästerna saknar dig»-push till den som inte
+# öppnat spelet på länge (cron varje timme), och (0.3) vänner + rum i realtid (src/vanner.js, src/rum.js).
+# Gratisnivån: Worker + tre SQLite-Durable Objects (Hub, Vanner, Rum) + en cron.
+# Driftsätt: bash tools/server-deploy.sh  (första gången med --secrets). Kontraktet står överst i src/index.js.
+# Hemligheter: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J), TEST_NYCKEL = nyckeln för /test/*.
+name = "pixelpizza"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+routes = [{ pattern = "pixelpizza.8bitcat.io", custom_domain = true }]
+
+[vars]
+TEAM_ID = "GYTVJ3CTBJ"
+TOPIC = "io.eightbitcat.pixelpizza"
+APNS_KEY_ID = "LSUKCX663J"
+SPELNAMN = "Pixel Pizza"                # rubrik och {spel} i vänpusharna (src/vanner.js, src/texter.js)
+STANDARDNAMN = "Pizzaiolo"              # namnet när appen inte skickat något
+DEMO = "1"                              # demovännen för Apples granskning (src/demo.js); "0" stänger av
+DEMO_KOD = "PZZADEMA"
+
+[triggers]
+crons = ["7 * * * *"]
+
+# Hub: EN Durable Object för pushkoderna (SQLite).
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# Vänner (en instans, 'alla') och rum (en per värdens vänkod), src/vanner.js och src/rum.js.
+[[durable_objects.bindings]]
+name = "VANNER"
+class_name = "Vanner"
+
+[[durable_objects.bindings]]
+name = "RUM"
+class_name = "Rum"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Vanner"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Rum"]
