@@ -18,3 +18,4 @@
 - 2026-12-15: skärmbilderna tas på engelska och svenska (iPhone 6,9", 6,5" och iPad 13"). Övriga 13 språk visar de engelska bilderna.
 - 2026-12-15: startskärmen var Toy Tycoons nalle (förlagan). tools/splash.py ritar nu spelets ikon på #2a1c1e, och startfärgen är samma varma mörkbruna.
 - 2026-12-15: 1.0 bygge 1 inskickad till App Review med alla 7 köp i samma inskick, släpps automatiskt efter godkännande.
+- 2026-12-15: AI-ljudskripten och GPU-jobbet (job-000138, gpu:51) ligger nu i repot under tools/ljud/. Jobbet gör 28 egna effekter i stället för 21, så att inget lånat ljud från Mobilfabriken och Pizzerian blir kvar (tick, pip, klar, dorr, anstall, betyg, stjarna kom till). Kläckjingeln (music/klack) spelas efter kläckljudet. tools/ljud/slapp_nar_klart.sh släpper ljuden som självuppdatering när jobbet är klart. 1.0 hos Apple rörs inte.

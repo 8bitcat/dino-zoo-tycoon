@@ -12,3 +12,4 @@ app/out/
 app/ios/App/build/
 __pycache__/
 .wrangler/
+tools/ljud/ut/

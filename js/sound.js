@@ -12,29 +12,30 @@ try { muted = localStorage.getItem(LJUD_KEY) === 'av'; musicOff = localStorage.g
 // spelets namn → { f: fil i audio/sfx/, v: volym 0..1, j: slumpad tonhöjd ±, med: [[annat ljud, fördröjning s]] }
 const SFX = {
   click: { f: 'klick', v: 0.45, j: 0.04 },        // knappar och val
-  tap: { f: 'tick', v: 0.4, j: 0.05 },            // små steg, flytta rummet
+  tap: { f: 'tick', v: 0.4, j: 0.05 },            // små steg, flytta något
   open: { f: 'oppna', v: 0.45, j: 0.03 },         // en ruta öppnas
   fel: { f: 'fel', v: 0.55, j: 0.03 },            // går inte
-  build: { f: 'bygg', v: 0.55, j: 0.04 },         // ett rum byggs (hammare)
-  place: { f: 'stall', v: 0.5, j: 0.06 },         // en sak ställs ut (kartong)
+  build: { f: 'bygg', v: 0.55, j: 0.04 },         // något byggs (hammare)
+  place: { f: 'stall', v: 0.5, j: 0.06 },         // en sak ställs ut (låda)
   riv: { f: 'riv', v: 0.5, j: 0.04 },             // rivs
   hire: { f: 'anstall', v: 0.5, j: 0.02 },        // någon anställs
   cash: { f: 'kassa', v: 0.5, j: 0.02 },          // pengar in
   coin: { f: 'mynt', v: 0.45, j: 0.05 },
   buy: { f: 'mynt', v: 0.5, j: 0.03, med: [['cash', 0.05]] },
-  bell: { f: 'pip', v: 0.4, j: 0 },               // fika och lunch börjar
-  cure: { f: 'klar', v: 0.5, j: 0.03 },           // barnpanelen har testat klart, leksaken är redo
-  truck: { f: 'dorr', v: 0.4, j: 0.05 },          // lastbilen lastar vid porten
+  bell: { f: 'pip', v: 0.4, j: 0 },               // en påminnelse (djungelklocka)
+  cure: { f: 'klar', v: 0.5, j: 0.03 },           // något är klart (ägget är redo att kläckas)
+  truck: { f: 'dorr', v: 0.4, j: 0.05 },          // grinden till inhägnaden
   research: { f: 'forskning', v: 0.5, j: 0 },     // något är färdigforskat
-  report: { f: 'betyg', v: 0.55, j: 0 },          // julhandelns rapport (trumvirvel)
-  star: { f: 'stjarna', v: 0.55, j: 0 },          // en stjärna i banan (jubel)
+  report: { f: 'betyg', v: 0.55, j: 0 },          // parkens betyg (trumvirvel)
+  star: { f: 'stjarna', v: 0.55, j: 0 },          // en stjärna (glittrande klang)
   gift: { f: 'gava', v: 0.55, j: 0 },             // dagens belöning
   fanfare: { f: 'niva', v: 0.55, j: 0 },          // ny parknivå
   roar: { f: 'vral', v: 0.5, j: 0.08 },            // stor dinosaurie
   kvitter: { f: 'kvitter', v: 0.45, j: 0.1 },      // en unge flyttar in
   chew: { f: 'tugg', v: 0.3, j: 0.1 },             // äter
   crack: { f: 'agg_knack', v: 0.55, j: 0.06 },     // skalet knakar
-  hatch: { f: 'klack', v: 0.6, j: 0 },             // ägget kläcks
+  hatch: { f: 'klack', v: 0.6, j: 0, med: [['jingel', 0.8]] },   // ägget kläcks, sedan kläckjingeln
+  jingel: { f: 'music/klack', v: 0.4, j: 0 },      // kläckjingeln (ACE-Step), inget syntljud om den saknas
   mutant: { f: 'mutant', v: 0.5, j: 0 },           // en mutant!
   splash: { f: 'plask', v: 0.4, j: 0.08 },
   fence: { f: 'staket', v: 0.5, j: 0.05 },         // staket byggs
@@ -58,7 +59,8 @@ function load(key, path) {
     .then(decode).then((b) => (buf[key] = b)).catch(() => (buf[key] = null)));
 }
 const sfxKey = (f) => 's_' + f, musKey = (f) => 'm_' + f;
-const loadSfx = (f) => load(sfxKey(f), `audio/sfx/${f}.m4a`);
+// f är ett namn i audio/sfx/, eller 'music/klack' för en jingel som ligger bland musiken
+const loadSfx = (f) => load(sfxKey(f), f.includes('/') ? `audio/${f}.m4a` : `audio/sfx/${f}.m4a`);
 const loadMusic = (n) => load(musKey(MUSIC[n].f), `audio/music/${MUSIC[n].f}.m4a`);
 function preload() {
   // önskad låt och ångans slinga först, sedan effekterna en i taget, sist den andra låten; inget blockerar spelet

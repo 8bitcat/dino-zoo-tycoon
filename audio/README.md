@@ -1,10 +1,14 @@
-# Ljud i Toy Tycoon
+# Ljud i Dino Zoo Tycoon
 
-Tillfälligt lånade från våra egna spel (Mobilfabriken och Pizzerian). De är gjorda med vår lokala AI: Stable Audio Open
-för effekterna och ACE-Step för musiken. Inget är köpt och inget kommer från molnet.
+Allt ljud är gjort med vår lokala AI: Stable Audio Open för effekterna och ACE-Step för musiken. Inget är köpt och
+inget kommer från molnet.
 
-Egna ljud för leksaksfabriken kan göras senare med `D:\GamesProjects\ai-ljud`. Ställ dig då i GPU-kön först
-(`_lock\KO.md`). Filnamnen ska vara desamma som i `SFX`-tabellen i `js/sound.js`.
+**Läget 15 dec 2026:** spelets egna AI-ljud (3 låtar och 28 effekter) görs i GPU-kön, job-000138 (`gpu:51`).
+Skripten och jobbet beskrivs i [`tools/ljud/README.md`](../tools/ljud/README.md). När jobbet är klart skriver
+`tools/ljud/dz_valj.py` om den här filen med modell och prompt för varje fil, och ljuden släpps som självuppdatering.
+
+Till dess spelar 1.0 de här filerna, lånade från våra egna spel (också lokal AI), och syntljud för dinoljuden
+(`vral`, `kvitter`, `tugg`, `agg_knack`, `klack`, `mutant`, `plask`, `staket`, `jubel`, `sop`):
 
 | Fil | Källa |
 |---|---|
