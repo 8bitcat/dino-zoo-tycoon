@@ -33,12 +33,20 @@ Pusha alltid som 8bitcat utan att byta gh-konto (slapp.mjs gör det själv):
 
 ## Kvar att göra
 
-1. **AI-ljuden.** GPU-jobbet job-000138 (`gpu:51` i KO.md) gör 3 låtar och 28 ljud (alla effekter, inga lånade kvar).
-   Skripten ligger i [`tools/ljud/`](tools/ljud/README.md). Processen som väntar i kön kör kopian i
-   `C:\Users\palss\AppData\Local\Temp\claude\s\192724854954\scratchpad\dz\` (logg `ut\kedja.log`).
-   `tools/ljud/slapp_nar_klart.sh` väntar på «VALJ KLAR, kod 0» och släpper då nästa 1.0.x med `tools/slapp.mjs`
-   och säger till Carl i Tornet-appen (logg `tools/ljud/ut/slapp.log`). Har den inte släppt något: kolla loggarna,
-   eller kör om från repot enligt `tools/ljud/README.md`.
+1. **AI-ljuden: PAUSADE 15 dec 22:20 (tornet, Carl: «pausa så vi kan flytta allt»).** GPU-jobbet job-000138
+   (`gpu:51`) står som PAUSED i kön, och ingen ljudprocess eller vakt kör. Inget ljud hann göras, eftersom jobbet
+   aldrig kom fram i kön. Skripten ligger i [`tools/ljud/`](tools/ljud/README.md) (3 låtar + 28 ljud).
+   **Starta igen i den här ordningen:**
+   ```
+   node D:/GamesProjects/kontrolltorn/app/jobb/jobb.mjs fortsätt job-000138
+   powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath cmd.exe -ArgumentList '/c','D:\GamesProjects\jag-skulle-vilja-gora-ett-dino-zoo-tycoo\tools\ljud\dz_start.cmd','gpu:51'"
+   powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath 'C:\Program Files\Git\bin\bash.exe' -ArgumentList '/d/GamesProjects/jag-skulle-vilja-gora-ett-dino-zoo-tycoo/tools/ljud/slapp_nar_klart.sh','/d/GamesProjects/jag-skulle-vilja-gora-ett-dino-zoo-tycoo/tools/ljud/ut/kedja.log'"
+   ```
+   Kör från repot och inte från temp-kopian. Loggen hamnar då i `tools/ljud/ut/kedja.log`. Vakten släpper nästa 1.0.x
+   med `tools/slapp.mjs` vid «VALJ KLAR, kod 0» och säger till Carl i Tornet-appen. Starta vakten **efter**
+   dz_start.cmd, eftersom den bara läser rader som kommer efter att den startat.
+   Version 1.1 byggs av en annan session i `D:\GamesProjects\dino-zoo-tycoon-1.1` (gren v1.1). Rör inte den, och
+   släpp 1.0.x från main här.
 2. **G4 och G6.** Priser i spelvaluta och erbjudanden från servern, och App Store Server Notifications V2 till
    `dinotycoon.8bitcat.io` (köp och återbetalningar). Det är bara serverkod och kräver inget nytt bygge.
 3. **Bonusreglerna 11–15** (månadshändelse, Game Center, PPO, säsongspass, «Vi saknar dig» 3/7/14) i 1.1.

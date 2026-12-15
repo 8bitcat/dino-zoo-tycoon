@@ -17,13 +17,13 @@ Alla 28 effekter ersätter de som lånades från Mobilfabriken och Pizzerian i 1
 ## Jobbet i GPU-kön
 
 - **job-000138, `gpu:51`** i `D:\GamesProjects\_lock\KO.md`, lagt 15 dec 2026.
-- Startat 15 dec 13:42 med `dz_start.cmd gpu:51`. Det väntar själv på sin tur (`jobb.mjs kor`), kör `dz_kedja.sh` på
-  grafikkortet (vakt var 5:e minut) och sedan `dz_valj.py auto`.
-- Den process som väntar nu kör kopian i `C:\Users\palss\AppData\Local\Temp\claude\s\192724854954\scratchpad\dz\`
-  (där filerna låg från början). Python-filerna där är samma som här (kopierade 15 dec 20:50), och logg och
-  rådata hamnar i `ut\` i den mappen.
-- `slapp_nar_klart.sh` väntar på «VALJ KLAR, kod 0» i jobbets logg och släpper då ljuden med `tools/slapp.mjs` som
-  självuppdatering (inget nytt App Store-bygge) och säger till Carl i Tornet-appen. Den loggar till `ut/slapp.log`.
+- **PAUSED sedan 15 dec 22:20.** Tornet pausade allt för flytten till C:. Inget ljud hann göras.
+  Starta igen med kommandona i HANDOVER.md: `jobb.mjs fortsätt job-000138`, sedan `dz_start.cmd gpu:51` och
+  `slapp_nar_klart.sh tools/ljud/ut/kedja.log`, båda fristående.
+- `dz_start.cmd` väntar själv på sin tur (`jobb.mjs kor`) och kör `dz_kedja.sh` på grafikkortet (vakt var 5:e minut,
+  ett steg som stått still i 15 min körs om), sedan `dz_valj.py auto`.
+- `slapp_nar_klart.sh` väntar på «VALJ KLAR, kod 0» och släpper då ljuden med `tools/slapp.mjs` som självuppdatering
+  (inget nytt App Store-bygge) och säger till Carl i Tornet-appen. Den loggar till `ut/slapp.log`.
 
 ## Köra om från repot
 
