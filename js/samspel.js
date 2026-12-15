@@ -167,7 +167,9 @@ export function startSamspel(G) {
       nine(c, 'panel_dark', L0, 3, w, 22);
       icon(c, 'visit', L0 + 4, 6);
       text(c, fit(L(['Visiting {0}', 'Hos {0}'], namn), w - 30), L0 + 22, 10, { color: '#fff8ec', big: true });
-      text(c, roll === 'van' ? L(['Friends can build here. Tap a path to walk.', 'Vänner får bygga här. Tryck på en väg för att gå.']) : L(['You are a guest. Tap a path to walk around.', 'Du är gäst. Tryck på en väg för att gå runt.']), L0 + 2, 29, { color: '#fff8ec', shadow: '#2a1c1e' });
+      const tips = fit(roll === 'van' ? L(['Friends can build here. Tap a path to walk.', 'Vänner får bygga här. Tryck på en väg för att gå.']) : L(['You are a guest. Tap a path to walk around.', 'Du är gäst. Tryck på en väg för att gå runt.']), R0 - L0 - 70);
+      nine(c, 'panel_dark', L0, 26, tw(tips) + 18, 17);
+      text(c, tips, L0 + 9, 30, { color: '#fff8ec' });
       iconButton(c, R0 - 24, 3, 24, 'back', () => leave(), { name: 'visit_leave', color: 'red' });
       if (roll === 'van') iconButton(c, R0 - 51, 3, 24, 'build', () => G.game.setMode(mode === 'build' ? 'play' : 'build'), { active: mode === 'build', color: mode === 'build' ? 'green' : 'yellow', name: 'visit_build' });
     };

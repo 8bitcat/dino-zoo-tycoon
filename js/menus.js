@@ -315,8 +315,8 @@ export function makeMenus(G) {
     if (worst[1] < 0.75) para(c, '→ ' + L(tips[worst[0][0]]), r.x + 104, r.y + 86, r.w - 104, { color: C.ink2 });
     // kost
     text(c, L(['Diet', 'Kost']), r.x, r.y + 86, { big: true });
-    FOOD_IDS.forEach((f, i) => { const x = r.x + i * 19, y = r.y + 99; icon(c, FOODS[f].icon, x, y); if (knows(s, d.sp, f)) icon(c, 'check', x + 7, y + 8); else if (wrongKnown(s, d.sp, f)) text(c, '×', x + 11, y + 9, { color: C.red, big: true }); else text(c, '?', x + 11, y + 9, { color: C.blue, big: true }); });
-    para(c, L(sp.fact), r.x, r.y + 120, r.w, { color: C.ink2 });
+    FOOD_IDS.forEach((f, i) => { const x = r.x + i * 24, y = r.y + 99; icon(c, FOODS[f].icon, x, y); if (knows(s, d.sp, f)) icon(c, 'check', x + 7, y + 8); else if (wrongKnown(s, d.sp, f)) text(c, '×', x + 11, y + 9, { color: C.red, big: true }); else text(c, '?', x + 11, y + 9, { color: C.blue, big: true }); });
+    para(c, L(sp.fact), r.x, r.y + 127, r.w, { color: C.ink2 });
     const by = r.y + r.h - 22;
     const val = Math.round(sp.price * (d.grow < 1 ? 0.5 : 1) * (d.mut ? 2 : 1));
     button(c, r.x, by, 110, 22, L(['Move', 'Flytta']), () => { sim().act('unplace', d.id); M.closeAll(); M.show('placeDino', d.id); }, { icon: 'move' });
@@ -361,13 +361,13 @@ export function makeMenus(G) {
     const r = box(c, 440, 214, L(['Dino Book', 'Dinoboken']));
     const seenN = SPECIES_IDS.filter((k) => s.seen[k]).length;
     text(c, L(['{0} of {1} species', '{0} av {1} arter'], seenN, SPECIES_IDS.length), r.x, r.y, { color: C.ink2 });
-    const cols = 10, cw = 26;
+    const cols = 10, cw = Math.floor((r.w - 18) / cols);
     SPECIES_IDS.forEach((k, i) => {
       const x = r.x + (i % cols) * (cw + 2), y = r.y + 12 + Math.floor(i / cols) * 34;
-      const seen = !!s.seen[k];
+      const seen = !!s.seen[k], ix = x + ((cw - 24) >> 1);
       nine(c, sel === k ? 'tab_on' : 'slot', x, y, cw, 32);
       const ic = dinoIcon(k, null);
-      if (ic) { if (seen) c.drawImage(ic, x + 1, y + 1); else { c.globalAlpha = 0.25; c.drawImage(ic, x + 1, y + 1); c.globalAlpha = 1; } }
+      if (ic) { if (seen) c.drawImage(ic, ix, y + 1); else { c.globalAlpha = 0.25; c.drawImage(ic, ix, y + 1); c.globalAlpha = 1; } }
       c.fillStyle = RARITY[SPECIES[k].rar].col; c.fillRect(x + 3, y + 27, cw - 6, 2);
       const muts = s.seen[k] ? MUT_IDS.filter((m) => s.seen[k][m]).length : 0;
       for (let m = 0; m < muts; m++) { c.fillStyle = MUTATIONS[MUT_IDS[m]].col; c.fillRect(x + 3 + m * 4, y + 24, 3, 2); }
@@ -381,10 +381,10 @@ export function makeMenus(G) {
     const known = s.dietKnown[sel] || [];
     text(c, `${L(kind)} · ${L(BIOMES[sp.biome].n)} · ${L(FENCES[sp.fence].n)}`, r.x, y + 14, { color: C.ink2 });
     text(c, L(['Food:', 'Mat:']), r.x, y + 26);
-    FOOD_IDS.forEach((f, i) => { const x = r.x + 30 + i * 19; icon(c, FOODS[f].icon, x, y + 22); if (known.includes(f)) icon(c, 'check', x + 7, y + 30); else if (wrongKnown(s, sel, f)) text(c, '×', x + 11, y + 31, { color: C.red, big: true }); else text(c, '?', x + 11, y + 31, { color: C.blue, big: true }); });
-    if (seen) para(c, L(sp.fact), r.x + 130, y + 22, r.w - 130, { color: C.ink2 });
-    text(c, L(['Mutations:', 'Mutationer:']), r.x, y + 46);
-    MUT_IDS.forEach((m, i) => { const has = s.seen[sel]?.[m]; const x = r.x + 66 + i * 62; c.fillStyle = has ? MUTATIONS[m].col : C.paper3; c.fillRect(x, y + 46, 7, 7); text(c, has ? L(MUTATIONS[m].n) : '?', x + 10, y + 46, { color: has ? C.ink : C.ink2 }); });
+    FOOD_IDS.forEach((f, i) => { const x = r.x + 30 + i * 22; icon(c, FOODS[f].icon, x, y + 22); if (known.includes(f)) icon(c, 'check', x + 7, y + 30); else if (wrongKnown(s, sel, f)) text(c, '×', x + 11, y + 31, { color: C.red, big: true }); else text(c, '?', x + 11, y + 31, { color: C.blue, big: true }); });
+    if (seen) para(c, L(sp.fact), r.x + 146, y + 22, r.w - 146, { color: C.ink2 });
+    text(c, L(['Mutations:', 'Mutationer:']), r.x, y + 52);
+    MUT_IDS.forEach((m, i) => { const has = s.seen[sel]?.[m]; const x = r.x + 66 + i * 62; c.fillStyle = has ? MUTATIONS[m].col : C.paper3; c.fillRect(x, y + 52, 7, 7); text(c, has ? L(MUTATIONS[m].n) : '?', x + 10, y + 52, { color: has ? C.ink : C.ink2 }); });
   };
 
   // ========== BUTIKEN ==========

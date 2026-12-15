@@ -1,6 +1,6 @@
 // Skärmbilder till App Store ur riktigt spel (aldrig startskärmen, APPLE-FEL B 2.3.3), liggande, utan rubriker:
-// exakt så som spelet ser ut på enheten. Ett företag i hamnfabriken (1975) byggs med spelets egna funktioner och
-// spolas fram några månader så att det lever: designers ritar, barn testar, lastbilen lastar.
+// exakt så som spelet ser ut på enheten. Visningsparken (tools/visningspark.mjs) byggs med spelets egna funktioner
+// och spolas fram så att gästerna går runt.
 //   node tools/storebilder.mjs [en|sv] [iphone69|iphone65|ipad]
 //   → app/store/skarmbilder/<en|sv>/iphone69-N.png (2868×1320), iphone65-N.png (2688×1242), ipad-N.png (2752×2064)
 // Laddas upp med: node app/tools/asc-app.mjs bilder [--om]
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
-import { bygg } from './foretag.mjs';
+import { bygg } from './visningspark.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = +(process.env.PP_PORT || 8984);
@@ -33,43 +33,40 @@ try {
       const page = await br.newPage({ viewport: { width: e.vp[0], height: e.vp[1] }, deviceScaleFactor: e.dpr, isMobile: true, hasTouch: true, locale: lang === 'en' ? 'en-US' : 'sv-SE' });
       const errs = [];
       page.on('pageerror', (x) => errs.push(x.message));
-      await page.addInitScript((l) => { try { localStorage.clear(); localStorage.setItem('dinozoo.sprak', l); } catch { /* */ } }, lang);
+      await page.addInitScript((l) => { try { if (!sessionStorage.getItem('x')) { localStorage.clear(); sessionStorage.setItem('x', '1'); } localStorage.setItem('dinozoo.sprak', l); localStorage.setItem('dinozoo.guide', '{"done":true}'); } catch { /* */ } }, lang);
       await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
+      await page.route('https://dinotycoon.8bitcat.io/**', (r) => r.fulfill({ status: 503, body: '' }));
       await page.goto(`http://127.0.0.1:${PORT}/index.html`);
-      await page.waitForFunction(() => window.__st?.scene === 'start');
-      console.log(lang, enhet, (await page.evaluate(bygg, lang)).join(' · '));
+      await page.waitForFunction(() => window.__dz?.scene === 'start', null, { timeout: 20000 });
+      console.log(lang, enhet, (await page.evaluate(bygg)).join(' · '));
       let n = 0;
-      const shot = async (namn) => { n++; await wait(700); await page.screenshot({ path: path.join(ut, `${enhet}-${n}.png`) }); console.log('  ✓', `${enhet}-${n}`, namn); };
+      const shot = async (namn, ms = 700) => { n++; await wait(ms); await page.screenshot({ path: path.join(ut, `${enhet}-${n}.png`) }); console.log('  ✓', `${enhet}-${n}`, namn); };
       const ev = (f, a) => page.evaluate(f, a);
-
-      // 1. kontoret i full gång
-      await ev(() => { const G = window.__st.G, g = G.game; g.st.panel = null; g.cam.z = 1; g.centerOn(G.sim.w.bx + 11, G.sim.w.by + 3.5); g.st.ticker.length = 0; g.st.toast = null; });
-      await wait(2500);
-      await shot('kontoret');
-      // 2. designern: äventyrsfigur med dockhuvud (delbytet är framforskat)
-      await ev((l) => {
-        const G = window.__st.G, g = G.game;
-        g.openDesigner();
-        const dz = g.st.designer;
-        dz.start('figure', null, l === 'en' ? 'Comet Queen' : 'Kometdrottningen');
-        dz.choose('stomme', { id: 'hero' }); dz.ds.d.parts.head = 'h_doll'; dz.ds.d.parts.hair = 'hair_ponytail';
-        dz.ds.step = 1;
-      }, lang);
-      await shot('designern');
-      // 3. leksakerna i butikerna
-      await ev(() => { const g = window.__st.G.game; g.st.designer = null; g.openPanel('toys', 'shop'); });
-      await shot('leksakerna');
-      // 4. forskningen: klassikernas ritningar
-      await ev(() => { const g = window.__st.G.game; g.openPanel('research'); });
-      await shot('forskningen');
-      // 5. lanseringen: pris, marknadsföring och vad köpargrupperna tycker
+      const center = (tx, ty) => ev(([x, y]) => { const g = window.__dz.G.game; g.center(x * 16, y * 16); }, [tx, ty]);
+      // 1. parken i full gång
+      await center(24, 16.5);
+      await shot('parken', 2500);
+      // 2. kläckningen: en guldmutant av Tyrannosaurus
       await ev(() => {
-        const G = window.__st.G, g = G.game, S = G.sim.S;
-        g.st.panel = null;
-        const pr = S.projects.find((p) => p.stage === 'ready') || S.projects[0];
-        if (pr) { if (pr.stage !== 'ready') { pr.dp = pr.dNeed; pr.dq = pr.dNeed * 0.9; pr.pp = pr.pNeed; pr.pq = pr.pNeed * 0.9; pr.tested = true; } pr.stage = 'ready'; g.openLaunch(pr); }
+        const G = window.__dz.G, s = G.s;
+        const d = { id: 5000, sp: 'rex', sex: 'f', mut: 'gold', grow: 0, enc: 0, x: 0, y: 0, dir: 1, hunger: 0.3, happy: 0.6, name: 'rex' };
+        s.dinos.push(d);
+        G.menus.show('hatch', { res: { ok: true, sp: 'rex', mut: 'gold', dino: d, first: false, newMut: true, eggKind: 'mutant' }, t: 0, taps: 3, ot: 0.6, egg: { kind: 'mutant' } });
       });
-      await shot('lanseringen');
+      await shot('kläckningen', 1600);
+      // 3. dinoboken
+      await ev(() => { const G = window.__dz.G; G.menus.closeAll(); G.menus.show('book', 'rex'); });
+      await shot('dinoboken');
+      // 4. en dinosaurie: behov, mat och fakta
+      await ev(() => { const G = window.__dz.G; G.menus.closeAll(); const d = G.s.dinos.find((q) => q.sp === 'trike' && q.grow >= 1); G.game.center(d.x, d.y); G.menus.show('dino', d.id); });
+      await shot('dinosaurien');
+      // 5. bygga: inhägnad med staket och terräng
+      await ev(() => { const G = window.__dz.G; G.menus.closeAll(); G.game.center(30 * 16, 11 * 16); G.game.setMode('build'); G.game.setTab('enc'); });
+      await shot('bygga');
+      // 6. spela ihop: besök hos en vän
+      await ev(() => { const G = window.__dz.G; G.game.setMode('play'); G.visitPark({ kod: 'DNZDEMAX', namn: 'Noa Raptor 27' }); });
+      await ev(() => { const v = window.__dz.G.game.visit; for (let i = 0; i < 600; i++) v.sim.update(0.1); const g0 = v.s.objs.find((o) => o.k === 'gate'); window.__dz.G.game.center((g0.x + 1) * 16, (g0.y - 5) * 16); v.me.x = (g0.x + 1.5) * 16; v.me.y = (g0.y - 3) * 16; });
+      await shot('spela ihop', 1500);
       if (errs.length) console.log('  FEL:', [...new Set(errs)].join(' | '));
       await page.close();
     }

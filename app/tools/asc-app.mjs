@@ -56,11 +56,13 @@ function lasTexter(fil) {
     support: block('Support URL', false), marknad: block('Marketing URL', false), noter: block('Notes', false), copyright: block('Copyright', false),
   };
 }
-const SPRAK = { 'en-US': lasTexter('appstore-en.md'), sv: lasTexter('appstore.md') };
+// Alla 15 språk ur app/appstore.json (namn, undertitel, promo, beskrivning, nyckelord, support, marknad); noter och copyright
+// ur app/appstore-en.md. Skärmbilder laddas upp för en-US och sv; övriga språk visar huvudspråkets bilder.
+const SPRAK = JSON.parse(fs.readFileSync(path.join(APP, 'appstore.json'), 'utf8'));
+{ const MD = lasTexter('appstore-en.md'); SPRAK['en-US'].noter = MD.noter; SPRAK['en-US'].copyright = MD.copyright; }
 for (const T of Object.values(SPRAK)) { T.support ||= SPRAK['en-US'].support; T.marknad ||= SPRAK['en-US'].marknad; }
-// spelets språk per App Store-språk: skärmbilderna i app/store/skarmbilder/<en|sv>/
 const SPELSPRAK = { sv: 'sv', 'en-US': 'en' };
-const TEXT = { integritet: 'https://8bitcat.github.io/toy-tycoon/privacy.html', copyright: SPRAK['en-US'].copyright || '2026 8bitcat', noter: SPRAK['en-US'].noter };
+const TEXT = { integritet: 'https://8bitcat.github.io/dino-zoo-tycoon/privacy.html', copyright: SPRAK['en-US'].copyright || '2026 8bitcat', noter: SPRAK['en-US'].noter };
 const granser = [['namn', 30], ['undertitel', 30], ['promo', 170], ['beskrivning', 4000], ['nyckelord', 100], ['noter', 4000], ['nytt', 4000]];
 for (const [loc, T] of Object.entries(SPRAK)) for (const [k, max] of granser) if (T[k] && T[k].length > max) throw new Error(`${loc} ${k} är ${T[k].length} tecken (högst ${max})`);
 // exakt språk – pt-BR och pt-PT är olika lokaliseringar (förr matchades på språket före bindestrecket)
@@ -140,7 +142,8 @@ async function info() {
   // En ny app har null i alla fält, så typen avgörs av listorna (samma svar som Pixelcity har, 2026-11-25).
   // Ja/nej-frågorna → false, gradfrågorna → NONE. Okända fält med värde följer typen på värdet.
   const JANEJ = ['messagingAndChat', 'gambling', 'parentalControls', 'advertising', 'healthOrWellnessTopics', 'unrestrictedWebAccess', 'lootBox', 'socialMedia', 'ageAssurance', 'userGeneratedContent', 'socialMediaAgeRestricted', 'sharedLocation', 'datingAndRelationships'];
-  // Dino Zoo Tycoon: leksaksföretag utan våld, alkohol, chatt eller konto (köp i appen anges separat) → 4+.
+  // Dino Zoo Tycoon: dinopark utan våld (köttätare äter kött i tråg, ingen jakt), ingen chatt, inga fria namn (genererade namn,
+  // blockera/anmäl) → 4+. Köp i appen anges separat.
   const GRAD = ['sexualContentGraphicAndNudity', 'horrorOrFearThemes', 'violenceRealisticProlongedGraphicOrSadistic', 'matureOrSuggestiveThemes', 'violenceCartoonOrFantasy', 'medicalOrTreatmentInformation', 'alcoholTobaccoOrDrugUseOrReferences', 'gamblingSimulated', 'violenceRealistic', 'profanityOrCrudeHumor', 'contests', 'gunsOrOtherWeapons', 'sexualContentOrNudity'];
   for (const k of JANEJ) ny[k] = false;
   for (const k of GRAD) ny[k] = 'NONE';
@@ -198,7 +201,7 @@ async function bilder() {
   const lok = await alla(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
   // bilderna på spelets eget språk: app/store/skarmbilder/<spelspråk>/ (svenskan i roten). --sprak de-DE,fr-FR för några
   const bara = opt('sprak', '') ? opt('sprak', '').split(',') : null;
-  for (const loc of Object.keys(SPRAK).filter((l) => !bara || bara.includes(l))) {
+  for (const loc of Object.keys(SPELSPRAK).filter((l) => !bara || bara.includes(l))) {
     const under = SPELSPRAK[loc] ?? 'en';
     const l = lokal(lok, loc);
     if (!l) { console.log(`✗ ingen lokalisering ${loc} – kör version först`); continue; }
