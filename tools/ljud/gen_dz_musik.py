@@ -1,6 +1,6 @@
 """DINO ZOO TYCOON — musik med ACE-Step v1 3.5B (lokalt, Apache 2.0), instrumentalt, egna melodier.
-Kopia av ai-ljud/gen_jl_musik.py. Filerna hamnar i audio/music/: dag (parken, slinga 90–120 s),
-meny (titeln, slinga 60–90 s) och klack (jingel 4–6 s när ett ägg kläcks).
+Kopia av ai-ljud/gen_jl_musik.py. Filerna hamnar i audio/music/: meny (titeln, slinga 60–90 s), dag och kvall (parken,
+slinga 90–120 s, kväll = 18–06 på telefonens klocka) och klack (jingel 4–6 s när ett ägg kläcks).
 
   set SANTA_LAS_I_SKRIPTET=1 & python santa_kor.py venv-ace/Scripts/python.exe <denna fil> <dag|meny|klack> [--fro 3]
   --torr     skriv bara ut vad som skulle genereras
@@ -17,20 +17,25 @@ sys.path.insert(0, AI)
 
 ROT = os.path.dirname(os.path.abspath(__file__))
 UT = os.path.join(ROT, "ut", "musik")
-BAS = ("instrumental, original melody, no vocals, video game soundtrack for a cozy pixel art dinosaur park tycoon game, "
-       "friendly dinosaurs in a sunny prehistoric jungle, high quality")
+BAS = ("instrumental, original melody, no vocals, no singing, calm relaxing background music for a cozy pixel art "
+       "dinosaur park game, soft and warm, gentle dynamics with no loud peaks, smooth and even, lo-fi, high quality")
+# Carl 16 dec: «de är för stressiga låtar, och de ska vara låtar i bakgrunden» -> 70–90 bpm, inga eller mycket lätta
+# trummor, mjuka instrument, inga höga toppar, ingen sång, går att loopa.
 LATAR = {
-    # parkens dagsmusik: spelas hela tiden medan man bygger
-    "dag": (f"{BAS}, cheerful adventurous jungle day theme, bright wooden marimba melody, light hand percussion with "
-            "bongos and shakers, playful pizzicato strings, warm wooden flute, sunny and upbeat, exploring, "
-            "seamless loop, C major, 108 bpm", 130.0, (1, 2)),
-    # titelmusiken
-    "meny": (f"{BAS}, warm hopeful title theme, gentle marimba melody over soft strings, light kalimba and harp, "
-             "soft hand drums, growing sense of anticipation and wonder, adventure ahead, seamless loop, "
-             "F major, 92 bpm", 100.0, (1, 2)),
-    # kläckningen: kort och triumferande
-    "klack": (f"{BAS}, very short triumphant fanfare jingle, bright brass and marimba flourish with a timpani roll, "
-              "a quick rising run ending on a big held major chord, joyful celebration, victory sting", 9.0, (1, 2, 3)),
+    # titelmusiken: lugn och välkomnande
+    "meny": (f"{BAS}, peaceful warm title theme, soft fingerpicked acoustic guitar, mellow rhodes electric piano chords, "
+             "warm ambient synth pad, gentle and dreamy, no drums, seamless loop, F major, 76 bpm", 100.0, (1, 2)),
+    # parkens dagsmusik: spelas hela tiden medan man bygger, ska ligga i bakgrunden
+    "dag": (f"{BAS}, easygoing sunny afternoon in a green prehistoric valley, soft wooden marimba melody, "
+            "fingerpicked acoustic guitar, warm rhodes chords, very light soft shaker, relaxed and content, "
+            "seamless loop, C major, 84 bpm", 140.0, (1, 2)),
+    # kvällen (18–06 på telefonens klocka): ännu lugnare
+    "kvall": (f"{BAS}, quiet warm evening by a calm lake at sunset, slow soft rhodes electric piano, gentle kalimba, "
+              "warm analog synth pad, soft felt piano, sleepy and peaceful, no drums, seamless loop, A minor, 72 bpm",
+              140.0, (1, 2)),
+    # kläckningen: kort, varm och glad, inga trumpeter eller pukor
+    "klack": (f"{BAS}, very short gentle happy jingle, soft marimba and celesta rising arpeggio ending on a warm held "
+              "major chord, cute and warm, no drums", 9.0, (1, 2, 3)),
 }
 
 

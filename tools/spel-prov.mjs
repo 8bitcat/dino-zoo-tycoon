@@ -67,3 +67,6 @@ const st = await pg.evaluate(() => { const s = window.__dz.G.s; return { cash: s
 console.log('läge', JSON.stringify(st));
 console.log(fel.length ? 'KONSOLFEL:\n' + [...new Set(fel)].join('\n') : 'inga konsolfel');
 await br.close(); srv.close();
+// Felkod bara för riktiga fel: en ljudfil som saknas (404) spelas som syntljud och räknas inte.
+const riktiga = fel.filter((f) => !/\/audio\/.*\.m4a$/.test(f) && !/^Failed to load resource/.test(f));
+process.exit(riktiga.length ? 1 : 0);

@@ -28,7 +28,10 @@ FFMPEG = shutil.which("ffmpeg") or (r"C:\Users\palss\AppData\Local\Microsoft\Win
                                      r".Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.1-full_build\bin\ffmpeg.exe")
 
 # musik: (slinga?, min s, max s)
-LATAR = {"dag": (True, 90.0, 120.0), "meny": (True, 60.0, 90.0), "klack": (False, 4.0, 6.0)}
+LATAR = {"meny": (True, 60.0, 90.0), "dag": (True, 90.0, 120.0), "kvall": (True, 90.0, 120.0),
+         "klack": (False, 4.0, 6.0)}
+# bakgrundsmusiken (Carl 16 dec: «för stressiga … låtar i bakgrunden»): slingorna läggs på -20 LUFS, jingeln -18
+MAL_LUFS = {"meny": -20.0, "dag": -20.0, "kvall": -20.0, "klack": -18.0}
 # sfx: (minsta önskade längd, längsta längd) i s
 LANGD = {"vral": (0.9, 1.5), "kvitter": (0.2, 0.6), "tugg": (0.35, 0.7), "agg_knack": (0.08, 0.35),
          "klack": (1.4, 2.0), "mutant": (1.2, 1.6), "plask": (0.2, 0.6), "staket": (0.3, 0.7),
@@ -256,14 +259,20 @@ def musik_poang(nm, p):
     rms = float(20 * np.log10(np.sqrt(np.mean(m ** 2)) + 1e-9))
     loop, mn, mx = LATAR[nm]
     sek = len(y) / sr
+    e3, _ = env_db(m, sr, 3.0)
+    topp = float(e3.max() - np.median(e3)) if len(e3) > 2 else 0.0      # höga toppar mot resten av låten
+    w = int(1.0 * sr)
+    hopp = abs(20 * np.log10((np.sqrt(np.mean(m[-w:] ** 2)) + 1e-9) / (np.sqrt(np.mean(m[:w] ** 2)) + 1e-9)))
+    bpm = tempo(m, sr)
     if loop:
-        p_ = r - 0.05 * tyst - 0.05 * max(0.0, sprid - 3)
+        p_ = r - 0.05 * tyst - 0.05 * max(0.0, sprid - 3) - 0.1 * max(0.0, topp - 4) - 0.1 * max(0.0, hopp - 2)
     else:
         p_ = -abs(min(0.0, sek - mn)) - 0.1 * tyst
     p_ -= 0.2 if klipp > 100 else 0
     p_ -= 10 if rms < -40 else 0
     print(f"  {os.path.basename(p)}: {sek:.1f} s, söm {r:.3f}, tysta halvsek {tyst}, spridning {sprid:.2f} dB, "
-          f"klipp {klipp}, rms {rms:.1f} dB -> {p_:.3f}")
+          f"klipp {klipp}, rms {rms:.1f} dB, topp {topp:.1f} dB över median, nivåhopp i skarven {hopp:.1f} dB, "
+          f"takt ~{bpm} bpm -> {p_:.3f}")
     return p_
 
 
@@ -277,15 +286,41 @@ def musik(par):
         y = (y / (np.max(np.abs(y)) or 1) * TOPP).astype(np.float32)
         tmp = os.path.join(MUS, f"{nm}_{k}_klar.wav")
         sf.write(tmp, y, sr, subtype="PCM_16")
+        lufs = ebur(tmp)[0]
+        g = min(MAL_LUFS[nm] - lufs, 0.0)          # bara sänka: toppen ligger redan på -1,5 dBFS
+        y = (y * 10 ** (g / 20)).astype(np.float32)
+        sf.write(tmp, y, sr, subtype="PCM_16")
         dst = os.path.join(ut, f"{nm}.m4a")
         aac(tmp, dst, 2, "112k")
         info[nm] = {"variant": k, "fran_s": round(a, 2), "till_s": round(b, 2), "som": round(r, 3),
-                    "sek": round(len(y) / sr, 2), "byte": os.path.getsize(dst)}
+                    "sek": round(len(y) / sr, 2), "byte": os.path.getsize(dst),
+                    "lufs_fore": round(lufs, 1), "sankt_db": round(g, 1)}
         print("musik", nm, info[nm])
     return info
 
 
 # ---------------- kontroll och README ----------------
+def ebur(p):
+    """(integrerad LUFS, LRA, högsta korta loudness S, true peak dBFS) med ffmpegs ebur128."""
+    r = subprocess.run([FFMPEG, "-hide_banner", "-nostats", "-i", p, "-af", "ebur128=framelog=info:peak=true",
+                        "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    S = [float(x) for x in re.findall(r" S:\s*(-?[\d.]+)", r) if float(x) > -70]
+    tail = r[r.rfind("Summary:"):]
+    g = lambda k: float(m.group(1)) if (m := re.search(k + r":\s*(-?[\d.]+)", tail)) else -99.0
+    return g("I"), g("LRA"), (max(S[30:]) if len(S) > 30 else -99.0), g("Peak")
+
+
+def tempo(m, sr):
+    """Grov takt (bpm) ur anslagen, 60–180. Bara för rapporten."""
+    e, n = env_db(m, sr, 0.01)
+    on = np.maximum(np.diff(e), 0)
+    on = on - on.mean()
+    ac_ = np.correlate(on, on, "full")[len(on) - 1:]
+    lo, hi = int(60 / 180 / 0.01), int(60 / 60 / 0.01)
+    k = lo + int(np.argmax(ac_[lo:hi]))
+    return round(60 / (k * 0.01))
+
+
 def mat_fil(p):
     r = subprocess.run([FFMPEG, "-hide_banner", "-i", p, "-af", "volumedetect", "-f", "null", "-"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
@@ -328,7 +363,13 @@ def kontroll():
             v.append("KLIPPER")
         if not (mn - 0.5 <= sek <= mx_ + 1.0):
             v.append("FEL LÄNGD")
-        print(f"music/{nm:8s} {sek:6.2f} s  medel {mean:6.1f} dB  topp {mx:5.1f} dB  {' '.join(v)}")
+        I, lra, smax, tp = ebur(p)
+        if loop and not (-23.0 <= I <= -17.0):
+            v.append("FEL LOUDNESS")
+        if loop and smax - I > 8.0:
+            v.append("HÖGA TOPPAR")
+        print(f"music/{nm:8s} {sek:6.2f} s  medel {mean:6.1f} dB  topp {mx:5.1f} dB  {I:6.1f} LUFS  LRA {lra:4.1f}  "
+              f"högsta S {smax:6.1f}  {' '.join(v)}")
         fel += [f"music/{nm}: {x}" for x in v]
     print("FEL:", "; ".join(fel) if fel else "inga")
     return fel
@@ -349,7 +390,8 @@ def readme(val):
            "Varje effekt genererades i tre varianter och musiken i två (jingeln tre). Den bästa valdes på mått "
            "(ingen tystnad, rätt längd, inga klipp, sömmen i slingan), tystnaden i början togs bort och allt "
            "normaliserades till -1,5 dBFS topp. Effekterna är mono AAC (44,1 kHz), musiken stereo AAC 112 kbit/s. "
-           "Slingorna (`dag`, `meny`) är klippta där ackorden och takten liknar början och korsövertonade, så de "
+           "Musiken är lugn bakgrundsmusik (70–90 bpm, inga eller mycket lätta trummor) och ligger på -20 LUFS. "
+           "Slingorna (`meny`, `dag`, `kvall`) är klippta där ackorden och takten liknar början och korsövertonade, så de "
            "går att loopa.", "",
            "Filnamnen är desamma som i `SFX`- och `MUSIC`-tabellerna i `js/sound.js` (kläckjingeln `music/klack` "
            "spelas som effekten `jingel` efter `hatch`).", "",

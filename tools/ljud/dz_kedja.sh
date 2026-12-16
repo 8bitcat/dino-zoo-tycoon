@@ -12,7 +12,7 @@ cd $AI
 export SANTA_LAS_I_SKRIPTET=1 PYTHONIOENCODING=utf-8 SANTA_MAX_GB=${SANTA_MAX_GB:-8} SANTA_MUSIK_VRAM=${SANTA_MUSIK_VRAM:-7.0}
 mkdir -p $DZ/ut
 export DZ_KO_NR=${DZ_KO_NR:-}
-framsteg() { [ -n "$DZ_KO_NR" ] && python /d/GamesProjects/_lock/framsteg.py gpu "$DZ_KO_NR" "$1" 31 ljud "$2" >/dev/null 2>&1; true; }
+framsteg() { [ -n "$DZ_KO_NR" ] && python /d/GamesProjects/_lock/framsteg.py gpu "$DZ_KO_NR" "$1" 32 ljud "$2" >/dev/null 2>&1; true; }
 
 STEGLOGG=$DZ/ut/vakt-steg
 vakt() {
@@ -45,7 +45,7 @@ steg() {   # steg <logg> <venv-python> <skript> [args]
 }
 
 N=0
-for LAT in klack dag meny; do   # en process per låt (KO.md tips 6); ett dödat försök körs om
+for LAT in meny dag kvall klack; do   # en process per låt (KO.md tips 6); ett dödat försök körs om
   framsteg $N "ACE-Step: Dino Zoo musik $LAT"
   OK=""
   for FORSOK in 1 2 3 4; do
@@ -55,12 +55,12 @@ for LAT in klack dag meny; do   # en process per låt (KO.md tips 6); ett dödat
   [ -n "$OK" ] || { echo "MUSIK $LAT MISSLYCKADES, se $DZ/ut/musik-$LAT.log"; exit 1; }
   N=$((N + 1))
 done
-framsteg 3 "Stable Audio: Dino Zoo ljud (28 st)"
+framsteg 4 "Stable Audio: Dino Zoo ljud (28 st)"
 OK=""
 for FORSOK in 1 2 3; do
   steg $DZ/ut/sfx-$FORSOK.log venv/Scripts/python.exe $DZ/gen_dz_sfx.py && { OK=1; break; }
   sleep 10
 done
 [ -n "$OK" ] || { echo "LJUD MISSLYCKADES, se $DZ/ut/sfx-*.log"; exit 1; }
-framsteg 31 "Dino Zoo klar"
+framsteg 32 "Dino Zoo klar"
 echo "$(date +%H:%M:%S) GPU-DELEN KLAR"
