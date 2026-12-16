@@ -30,17 +30,17 @@ Filnamnen är desamma som i `SFX`- och `MUSIC`-tabellerna i `js/sound.js` (kläc
 | sfx/sop.m4a (ny) | 0.25 s | Stable Audio Open 1.0 | Trash dropped into a metal garbage bin, a short rattle of a can and crumpled paper landing, close up foley |
 | sfx/klick.m4a | 0.06 s | Stable Audio Open 1.0 | A single soft short wooden tap, a fingertip clicking a small bamboo button, crisp tiny click, close up, isolated |
 | sfx/oppna.m4a | 0.09 s | Stable Audio Open 1.0 | A small wooden lid flipped open with a soft hollow bamboo pop and a light leafy whoosh, short, close up foley |
-| sfx/fel.m4a | 0.14 s | Stable Audio Open 1.0 | Soft muted low wooden knock, a single dull friendly bonk on a hollow log, gentle, short |
+| sfx/fel.m4a | 0.56 s | Stable Audio Open 1.0, två toner (tools/ljud/dz_fel_tva.py) | Friendly video game denial sound meaning not allowed: two quick descending low muted wooden marimba notes, uh-oh, a soft buzzy bonk on the second note, clear and short, isolated — tagningen blev ett knack; spelas två gånger, den andra en kvart lägre («oj-då», Carl 16 dec) |
 | sfx/mynt.m4a | 0.58 s | Stable Audio Open 1.0 | A single gold coin dropped onto a small pile of coins, bright metallic clink and short jingle, close up foley |
 | sfx/kassa.m4a | 1.20 s | Stable Audio Open 1.0 | An old cash register ringing: a bright bell ding and the drawer sliding open with coins jingling, close up foley |
 | sfx/gava.m4a | 1.20 s | Stable Audio Open 1.0 | Short happy reward chime, bright marimba run going up with small bells and a soft sparkle, video game, isolated |
 | sfx/niva.m4a | 2.18 s | Stable Audio Open 1.0 | Short triumphant level up fanfare, bright brass and marimba playing a rising happy melody ending on a major chord with a timpani roll, jungle adventure video game |
 | sfx/forskning.m4a | 1.09 s | Stable Audio Open 1.0 | Discovery chime, a bright magical glockenspiel and marimba arpeggio going up with a soft shimmer, eureka moment, video game, isolated |
 | sfx/bygg.m4a | 0.80 s | Stable Audio Open 1.0 | A hammer nailing wooden planks, two quick solid wooden hammer knocks, building construction, close up foley |
-| sfx/stall.m4a | 0.18 s | Stable Audio Open 1.0 | A heavy wooden crate set down on soft grass and dirt, one short soft thud, close up foley |
+| sfx/stall.m4a | 0.20 s | Stable Audio Open 1.0 | Placing a small wooden object down on a wooden table, one solid satisfying wooden thunk with a tiny rattle, clear placement sound, close up foley, isolated (gjord om 16 dec) |
 | sfx/riv.m4a | 0.74 s | Stable Audio Open 1.0 | A small wooden fence structure being knocked down, wooden planks clattering and falling onto the ground, short, close up foley |
 | sfx/tick.m4a | 0.08 s | Stable Audio Open 1.0 | A tiny soft wooden tick, a small pebble tapped on a bamboo stick, very short and light, close up, isolated |
-| sfx/pip.m4a | 0.60 s | Stable Audio Open 1.0 | Two short friendly wooden marimba notes going up, a gentle jungle reminder bell, bright and soft, video game notification, isolated |
+| sfx/pip.m4a | 0.90 s | Stable Audio Open 1.0 | A small brass hand bell rung twice, ding ding, clear warm metallic bell tone with a short ring out, a gentle reminder to look, close up, isolated (påminnelseklockan när ett ägg är klart, Carl 16 dec: inte ett fågelpip) |
 | sfx/klar.m4a | 1.00 s | Stable Audio Open 1.0 | Short cheerful completion chime, three quick rising marimba and kalimba notes with a soft sparkle, something is ready, video game, isolated |
 | sfx/dorr.m4a | 1.00 s | Stable Audio Open 1.0 | A wooden jungle gate swinging open, a short creak of rope and wood and a soft knock as it stops, close up foley |
 | sfx/anstall.m4a | 1.20 s | Stable Audio Open 1.0 | A friendly welcome jingle, a quick happy two note whistle and a light hand drum tap, a new park keeper joins the team, video game, isolated |
