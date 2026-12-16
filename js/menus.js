@@ -6,7 +6,7 @@ import { L, num, LANG, LANGS, langName, setLang } from './i18n.js';
 import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
 import { dinoIcon, eggCanvas, eggBig, dinoFrame, DINO_META, shellBits } from './art/dinos.js';
 import { logo } from './art/ui.js';
-import { play, setMuted, isMuted, setMusicOff, isMusicOff, music } from './sound.js';
+import { play, setMuted, isMuted, setMusicOff, isMusicOff, setMiljoOff, isMiljoOff, hasMiljo, music } from './sound.js';
 import { PRODUCTS, ORDER, owns } from './kop.js';
 import { buy, restore, priceText, canBuy } from './shop.js';
 import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
@@ -588,6 +588,8 @@ export function makeMenus(G) {
     b(1, 3, L(['Show the guide again', 'Visa guiden igen']), () => { M.closeAll(); G.restartGuide(); }, { icon: 'info' });
     b(0, 4, L(['More games', 'Fler spel']), () => M.show('more'), { icon: 'more' });
     b(1, 4, L(['Privacy & support', 'Integritet och support']), () => G.openUrl('https://8bitcat.github.io/dino-zoo-tycoon/privacy.html'), { icon: 'info' });
+    // miljöljudet (djurparksljud i parken) har egen av/på, men bara när Carl godkänt en slinga (sound.js MILJO_GODKANDA)
+    if (hasMiljo()) b(1, 5, L(['Park sounds', 'Parkljud']) + ': ' + (isMiljoOff() ? L(['off', 'av']) : L(['on', 'på'])), () => setMiljoOff(!isMiljoOff()), { icon: 'sound' });
     b(0, 5, L(['Start a new park', 'Börja om med ny park']), () => M.show('confirm', { title: ['New park', 'Ny park'], text: ['Start over? Your purchases are kept.', 'Börja om? Dina köp finns kvar.'], ok: () => G.newPark() }), { color: 'red' });
     text(c, `v${VERSION}`, r.x + r.w, r.y + r.h - 6, { align: 'right', color: C.ink2 });
   };

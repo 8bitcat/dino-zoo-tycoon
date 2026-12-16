@@ -215,6 +215,7 @@ export default {
   "Move": "Verplaats",
   "Move in": "Laat intrekken",
   "Move your dino in: Hatchery, your dino, Move in.": "Laat je dino intrekken: Broedkamer, je dino, Laat intrekken.",
+  "Park sounds": "Parkgeluiden",
   "Music": "Muziek",
   "Must be inside one enclosure": "Moet in één verblijf liggen",
   "Mutant Egg": "Mutantei",

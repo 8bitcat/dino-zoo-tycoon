@@ -39,3 +39,14 @@ bash tools/ljud/slapp_nar_klart.sh tools/ljud/ut/kedja.log   # släpper när det
 
 Ett enskilt ljud: `cd D:\GamesProjects\ai-ljud && venv\Scripts\python.exe <repo>\tools\ljud\gen_dz_sfx.py vral --om`
 (bara när du står först i kön), sedan `venv-ace\Scripts\python.exe tools\ljud\dz_valj.py auto`.
+
+## Inspelat i stället för AI (16 dec)
+
+- **Djur- och gästljud:** `fs_sok.py "<sökord>"` (CC0-filtret, utan pakets­gruppering), `fs_hamta.py <id> …`
+  (licensen kontrolleras på ljudsidan, råfilerna i `ut/kalla/`), `dz_inspelat.py` (klipp, tonhöjd, nivå, kodning till
+  `audio/sfx/`, källförteckning `KALLOR-inspelat.md`). Körs med `D:\GamesProjects\ai-ljud\venv-ace\Scripts\python.exe`.
+- **Miljöljudets nivå:** `miljo_mix.py [slinga.m4a …]` spelar en minut slinga + typiska effekter med spelets
+  förstärkning och ducking och mäter marginalen (krav: slingan 10–14 dB under effekterna, ingen röst/klick under 3 dB).
+- **Ljudvalet 16 dec (fel, pip, stall):** `dz_ljudval.cmd gpu:<nr>` gör 2 nya tagningar per ljud (`--fran 4`) och kör
+  `dz_valj.py analys`. Välj sedan för hand med `dz_valj.py koda fel=<k> pip=<k> stall=<k>`, aldrig `auto` (den kodar om
+  allt, också de 28 ljud Carl sagt «Bra» om).

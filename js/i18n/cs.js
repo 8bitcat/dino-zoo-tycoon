@@ -215,6 +215,7 @@ export default {
   "Move": "Přesunout",
   "Move in": "Nastěhovat",
   "Move your dino in: Hatchery, your dino, Move in.": "Nastěhuj dina: Líheň, tvůj dino, Nastěhovat.",
+  "Park sounds": "Zvuky parku",
   "Music": "Hudba",
   "Must be inside one enclosure": "Musí být v jednom výběhu",
   "Mutant Egg": "Mutantní vejce",

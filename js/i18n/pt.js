@@ -215,6 +215,7 @@ export default {
   "Move": "Mover",
   "Move in": "Mudar",
   "Move your dino in: Hatchery, your dino, Move in.": "Mude seu dino: Berçário, seu dino, Mudar.",
+  "Park sounds": "Sons do parque",
   "Music": "Música",
   "Must be inside one enclosure": "Deve ficar em um só recinto",
   "Mutant Egg": "Ovo mutante",

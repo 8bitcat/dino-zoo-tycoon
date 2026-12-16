@@ -57,6 +57,8 @@ export function makeSim(s, hooks = {}) {
   const owns = hooks.owns || (() => false);
   const emit = (ev, a) => hooks.on?.(ev, a);
   const sound = (k) => hooks.sound?.(k);
+  // små läten (Carl 16 dec): artens storlek väljer lätet; sound.js spärrar så att bara ett djur i taget hörs
+  const dinoLjud = (sp) => sound(sp.size >= 4 ? 'dinoL' : sp.size === 3 ? 'dinoM' : 'dinoS');
   const L2 = (p, ...a) => (hooks.L ? hooks.L(p, ...a) : p[0]);
   const guests = [], walkers = [];
   let gid = 1, spawnT = 0, envT = 0, secT = 0, rateT = 0;
@@ -153,13 +155,13 @@ export function makeSim(s, hooks = {}) {
       const tr = E?.trough;
       if (d.hunger > 0.45 && tr && tr.amt > 0 && !(d.sniffed === tr.food && d.sniffT > 0)) {
         d.goal = 'trough'; d.st = 'walk'; d.tx = (tr.x + 0.5) * TS + (rnd() - 0.5) * 8; d.ty = (tr.y + 1) * TS + 2;
-      } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; }
+      } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; if (rnd() < 0.4) dinoLjud(sp); }
       else if (N.fear && rnd() < 0.5) { bubble(d, 'fear'); const [x, y] = randomSpot(e); d.goal = 'flee'; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1.8; }
-      else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) sound('roar'); }
-      else if (d.happy > 0.82 && rnd() < 0.18) { d.st = 'happy'; d.stT = 1.4; if (rnd() < 0.4) bubble(d, 'heart'); }
+      else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) sound('roar'); else if (rnd() < 0.5) dinoLjud(sp); }
+      else if (d.happy > 0.82 && rnd() < 0.18) { d.st = 'happy'; d.stT = 1.4; if (rnd() < 0.4) bubble(d, 'heart'); if (rnd() < 0.5) dinoLjud(sp); }
       else if (rnd() < 0.12 && d.happy > 0.5) { d.st = 'sleep'; d.stT = 6 + rnd() * 6; bubble(d, 'zzz', 3); }
       else if (rnd() < 0.55) { const [x, y] = randomSpot(e); d.goal = null; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1; }
-      else { d.st = 'idle'; d.stT = 1.5 + rnd() * 3; }
+      else { d.st = 'idle'; d.stT = 1.5 + rnd() * 3; if (rnd() < 0.15) dinoLjud(sp); }
       d0 = null;
     }
     if (d.st === 'walk') {
@@ -182,7 +184,7 @@ export function makeSim(s, hooks = {}) {
       bubble(d, 'heart', 1.6);
     } else {
       d.st = 'sniff'; d.stT = 1.6; d.sniffed = tr.food; d.sniffT = 30;
-      bubble(d, 'question', 2);
+      bubble(d, 'question', 2); sound('snort');
       if (!wrongKnown(s, d.sp, tr.food)) { (s.dietWrong[d.sp] ||= []).push(tr.food); emit('diet', { sp: d.sp, food: tr.food, ok: false }); }
     }
   }
@@ -238,11 +240,12 @@ export function makeSim(s, hooks = {}) {
       const E = env.get(o.id);
       g.st = 'watch'; g.t = 3 + rnd() * 3; g.seen.add(o.id); g.visits++;
       g.face = [(o.x + o.w / 2) * TS, (o.y + o.h / 2) * TS];
-      if (!E || !E.n) { bubble(g, 'sad'); g.happy -= 0.05; }
+      if (!E || !E.n) { bubble(g, 'sad'); g.happy -= 0.05; if (rnd() < 0.3) sound('sigh'); }
       else {
         const wow = E.app;
         g.happy = clamp(g.happy + 0.04 + wow * 0.015);
         if (wow > 3 || rnd() < 0.3) bubble(g, wow > 5 ? 'exclaim' : 'heart');
+        if (wow > 3 && rnd() < 0.3) sound(wow > 5 ? 'ooh' : 'laugh');
         if (wow > 2 && rnd() < 0.25) emit('cheer', g);
         addXp(0.2 + wow * 0.05);
       }
@@ -255,17 +258,17 @@ export function makeSim(s, hooks = {}) {
         if (b.sell === 'food') { g.hunger = 0; g.trash = 1 + ((rnd() * 2) | 0); }
         if (b.sell === 'drink') { g.thirst = 0; g.bladder += 0.25; g.trash = 2; }
         if (b.sell === 'fun') { g.happy = clamp(g.happy + 0.12); g.hunger *= 0.6; g.trash = 3; }
-        if (b.sell === 'gift') { g.happy = clamp(g.happy + 0.2); bubble(g, 'heart'); }
+        if (b.sell === 'gift') { g.happy = clamp(g.happy + 0.2); bubble(g, 'heart'); if (rnd() < 0.3) sound('laugh'); }
         g.trashT = 8 + rnd() * 10;
         g.st = 'eat'; g.t = 2.5;
         if (rnd() < 0.3) sound('coin');
-      } else { bubble(g, 'money'); g.st = 'idle'; g.t = 1; }
+      } else { bubble(g, 'money'); g.st = 'idle'; g.t = 1; if (rnd() < 0.3) sound('sigh'); }
       return;
     }
     if (k === 'bin' && o) { if ((o.fill || 0) < 12) { o.fill = (o.fill || 0) + 1; g.trash = 0; } g.st = 'idle'; g.t = 0.6; return; }
     if (k === 'toilet') { g.bladder = 0; g.st = 'hide'; g.t = 3; return; }
     if (k === 'bench' && o) { g.energy = 1; g.st = 'sit'; g.t = 5; o.busy = g.id; g.bench = o; g.x = (o.x + 0.5) * TS; g.y = (o.y + 1) * TS - 2; return; }
-    if (k === 'fun') { g.happy = clamp(g.happy + 0.08); bubble(g, 'heart'); g.st = 'watch'; g.t = 3; return; }
+    if (k === 'fun') { g.happy = clamp(g.happy + 0.08); bubble(g, 'heart'); g.st = 'watch'; g.t = 3; if (rnd() < 0.25) sound('laugh'); return; }
     g.st = 'idle'; g.t = 0.5 + rnd();
   }
   function updateGuest(g, dt) {
@@ -290,7 +293,7 @@ export function makeSim(s, hooks = {}) {
       if (dist < 1) { g.path.shift(); if (!g.path.length) arrive(g); }
       else { g.x += dx / dist * Math.min(dist, v * dt); g.y += dy / dist * Math.min(dist, v * dt); g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
       // smutsigt omkring sig
-      if (rnd() < dt * 0.3) { const near = s.litter.filter((l) => Math.abs(l.x - g.x) < 40 && Math.abs(l.y - g.y) < 40).length; if (near >= 3) { g.happy -= 0.02; if (rnd() < 0.3) bubble(g, 'trash'); } }
+      if (rnd() < dt * 0.3) { const near = s.litter.filter((l) => Math.abs(l.x - g.x) < 40 && Math.abs(l.y - g.y) < 40).length; if (near >= 3) { g.happy -= 0.02; if (rnd() < 0.3) { bubble(g, 'trash'); if (rnd() < 0.4) sound('sigh'); } } }
       return;
     }
     if (g.t <= 0) {

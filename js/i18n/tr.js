@@ -215,6 +215,7 @@ export default {
   "Move": "Taşı",
   "Move in": "Yerleştir",
   "Move your dino in: Hatchery, your dino, Move in.": "Dinonu yerleştir: Kuluçkahane, dinon, Yerleştir.",
+  "Park sounds": "Park sesleri",
   "Music": "Müzik",
   "Must be inside one enclosure": "Tek bir ağılın içinde olmalı",
   "Mutant Egg": "Mutant Yumurta",

@@ -50,3 +50,18 @@ Filnamnen är desamma som i `SFX`- och `MUSIC`-tabellerna i `js/sound.js` (kläc
 ## Så gjordes de
 
 Skripten ligger i `tools/ljud/` (se `tools/ljud/README.md`): `dz_promptar.py` (effekternas promptar), `gen_dz_musik.py` (musiken), `gen_dz_sfx.py` (effekterna), `dz_kedja.sh` (allt på grafikkortet i tur och ordning), `dz_valj.py` (val, kodning, den här filen) och `dz_start.cmd` (jobbet i GPU-kön, `D:\GamesProjects\_lock\KO.md`). De bygger på Jarlings verktyg i `D:\GamesProjects\ai-ljud`.
+
+## Inspelade ljud: dinosaurier och gäster (16 dec)
+
+Carl: «små ljud från dinosaurierna och gästerna». 21 korta klipp ur riktiga fältinspelningar från freesound.org,
+bara CC0 (inte AI): `sfx/dino_liten_1–3`, `dino_mellan_1–3`, `dino_stor_1–3` (strutsfåglar, krokodil och kamel, tonhöjden
+efter artens storlek), `fnys_1–3` (nosar på fel mat), `gast_skratt_1–3`, `gast_oh_1–3` och `gast_suck_1–3`. Källa, upphov,
+avsnitt och tonhöjd per fil: [`tools/ljud/KALLOR-inspelat.md`](../tools/ljud/KALLOR-inspelat.md). Gjorda med
+`tools/ljud/dz_inspelat.py` (`fs_hamta.py` kontrollerar licensen på varje ljudsida).
+`dz_valj.py readme` skriver om filen ovanför: lägg tillbaka det här avsnittet om du kör den.
+
+## Miljöljud (förberett, avstängt)
+
+Parken ska få djurparksljud i stället för dag-låten (zoo-1/zoo-2 på dagen, zoo-kvall-1/zoo-kvall-2 på kvällen, ur
+`D:\GamesProjects\miljoljud\inspelat`). De spelas först när Carl tryckt OK: då läggs filen i `miljo/` och namnet i
+`MILJO_GODKANDA` i `js/sound.js`. Nivån är uppmätt med `tools/ljud/miljo_mix.py`.

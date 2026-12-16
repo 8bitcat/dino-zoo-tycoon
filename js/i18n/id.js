@@ -215,6 +215,7 @@ export default {
   "Move": "Pindah",
   "Move in": "Tempatkan",
   "Move your dino in: Hatchery, your dino, Move in.": "Tempatkan dinomu: Tempat penetasan, dinomu, Tempatkan.",
+  "Park sounds": "Suara taman",
   "Music": "Musik",
   "Must be inside one enclosure": "Harus di dalam satu kandang",
   "Mutant Egg": "Telur Mutan",

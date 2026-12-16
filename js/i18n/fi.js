@@ -215,6 +215,7 @@ export default {
   "Move": "Siirrä",
   "Move in": "Muuta sisään",
   "Move your dino in: Hatchery, your dino, Move in.": "Muuta dino sisään: Kuoriutumishuone, dinosi, Muuta sisään.",
+  "Park sounds": "Puiston äänet",
   "Music": "Musiikki",
   "Must be inside one enclosure": "Pitää olla yhden tarhan sisällä",
   "Mutant Egg": "Mutanttimuna",

@@ -215,6 +215,7 @@ export default {
   "Move": "Flyt",
   "Move in": "Flyt ind",
   "Move your dino in: Hatchery, your dino, Move in.": "Flyt din dino ind: Rugeri, din dino, Flyt ind.",
+  "Park sounds": "Parklyde",
   "Music": "Musik",
   "Must be inside one enclosure": "Skal ligge i én indhegning",
   "Mutant Egg": "Mutantæg",
