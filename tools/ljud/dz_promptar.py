@@ -36,7 +36,10 @@ LJUD = {
               "close up, isolated", 1, NEG_SFX),
     "oppna": ("A small wooden lid flipped open with a soft hollow bamboo pop and a light leafy whoosh, short, "
               "close up foley", 1, NEG_FOLEY),
-    "fel": ("Soft muted low wooden knock, a single dull friendly bonk on a hollow log, gentle, short", 1, NEG_SFX),
+    # fel/pip/stall gjorda om 16 dec (Carl på ljudsidan): fel ska KÄNNAS som «nej, det går inte», pip får inte låta som
+    # en fågel (det är en påminnelseklocka), stall «gör om». Gamla tagningar 1–3, nya från --fran 4.
+    "fel": ("Friendly video game denial sound meaning not allowed: two quick descending low muted wooden marimba "
+            "notes, uh-oh, a soft buzzy bonk on the second note, clear and short, isolated", 2, NEG_SFX),
     "mynt": ("A single gold coin dropped onto a small pile of coins, bright metallic clink and short jingle, "
              "close up foley", 1, NEG_FOLEY),
     "kassa": ("An old cash register ringing: a bright bell ding and the drawer sliding open with coins jingling, "
@@ -49,14 +52,15 @@ LJUD = {
                   "eureka moment, video game, isolated", 2, NEG_MUS),
     "bygg": ("A hammer nailing wooden planks, two quick solid wooden hammer knocks, building construction, "
              "close up foley", 2, NEG_FOLEY),
-    "stall": ("A heavy wooden crate set down on soft grass and dirt, one short soft thud, close up foley", 1, NEG_FOLEY),
+    "stall": ("Placing a small wooden object down on a wooden table, one solid satisfying wooden thunk with a tiny "
+              "rattle, clear placement sound, close up foley, isolated", 1, NEG_FOLEY),
     "riv": ("A small wooden fence structure being knocked down, wooden planks clattering and falling onto the "
             "ground, short, close up foley", 2, NEG_FOLEY),
     # ---- de sista lånade (från Mobilfabriken och Pizzerian), egna sedan 2026-12-15 ----
     "tick": ("A tiny soft wooden tick, a small pebble tapped on a bamboo stick, very short and light, close up, "
              "isolated", 1, NEG_SFX),
-    "pip": ("Two short friendly wooden marimba notes going up, a gentle jungle reminder bell, bright and soft, "
-            "video game notification, isolated", 1, NEG_MUS),
+    "pip": ("A small brass hand bell rung twice, ding ding, clear warm metallic bell tone with a short ring out, "
+            "a gentle reminder to look, close up, isolated", 2, NEG_MUS + ", bird, chirp, tweet, whistle"),
     "klar": ("Short cheerful completion chime, three quick rising marimba and kalimba notes with a soft sparkle, "
              "something is ready, video game, isolated", 2, NEG_MUS),
     "dorr": ("A wooden jungle gate swinging open, a short creak of rope and wood and a soft knock as it stops, "

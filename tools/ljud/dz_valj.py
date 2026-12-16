@@ -36,10 +36,10 @@ MAL_LUFS = {"meny": -20.0, "dag": -20.0, "kvall": -20.0, "klack": -18.0}
 LANGD = {"vral": (0.9, 1.5), "kvitter": (0.2, 0.6), "tugg": (0.35, 0.7), "agg_knack": (0.08, 0.35),
          "klack": (1.4, 2.0), "mutant": (1.2, 1.6), "plask": (0.2, 0.6), "staket": (0.3, 0.7),
          "jubel": (1.2, 1.6), "sop": (0.15, 0.5),
-         "klick": (0.03, 0.15), "oppna": (0.15, 0.5), "fel": (0.08, 0.35), "mynt": (0.15, 0.6),
+         "klick": (0.03, 0.15), "oppna": (0.15, 0.5), "fel": (0.25, 0.7), "mynt": (0.15, 0.6),
          "kassa": (0.5, 1.2), "gava": (0.5, 1.2), "niva": (1.5, 2.6), "forskning": (0.5, 1.2),
          "bygg": (0.3, 0.8), "stall": (0.08, 0.45), "riv": (0.4, 1.0),
-         "tick": (0.02, 0.12), "pip": (0.2, 0.6), "klar": (0.4, 1.0), "dorr": (0.4, 1.0), "anstall": (0.5, 1.2),
+         "tick": (0.02, 0.12), "pip": (0.5, 1.4), "klar": (0.4, 1.0), "dorr": (0.4, 1.0), "anstall": (0.5, 1.2),
          "betyg": (1.0, 2.0), "stjarna": (0.6, 1.4)}
 NYA = ["vral", "kvitter", "tugg", "agg_knack", "klack", "mutant", "plask", "staket", "jubel", "sop"]
 TOPP = 10 ** (-1.5 / 20)   # -1,5 dBFS: marginal för AAC, så att inget klipper efter kodningen
