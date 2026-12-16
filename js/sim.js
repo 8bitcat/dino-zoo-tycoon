@@ -462,6 +462,8 @@ export function makeSim(s, hooks = {}) {
         s.research.rp += (1 + sci) / 6 * (hooks.researchBoost?.() || 1);
       }
       syncWalkers();
+      // ett ägg i kläckeriet blev klart: påminnelseklockan (pip) och en ruta, en gång per ägg
+      for (const x of s.incub) if (x && !x.redo && Date.now() >= x.t0 + x.dur) { x.redo = true; sound('bell'); emit('eggReady', x); }
       // målet
       const G = GOALS[s.goalIdx];
       if (G && !s.goalDone && G.test(s)) { s.goalDone = true; emit('goal', G); }
