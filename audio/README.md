@@ -60,8 +60,15 @@ avsnitt och tonhöjd per fil: [`tools/ljud/KALLOR-inspelat.md`](../tools/ljud/KA
 `tools/ljud/dz_inspelat.py` (`fs_hamta.py` kontrollerar licensen på varje ljudsida).
 `dz_valj.py readme` skriver om filen ovanför: lägg tillbaka det här avsnittet om du kör den.
 
-## Miljöljud (förberett, avstängt)
+## Miljöljud (audio/miljo/)
 
-Parken ska få djurparksljud i stället för dag-låten (zoo-1/zoo-2 på dagen, zoo-kvall-1/zoo-kvall-2 på kvällen, ur
-`D:\GamesProjects\miljoljud\inspelat`). De spelas först när Carl tryckt OK: då läggs filen i `miljo/` och namnet i
-`MILJO_GODKANDA` i `js/sound.js`. Nivån är uppmätt med `tools/ljud/miljo_mix.py`.
+Parken har djurparksljud i stället för dag-låten. Carl godkände zoo-1 och zoo-kvall-1 den 16 dec («Ja, lägg in»).
+zoo-2 och zoo-kvall-2 är inte godkända och ligger inte i appen. Slingan «djurpark» ur ljudbiblioteket ska inte med
+(Carls kommentar). Nivån är uppmätt med `tools/ljud/miljo_mix.py`. Inget av ljuden kräver erkännande.
+
+| Fil | När | Källa | Licens |
+|---|---|---|---|
+| miljo/zoo-1.m4a | parken 06–18 | egen mix av fältinspelningar från freesound.org (Garuda1982, Alcappuccino, espectral m.fl., se `D:\GamesProjects\miljoljud\inspelat\KALLOR-ute.md`), 211 s, -23 LUFS | CC0 1.0 |
+| miljo/zoo-kvall-1.m4a | parken 18–06 | egen mix (felix.blume, Garuda1982, Kinoton, craigsmith, TheKingOfGeeks360, Patrick_Corra, se KALLOR-ute.md), 227,5 s | CC0 1.0 |
+| miljo/regn_medel.m4a | regnskuren | «Rain_Medium_Fienup_008.wav», Soundopolis – Natures Fury_Rain_01, Sonniss GameAudioGDC 2015 (ljudbiblioteket) | Sonniss GameAudioGDC-licens, royalty-free, inget erkännande |
+| miljo/faglar_morgon.m4a | 20 s efter regnskuren | «Bird ambience. Coniferous forest dawn chorus.», SamsterBirdies, freesound.org/s/745273 | CC0 1.0 |

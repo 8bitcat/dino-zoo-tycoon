@@ -342,10 +342,11 @@ setInterval(() => { try { if (ac && mPa) miljo(true); } catch { /* ok */ } }, 60
 // Carl 16 dec: «jag [vill] lägga in regnskuren». Regnet (regn_medel, Sonniss GameAudioGDC, inget erkännande krävs) tonas in
 // på 3 s medan parkslingan sänks 6 dB. När skuren är över sjunger fåglarna i 20 s (faglar_morgon, CC0, SamsterBirdies)
 // och gästerna jublar (main.js). Båda går genom miljöbussen: Parkljud av tystar dem, ducking och bakgrund som för slingan.
-// Regnfilen ligger på -18 LUFS (biblioteket), parkslingorna på -23: REGN_V 0,045 lägger regnet ~-45 LUFS i högtalaren,
-// 10 dB under effekterna och lite över den sänkta parkslingan (mätt med tools/ljud/miljo_mix.py, se BESLUT.md).
+// Mätt med tools/ljud/miljo_mix.py (en minut med typiska effekter): regnfilen är -20,6 LUFS, och REGN_V 0,05 lägger den
+// på -47,6 LUFS i högtalaren, 12,0 dB under effekterna (Carls kort: -12 dB) och 7 dB över den sänkta parkslingan.
+// Fåglarna (-24,3 LUFS) på FAGEL_V 0,065: 13,4 dB under effekterna. Se BESLUT.md.
 const REGN_FILER = 'regn_medel faglar_morgon'.split(' ');
-const REGN_V = 0.045, REGN_FADE = 3, PARK_I_REGN = 0.5, FAGEL_V = 0.05, FAGEL_SEK = 20;
+const REGN_V = 0.05, REGN_FADE = 3, PARK_I_REGN = 0.5, FAGEL_V = 0.065, FAGEL_SEK = 20;
 let parkScen = false, regnPa = false, rCur = null, rToken = 0, fagelT = 0;
 function regnLjud() {
   if (!ac || !parkG) return;

@@ -54,7 +54,7 @@ async function prova(kvall) {
   const pg = await br.newPage({ viewport: { width: 844, height: 390 } });
   const jsfel = [];
   pg.on('pageerror', (e) => jsfel.push(String(e)));
-  await pg.goto(`http://127.0.0.1:${PORT}/index.html?test=1&kvall=${kvall ? 1 : 0}`);
+  await pg.goto(`http://127.0.0.1:${PORT}/index.html?test=1&miljo=ingen&kvall=${kvall ? 1 : 0}`);   // dag-låten är reserv när miljöljudet saknas (parken spelar annars zoo-slingorna, se miljo-prov.mjs)
   await pg.waitForTimeout(1200);
   await pg.mouse.click(422, 195);
   const vanta = async (fn) => { for (let i = 0; i < 30; i++) { await pg.waitForTimeout(300); const st = await pg.evaluate(() => window.__ctSound.status()); if (fn(st)) return st; } return pg.evaluate(() => window.__ctSound.status()); };
