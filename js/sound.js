@@ -43,11 +43,11 @@ const SFX = {
   bin: { f: 'sop', v: 0.35, j: 0.08 },
 };
 const LOOPS = {};
-// Bakgrundsmusiken (Carl 16 dec: «för stressiga … låtar i bakgrunden»): lugna slingor på -20 LUFS. v 0,13 lägger
-// musiken på ~-38,6 LUFS i högtalaren, minst 6 LU under effekterna (median av deras högsta M: -32 LUFS, se
-// tools/musik-prov.mjs). Pizzerians låtar låg på -26 LUFS, alltså över effekterna. Kvällslåten spelas i parken 18–06.
-const MUSIC = { dag: { f: 'dag', v: 0.13 }, kvall: { f: 'kvall', v: 0.13 }, meny: { f: 'meny', v: 0.13 } };
-const kvall = () => { const q = /[?&]kvall=([01])/.exec(location.search); if (q) return q[1] === '1'; const h = new Date().getHours(); return h >= 18 || h < 6; };
+// Bakgrundsmusiken (Carl 16 dec: «för stressiga … låtar i bakgrunden»). Menylåten är ny, lugn och på -20 LUFS; v 0,09
+// lägger den på ~-41,8 LUFS i högtalaren, minst 6 LU under effekterna (median av de egna AI-effekternas högsta M:
+// -35,5 LUFS, se tools/musik-prov.mjs). Parken behåller Pizzerians dag-låt (-14 LUFS) tills miljöljuden som Carl valt
+// i stället kommer, men på v 0,045 så att också den ligger 6 LU under effekterna (förut låg den 6 LU över).
+const MUSIC = { dag: { f: 'dag', v: 0.045 }, meny: { f: 'meny', v: 0.09 } };
 
 // ---------- laddning ----------
 const buf = {};            // nyckel → AudioBuffer (null = gick inte att ladda)
@@ -69,7 +69,7 @@ const loadSfx = (f) => load(sfxKey(f), f.includes('/') ? `audio/${f}.m4a` : `aud
 const loadMusic = (n) => load(musKey(MUSIC[n].f), `audio/music/${MUSIC[n].f}.m4a`);
 function preload() {
   // önskad låt och ångans slinga först, sedan effekterna en i taget, sist den andra låten; inget blockerar spelet
-  const first = want && MUSIC[want] ? loadMusic(want === 'dag' && kvall() ? 'kvall' : want) : Promise.resolve();
+  const first = want && MUSIC[want] ? loadMusic(want) : Promise.resolve();
   first.then(() => Promise.all(Object.values(LOOPS).map((l) => loadSfx(l.f))))
     .then(() => [...new Set(Object.values(SFX).map((s) => s.f))].reduce((p, f) => p.then(() => loadSfx(f)), Promise.resolve()))
     .then(() => Promise.all(Object.keys(MUSIC).map(loadMusic)));
@@ -234,11 +234,9 @@ export function music(name) {
     cur = null; spelar = null;
   }
   if (!name) return;
-  // parken på kvällen: kvällslåten, eller dagslåten om kvällslåten inte finns
-  const lat = name === 'dag' && kvall() ? 'kvall' : name;
-  loadMusic(lat).then((b) => (b || lat === name ? b : loadMusic(name))).then((b) => {
+  loadMusic(name).then((b) => {
     if (!b || my !== token) return;
-    spelar = b === buf[musKey(MUSIC[lat].f)] ? lat : name;
+    spelar = name;
     const src = ac.createBufferSource(), g = ac.createGain(), t0 = ac.currentTime;
     src.buffer = b; src.loop = true;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(MUSIC[name].v, t0 + FADE);

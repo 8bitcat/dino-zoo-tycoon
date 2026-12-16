@@ -26,7 +26,7 @@ const src = fs.readFileSync(path.join(ROOT, 'js/sound.js'), 'utf8');
 const MASTER = Number(/const MASTER = ([\d.]+)/.exec(src)[1]);
 const BUS = Number(/sfxBus\.gain\.value = ([\d.]+)/.exec(src)[1]);
 const db = (g) => 20 * Math.log10(g);
-const musV = Object.fromEntries([...src.matchAll(/(\w+): \{ f: '(\w+)', v: ([\d.]+) \}/g)].filter((m) => ['dag', 'kvall', 'meny'].includes(m[1])).map((m) => [m[2], Number(m[3])]));
+const musV = Object.fromEntries([...src.matchAll(/(\w+): \{ f: '(\w+)', v: ([\d.]+) \}/g)].filter((m) => ['dag', 'meny'].includes(m[1])).map((m) => [m[2], Number(m[3])]));
 const sfxV = Object.fromEntries([...src.matchAll(/\{ f: '([\w/]+)', v: ([\d.]+), j:/g)].map((m) => [m[1], Number(m[2])]));
 const effekter = [];
 for (const [f, v] of Object.entries(sfxV)) {
@@ -59,12 +59,12 @@ async function prova(kvall) {
   await pg.mouse.click(422, 195);
   const vanta = async (fn) => { for (let i = 0; i < 30; i++) { await pg.waitForTimeout(300); const st = await pg.evaluate(() => window.__ctSound.status()); if (fn(st)) return st; } return pg.evaluate(() => window.__ctSound.status()); };
   await pg.evaluate(() => window.__dz.G.goto('start'));
-  let st = await vanta((s) => s.spelar === 'meny' && s.musikV > 0.1);
+  let st = await vanta((s) => s.spelar === 'meny' && s.musikV > 0.03);
   ok(st.spelar === 'meny', `menyn spelar menylåten (${st.spelar})`);
   await pg.evaluate(() => window.__dz.G.goto('game'));
   const finnsKvall = fs.existsSync(path.join(ROOT, 'audio/music/kvall.m4a'));
   const vantad = kvall && finnsKvall ? 'kvall' : 'dag';
-  st = await vanta((s) => s.spelar === vantad && s.musikV > 0.1);
+  st = await vanta((s) => s.spelar === vantad && s.musikV > 0.03);
   ok(st.spelar === vantad, `parken ${kvall ? 'på kvällen' : 'på dagen'} spelar ${vantad} (${st.spelar}), volym ${st.musikV.toFixed(2)}`);
   await pg.evaluate(async () => (await import('./js/sound.js')).setMusicOff(true));
   await pg.waitForTimeout(500);

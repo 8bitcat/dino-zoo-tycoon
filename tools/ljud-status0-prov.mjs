@@ -11,7 +11,8 @@ import { startServer } from './serve.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const finns = new Set([
   ...fs.readdirSync(path.join(ROOT, 'audio/sfx')).filter((f) => f.endsWith('.m4a')).map((f) => 's_' + f.slice(0, -4)),
-  ...fs.readdirSync(path.join(ROOT, 'audio/music')).filter((f) => f.endsWith('.m4a')).map((f) => 'm_' + f.slice(0, -4)),
+  // klack är kläckjingeln: den laddas som effekt (s_music/klack), inte som låt
+  ...fs.readdirSync(path.join(ROOT, 'audio/music')).filter((f) => f.endsWith('.m4a') && f !== 'klack.m4a').map((f) => 'm_' + f.slice(0, -4)),
 ]);
 if (fs.existsSync(path.join(ROOT, 'audio/music/klack.m4a'))) finns.add('s_music/klack');
 
