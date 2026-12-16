@@ -43,7 +43,11 @@ const SFX = {
   bin: { f: 'sop', v: 0.35, j: 0.08 },
 };
 const LOOPS = {};
-const MUSIC = { dag: { f: 'dag', v: 0.3 }, meny: { f: 'meny', v: 0.32 } };
+// Bakgrundsmusiken (Carl 16 dec: «för stressiga … låtar i bakgrunden»): lugna slingor på -20 LUFS. v 0,13 lägger
+// musiken på ~-38,6 LUFS i högtalaren, minst 6 LU under effekterna (median av deras högsta M: -32 LUFS, se
+// tools/musik-prov.mjs). Pizzerians låtar låg på -26 LUFS, alltså över effekterna. Kvällslåten spelas i parken 18–06.
+const MUSIC = { dag: { f: 'dag', v: 0.13 }, kvall: { f: 'kvall', v: 0.13 }, meny: { f: 'meny', v: 0.13 } };
+const kvall = () => { const q = /[?&]kvall=([01])/.exec(location.search); if (q) return q[1] === '1'; const h = new Date().getHours(); return h >= 18 || h < 6; };
 
 // ---------- laddning ----------
 const buf = {};            // nyckel → AudioBuffer (null = gick inte att ladda)
@@ -65,7 +69,7 @@ const loadSfx = (f) => load(sfxKey(f), f.includes('/') ? `audio/${f}.m4a` : `aud
 const loadMusic = (n) => load(musKey(MUSIC[n].f), `audio/music/${MUSIC[n].f}.m4a`);
 function preload() {
   // önskad låt och ångans slinga först, sedan effekterna en i taget, sist den andra låten; inget blockerar spelet
-  const first = want && MUSIC[want] ? loadMusic(want) : Promise.resolve();
+  const first = want && MUSIC[want] ? loadMusic(want === 'dag' && kvall() ? 'kvall' : want) : Promise.resolve();
   first.then(() => Promise.all(Object.values(LOOPS).map((l) => loadSfx(l.f))))
     .then(() => [...new Set(Object.values(SFX).map((s) => s.f))].reduce((p, f) => p.then(() => loadSfx(f)), Promise.resolve()))
     .then(() => Promise.all(Object.keys(MUSIC).map(loadMusic)));
@@ -215,7 +219,7 @@ export function loop(name, level = 1) {
 function quietLoops() { for (const n in loops) loop(n, 0); }
 
 // ---------- musik ----------
-let want = null, cur = null, curName = null, token = 0;
+let want = null, cur = null, curName = null, token = 0, spelar = null;
 const FADE = 1.2;
 // music('dag') i skolan, music('meny') i menyerna; byter med övertoning och slingar utan glapp
 export function music(name) {
@@ -227,11 +231,14 @@ export function music(name) {
   if (cur) {
     const o = cur; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + FADE);
     try { o.src.stop(t + FADE + 0.05); } catch { /* ok */ }
-    cur = null;
+    cur = null; spelar = null;
   }
   if (!name) return;
-  loadMusic(name).then((b) => {
+  // parken på kvällen: kvällslåten, eller dagslåten om kvällslåten inte finns
+  const lat = name === 'dag' && kvall() ? 'kvall' : name;
+  loadMusic(lat).then((b) => (b || lat === name ? b : loadMusic(name))).then((b) => {
     if (!b || my !== token) return;
+    spelar = b === buf[musKey(MUSIC[lat].f)] ? lat : name;
     const src = ac.createBufferSource(), g = ac.createGain(), t0 = ac.currentTime;
     src.buffer = b; src.loop = true;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(MUSIC[name].v, t0 + FADE);
@@ -242,7 +249,7 @@ export function music(name) {
 // för testerna: vilka filer som laddats och vilka som inte gick
 window.__ctSound = {
   status: () => ({
-    ctx: !!ac, muted, musicOff, music: curName, master: master ? master.gain.value : 0,
+    ctx: !!ac, muted, musicOff, music: curName, spelar, musikBus: musicBus ? musicBus.gain.value : 0, musikV: cur ? cur.g.gain.value : 0, master: master ? master.gain.value : 0,
     loaded: Object.keys(buf).filter((k) => buf[k]), failed: Object.keys(buf).filter((k) => !buf[k]),
     loops: Object.fromEntries(Object.entries(loops).map(([n, L]) => [n, L.lv || 0])),
     loopSynth: Object.fromEntries(Object.entries(loops).map(([n, L]) => [n, L.synth])),

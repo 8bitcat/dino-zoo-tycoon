@@ -3,7 +3,7 @@
 #   bash tools/ljud/slapp_nar_klart.sh <kedja.log>
 # Startas fristående (överlever att Claude-sessionen stängs). Loggar till tools/ljud/ut/slapp.log.
 #  - «VALJ KLAR, kod 0»: ljuden ligger i audio/ och kontrollen är godkänd (längd, -20 LUFS, inga höga toppar) ->
-#    ljudprovet (status 0) och spelprovet i Playwright -> tools/slapp.mjs <nästa patch> «Ny, lugnare bakgrundsmusik»
+#    ljudprovet (status 0), musikprovet och spelprovet i Playwright -> tools/slapp.mjs <nästa patch> «Ny, lugnare bakgrundsmusik»
 #    och ett meddelande till Carl i Tornet-appen (klart.mjs --typ musik). Fallerar ett prov släpps inget.
 #  - VALJ med annan kod, eller kedjan slutar utan VALJ: inget släpps, Carl får en rad om att ljuden behöver ses över.
 set -u
@@ -21,7 +21,7 @@ while sleep 120; do
     cd "$REPO" || exit 1
     echo "$(date '+%F %T') ljuden klara och godkända"
     git status --short
-    if ! node tools/ljud-status0-prov.mjs || ! node tools/spel-prov.mjs shots/musik-prov; then
+    if ! node tools/ljud-status0-prov.mjs || ! node tools/musik-prov.mjs || ! node tools/spel-prov.mjs shots/musik-prov; then
       echo "$(date '+%F %T') ett prov fallerade, inget släpps"
       klart annat "Dino Zoo Tycoons nya musik är gjord men ett prov fallerade, så inget släpptes; se tools/ljud/ut/slapp.log."
       exit 1
