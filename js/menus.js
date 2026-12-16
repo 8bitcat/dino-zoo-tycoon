@@ -526,6 +526,7 @@ export function makeMenus(G) {
     icon(c, b.icon, r.x, r.y);
     if (b.sell) text(c, L(['Guests pay {0} coins here', 'Gästerna betalar {0} mynt här'], b.price), r.x + 20, r.y + 4);
     else if (o.k === 'bin') { text(c, L(['Full: {0} of 12', 'Fylld: {0} av 12'], o.fill || 0), r.x + 20, r.y + 4); text(c, L(['A janitor empties it.', 'En städare tömmer den.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
+    else if (o.k === 'bench_roof') { text(c, L(['Two guests stay dry here when it rains.', 'Två gäster håller sig torra här när det regnar.']), r.x + 20, r.y + 4); text(c, L(['Dry guests give a tip after the shower.', 'Torra gäster ger dricks efter skuren.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
     else text(c, L(['Makes guests happier.', 'Gör gästerna gladare.']), r.x + 20, r.y + 4);
     if (b.cat === 'shop' && !sim().guests && false) { /* inget */ }
     button(c, r.x, r.y + r.h - 22, 110, 22, L(['Remove', 'Riv']), () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); }, { color: 'red', icon: 'bulldoze' });
@@ -536,7 +537,12 @@ export function makeMenus(G) {
     const r = box(c, 240, 130, L(['Guest', 'Gäst']));
     const rows = [[['Happy', 'Glad'], g.happy], [['Full', 'Mätt'], 1 - g.hunger], [['Not thirsty', 'Inte törstig'], 1 - g.thirst], [['Energy', 'Ork'], g.energy], [['Toilet', 'Toalett'], 1 - g.bladder]];
     rows.forEach(([n, v], i) => { const y = r.y + i * 12; text(c, L(n), r.x, y); bar(c, r.x + 80, y + 1, r.w - 84, v, happyColor(v), 6); });
-    const think = g.trash ? ['Where is a bin?', 'Var finns en soptunna?'] : g.hunger > 0.7 ? ['I am hungry!', 'Jag är hungrig!'] : g.thirst > 0.7 ? ['I am thirsty!', 'Jag är törstig!'] : g.bladder > 0.7 ? ['I need a toilet!', 'Jag måste på toa!'] : g.energy < 0.3 ? ['I need to sit down.', 'Jag måste sätta mig.'] : g.happy > 0.7 ? ['What a great park!', 'Vilken härlig park!'] : ['I want to see more dinosaurs.', 'Jag vill se fler dinosaurier.'];
+    const regnar = sim().regn?.pa;
+    const think = g.skydd ? (g.regnLask ? ['A hot Lava Soda under a roof – perfect!', 'En varm Lavaläsk under tak – perfekt!'] : ['Good thing there is a roof here!', 'Tur att det finns tak här!'])
+      : regnar && g.wet > 0.3 ? ['I am soaking wet! Where can I get under a roof?', 'Jag är genomblöt! Var finns det tak?']
+      : regnar ? ['It is raining! I need to find a roof.', 'Det regnar! Jag måste hitta tak.']
+      : g.wet > 0.3 ? ['Brr, my clothes are still wet.', 'Brr, kläderna är fortfarande blöta.']
+      : g.trash ? ['Where is a bin?', 'Var finns en soptunna?'] : g.hunger > 0.7 ? ['I am hungry!', 'Jag är hungrig!'] : g.thirst > 0.7 ? ['I am thirsty!', 'Jag är törstig!'] : g.bladder > 0.7 ? ['I need a toilet!', 'Jag måste på toa!'] : g.energy < 0.3 ? ['I need to sit down.', 'Jag måste sätta mig.'] : g.happy > 0.7 ? ['What a great park!', 'Vilken härlig park!'] : ['I want to see more dinosaurs.', 'Jag vill se fler dinosaurier.'];
     text(c, '«' + L(think) + '»', r.x, r.y + 66, { color: C.ink2 });
   };
 

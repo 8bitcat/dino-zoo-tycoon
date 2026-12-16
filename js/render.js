@@ -102,6 +102,30 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   for (const v of o.extra || []) list.push(v);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) it.draw(ctx);
+  if (sim?.regn?.styrka > 0) drawRegn(ctx, sim.regn.styrka, cam, vw, vh, t);
+}
+// Regnskuren: himlen mörknar lite (varmt lila, inte svart) och regnet faller snett från höger, 1 bildpunkt brett,
+// med små stänk på marken. Allt på hela bildpunkter, inga gradienter. k = 0..1 tonas in och ut på 3 s (sim.js).
+const hsh = (i, s) => { let n = Math.imul(i + 1, 374761393) + Math.imul(s, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+function drawRegn(ctx, k, cam, vw, vh, t) {
+  const x0 = Math.floor(cam.x), y0 = Math.floor(cam.y), W = Math.ceil(vw) + 24, H = Math.ceil(vh) + 24;
+  ctx.fillStyle = `rgba(58,44,78,${(0.2 * k).toFixed(3)})`;
+  ctx.fillRect(x0 - 4, y0 - 4, W, H);
+  const n = Math.round(W * H / 230 * k);
+  ctx.fillStyle = `rgba(206,228,255,${(0.6 * k).toFixed(3)})`;
+  for (let i = 0; i < n; i++) {
+    const v = 150 + hsh(i, 1) * 70, fall = (hsh(i, 2) * H + t * v) % H;
+    const x = x0 - 8 + Math.floor((hsh(i, 3) * W - fall * 0.3 + W * 4) % W), y = y0 - 12 + Math.floor(fall);
+    ctx.fillRect(x, y, 1, 3); ctx.fillRect(x - 1, y + 3, 1, 2);
+  }
+  ctx.fillStyle = `rgba(232,244,255,${(0.7 * k).toFixed(3)})`;
+  const m = Math.round(W * H / 900 * k);
+  for (let i = 0; i < m; i++) {
+    const f = t * 3 + hsh(i, 4), c = Math.floor(f), p = f - c;
+    const x = x0 + Math.floor(hsh(i, c * 7 + 5) * W), y = y0 + Math.floor(hsh(i, c * 7 + 6) * H);
+    if (p < 0.35) ctx.fillRect(x, y, 1, 1);
+    else if (p < 0.7) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); }
+  }
 }
 function drawPerson(ctx, look, g, t) {
   const anim = g.st === 'walk' ? 'walk' : g.st === 'sit' ? 'sit' : g.st === 'eat' ? 'eat' : g.st === 'watch' && g.bub ? 'cheer' : 'idle';
@@ -111,6 +135,10 @@ function drawPerson(ctx, look, g, t) {
   const im = person(look, dir, anim, frame);
   if (!im) return;
   ctx.drawImage(im, Math.round(g.x - 6), Math.round(g.y - 23));
+  if (g.wet > 0.25) {   // blöt gäst: droppar faller från kläderna
+    ctx.fillStyle = 'rgba(168,228,240,' + Math.min(1, g.wet).toFixed(2) + ')';
+    for (const [dx, o] of [[-4, 0], [3, 0.5]]) { const p = (t * 1.6 + (g.id || 0) * 0.37 + o) % 1; ctx.fillRect(Math.round(g.x + dx), Math.round(g.y - 14 + p * 13), 1, p < 0.85 ? 2 : 1); }
+  }
   if (g.bub) { const e = emoteImg(g.bub.e); if (e) ctx.drawImage(e, Math.round(g.x - 5), Math.round(g.y - im.height - 12)); }
   if (g.tag) g.tag(ctx, g.x, g.y - im.height - 2);
 }

@@ -127,6 +127,7 @@ export const BUILD = {
   // gästernas behov
   bin: { n: ['Bin', 'Soptunna'], cat: 'need', cost: 30, fw: 1, fh: 1, icon: 'bin' },
   bench: { n: ['Bench', 'Bänk'], cat: 'need', cost: 40, fw: 1, fh: 1, icon: 'bench' },
+  bench_roof: { n: ['Covered bench', 'Bänk med tak'], cat: 'need', cost: 90, fw: 1, fh: 1, icon: 'bench_roof', lvl: 2 },   // regnskuren: två gäster håller sig torra
   toilet: { n: ['Toilets', 'Toaletter'], cat: 'need', cost: 500, fw: 2, fh: 2, icon: 'toilet', lvl: 2 },
   lamp: { n: ['Lamp', 'Lykta'], cat: 'deco', cost: 25, fw: 1, fh: 1, icon: 'lamp' },
   flowers: { n: ['Flowers', 'Blommor'], cat: 'deco', cost: 20, fw: 1, fh: 1, icon: 'flowers' },
@@ -143,7 +144,7 @@ export const BUILD_TABS = [
   { id: 'path', n: ['Paths', 'Vägar'], icon: 'path', keys: ['path'] },
   { id: 'enc', n: ['Enclosures', 'Inhägnader'], icon: 'fence', keys: ['enclosure', 'trough', 'nest', 'tree_oak', 'tree_conifer', 'tree_palm', 'fern', 'bush', 'rock_small', 'rock_big', 'cactus'] },
   { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift'] },
-  { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue'] },
+  { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue'] },
   { id: 'core', n: ['Park', 'Parken'], icon: 'lab', keys: ['lab', 'staff_hut'] },
 ];
 

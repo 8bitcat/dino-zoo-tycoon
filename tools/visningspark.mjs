@@ -51,6 +51,7 @@ export async function bygg() {
   s.incub[1] = { egg: { kind: 'rex', sure: true }, t0: now - 300000, dur: 200000 };
   sim.computeEnv();
   G.goto('game');
+  if (sim.regn) sim.regn.nasta = 1e9;   // inget regn på butiksbilderna (regnskuren kan annars komma under spolningen)
   // spola fram: gästerna kommer in och sprider ut sig
   for (let i = 0; i < 1400; i++) sim.update(0.1);
   for (const d of s.dinos) { d.hunger = 0.15; d.happy = 0.92; }

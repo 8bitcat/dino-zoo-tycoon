@@ -63,7 +63,12 @@ export function makeSim(s, hooks = {}) {
   const guests = [], walkers = [];
   let gid = 1, spawnT = 0, envT = 0, secT = 0, rateT = 0;
   const env = new Map();       // inhägnadens id → { app, stats per art }
-  const sim = { s, guests, walkers, env, speed: 1, paused: false };
+  // regnskuren (Carl 16 dec): bara i ens egen park (hooks.regnOk), inte på startskärmen eller hos en vän. Finns bara i minnet.
+  const REGN_SEK = 45, REGN_FORST = 90, REGN_MELLAN = [240, 480];
+  const regn = { pa: false, kvar: 0, nasta: REGN_FORST + rnd() * 60, styrka: 0, antal: 0 };
+  const sim = { s, guests, walkers, env, speed: 1, paused: false, regn };
+  // träsk- och kustdinosaurier tycker om regnet
+  const regnGlad = (sp) => regn.pa && (sp.biome === 'swamp' || sp.biome === 'coast');
 
   // ---------- ekonomi ----------
   function earn(n, x, y) { s.cash += n; s.stats.incomeDay += n; if (x != null) emit('pop', { x, y, t: '+' + Math.round(n), c: 'coin' }); }
@@ -117,8 +122,8 @@ export function makeSim(s, hooks = {}) {
     const E = env.get(d.enc), p = E?.per[d.sp];
     if (!p) return { food: 1 - d.hunger, biome: 0, social: 0, compat: 1, space: 0, target: 0.2 };
     const food = clamp(1 - d.hunger * 1.15);
-    const target = clamp(0.3 * food + 0.25 * p.biome + 0.15 * p.space + 0.15 * p.social + 0.15 * p.compat);
-    return { food, biome: p.biome, social: p.social, compat: p.compat, space: p.space, target, fear: p.fear, anger: p.anger };
+    const target = clamp(0.3 * food + 0.25 * p.biome + 0.15 * p.space + 0.15 * p.social + 0.15 * p.compat + (regnGlad(SPECIES[d.sp]) ? 0.2 * regn.styrka : 0));
+    return { food, biome: p.biome, social: p.social, compat: p.compat, space: p.space, target, fear: p.fear, anger: p.anger, regn: regnGlad(SPECIES[d.sp]) };
   }
   sim.dinoNeeds = dinoNeeds;
 
@@ -157,6 +162,7 @@ export function makeSim(s, hooks = {}) {
         d.goal = 'trough'; d.st = 'walk'; d.tx = (tr.x + 0.5) * TS + (rnd() - 0.5) * 8; d.ty = (tr.y + 1) * TS + 2;
       } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; if (rnd() < 0.4) dinoLjud(sp); }
       else if (N.fear && rnd() < 0.5) { bubble(d, 'fear'); const [x, y] = randomSpot(e); d.goal = 'flee'; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1.8; }
+      else if (N.regn && rnd() < 0.3) { d.st = 'happy'; d.stT = 1.4; bubble(d, 'heart'); if (rnd() < 0.4) dinoLjud(sp); }   // plaskar glatt i regnet
       else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) sound('roar'); else if (rnd() < 0.5) dinoLjud(sp); }
       else if (d.happy > 0.82 && rnd() < 0.18) { d.st = 'happy'; d.stT = 1.4; if (rnd() < 0.4) bubble(d, 'heart'); if (rnd() < 0.5) dinoLjud(sp); }
       else if (rnd() < 0.12 && d.happy > 0.5) { d.st = 'sleep'; d.stT = 6 + rnd() * 6; bubble(d, 'zzz', 3); }
@@ -216,11 +222,17 @@ export function makeSim(s, hooks = {}) {
     const spotsOf = (k, f = () => true) => objsOf(k).filter(f).flatMap((o) => objSpots(s, o).map((p) => [...p, o]));
     const go = (kind, k, f) => { const sp = spotsOf(k, f); if (!sp.length) return false; const near = sp.sort((a, b) => Math.hypot(a[0] - here[0], a[1] - here[1]) - Math.hypot(b[0] - here[0], b[1] - here[1])).slice(0, 6); return tryGo({ kind, ref: near[0][2] }, near.map((a) => [a[0], a[1]])); };
     if (g.leaving || g.visits >= g.maxVisits || g.happy < 0.18 || g.energy < 0.06) { g.leaving = true; const g0 = gate(); if (g0 && tryGo({ kind: 'exit' }, [[g0.x + 1, g0.y + 1]])) return; }
+    // regn: springa under tak. Lavaläsken först (en per skur), sedan bänkar med tak, sist under de andra kioskernas tak
+    if (regn.pa && !g.skydd) {
+      const ledig = (o) => skyddLedigt(o, g);
+      if (g.money > 6 && !g.regnLask && go('skydd', 'kiosk_drink', ledig)) return;
+      for (const k of ['bench_roof', 'kiosk_snack', 'kiosk_ice', 'kiosk_gift', 'toilet']) if (go('skydd', k, ledig)) return;
+    }
     if (g.trash && go('bin', 'bin', (o) => (o.fill || 0) < 12)) return;
     if (g.bladder > 0.75 && go('toilet', 'toilet')) return;
     if (g.hunger > 0.6 && g.money > 8 && go('shop', 'kiosk_snack')) return;
     if (g.thirst > 0.6 && g.money > 6 && go('shop', 'kiosk_drink')) return;
-    if (g.energy < 0.35 && go('bench', 'bench', (o) => !o.busy)) return;
+    if (g.energy < 0.35 && (go('bench', 'bench', (o) => !o.busy) || go('bench', 'bench_roof', (o) => !o.busy && skyddLedigt(o, g)))) return;
     if (rnd() < 0.18 && g.money > 10 && go('shop', 'kiosk_ice')) return;
     if (rnd() < 0.12 && g.money > 25 && g.visits >= 2 && go('shop', 'kiosk_gift')) return;
     if (rnd() < 0.08 && go('fun', 'fountain')) return;
@@ -265,6 +277,21 @@ export function makeSim(s, hooks = {}) {
       } else { bubble(g, 'money'); g.st = 'idle'; g.t = 1; if (rnd() < 0.3) sound('sigh'); }
       return;
     }
+    if (k === 'skydd' && o) {
+      if (!regn.pa) { g.st = 'idle'; g.t = 0.3; return; }
+      const b = BUILD[o.k];
+      if (o.k === 'kiosk_drink' && !g.regnLask && g.money >= b.price) {   // en varm Lavaläsk medan det regnar
+        g.money -= b.price; earn(b.price, g.x, g.y - 20); g.thirst = 0; g.bladder += 0.15; g.regnLask = true;
+        g.trash = 2; g.trashT = 20 + rnd() * 20; regn.lask++; if (rnd() < 0.3) sound('coin');
+      }
+      g.skydd = o; g.t = 999;   // står kvar tills skuren är över (slutRegn)
+      if (o.k === 'bench_roof') {
+        const n = guests.filter((x) => x !== g && x.skydd === o).length;
+        g.st = 'sit'; g.energy = 1; g.x = (o.x + 0.5) * TS + (n ? 4 : -4); g.y = (o.y + 1) * TS - 2; g.skyddSitt = true;
+        if (rnd() < 0.5) bubble(g, 'heart');
+      } else { g.st = 'shelter'; g.x += Math.round((rnd() - 0.5) * 10); g.dir = 0; }
+      return;
+    }
     if (k === 'bin' && o) { if ((o.fill || 0) < 12) { o.fill = (o.fill || 0) + 1; g.trash = 0; } g.st = 'idle'; g.t = 0.6; return; }
     if (k === 'toilet') { g.bladder = 0; g.st = 'hide'; g.t = 3; return; }
     if (k === 'bench' && o) { g.energy = 1; g.st = 'sit'; g.t = 5; o.busy = g.id; g.bench = o; g.x = (o.x + 0.5) * TS; g.y = (o.y + 1) * TS - 2; return; }
@@ -274,6 +301,13 @@ export function makeSim(s, hooks = {}) {
   function updateGuest(g, dt) {
     g.hunger += dt / 140; g.thirst += dt / 120; g.bladder += dt / 170; g.energy -= dt / 260;
     if (g.bub) { g.bub.t -= dt; if (g.bub.t <= 0) g.bub = null; }
+    // regnet: utan tak blir gästen blöt och sur (och suckar oftare); under tak är hon nöjd. Efteråt torkar kläderna.
+    if (regn.pa && !g.skydd && g.st !== 'hide') {
+      g.wet = Math.min(1, (g.wet || 0) + dt / 10);
+      g.happy -= dt * 0.004 * g.wet;   // högst -0,18 på en hel skur: ett avbrott, ingen katastrof
+      if (rnd() < dt * 0.08) { bubble(g, 'rain'); if (rnd() < 0.6) sound('sigh'); }
+    } else if (g.wet) g.wet = Math.max(0, g.wet - dt / 25);
+    if (g.skydd && rnd() < dt * 0.03) bubble(g, rnd() < 0.5 ? 'happy' : 'heart');
     if (g.hunger > 0.95 || g.thirst > 0.95 || g.bladder > 0.97) g.happy -= dt * 0.01;
     // skräp
     if (g.trash) {
@@ -289,7 +323,7 @@ export function makeSim(s, hooks = {}) {
       const nxt = g.path[0];
       if (!nxt) { arrive(g); return; }
       const tx = (nxt[0] + 0.5) * TS, ty = (nxt[1] + 0.5) * TS + 4, dx = tx - g.x, dy = ty - g.y, dist = Math.hypot(dx, dy);
-      const v = 17 * (g.leaving ? 1.2 : 1);
+      const v = 17 * (g.leaving ? 1.2 : 1) * (regn.pa && g.goal?.kind === 'skydd' ? 1.7 : 1);   // springer under tak
       if (dist < 1) { g.path.shift(); if (!g.path.length) arrive(g); }
       else { g.x += dx / dist * Math.min(dist, v * dt); g.y += dy / dist * Math.min(dist, v * dt); g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
       // smutsigt omkring sig
@@ -425,7 +459,7 @@ export function makeSim(s, hooks = {}) {
     const gH = guests.length ? guests.reduce((a, g) => a + g.happy, 0) / guests.length : 0.6;
     const clean = 1 - clamp(s.litter.length / (6 + guests.length * 0.25));
     const cnt = (k) => s.objs.filter((o) => o.k === k).length;
-    const amen = clamp((cnt('kiosk_snack') * 14 + cnt('kiosk_drink') * 12 + cnt('kiosk_ice') * 10 + cnt('kiosk_gift') * 8 + cnt('bin') * 5 + cnt('bench') * 3 + cnt('toilet') * 18 + cnt('fountain') * 6 + cnt('statue') * 6) / Math.max(25, guests.length * 2.2));
+    const amen = clamp((cnt('kiosk_snack') * 14 + cnt('kiosk_drink') * 12 + cnt('kiosk_ice') * 10 + cnt('kiosk_gift') * 8 + cnt('bin') * 5 + cnt('bench') * 3 + cnt('bench_roof') * 4 + cnt('toilet') * 18 + cnt('fountain') * 6 + cnt('statue') * 6) / Math.max(25, guests.length * 2.2));
     const r = 1 + 4 * (0.32 * dinoScore + 0.18 * dinoHappy + 0.2 * gH + 0.15 * clean + 0.15 * amen);
     s.stats.rating = Math.round(clamp(r, 1, 5) * 2) / 2;
     s.stats.parts = { dinoScore, dinoHappy, gH, clean, amen };
@@ -443,6 +477,48 @@ export function makeSim(s, hooks = {}) {
     return Math.min(cap, Math.round(n));
   }
   sim.targetGuests = targetGuests;
+
+  // ---------- regnskuren ----------
+  // Platser under tak: kiosker 3–4 gäster, toaletterna 2, en bänk med tak 2 (den som redan sitter där räknas).
+  const SKYDD = { kiosk_drink: 4, kiosk_snack: 3, kiosk_ice: 3, kiosk_gift: 3, toilet: 2, bench_roof: 2 };
+  function skyddLedigt(o, g) {
+    const n = guests.filter((x) => x !== g && (x.skydd === o || (x.goal?.ref === o && (x.goal.kind === 'skydd' || x.goal.kind === 'bench')) || x.bench === o)).length;
+    return n < (SKYDD[o.k] || 0);
+  }
+  function startRegn(sek = REGN_SEK) {
+    if (regn.pa) return;
+    regn.pa = true; regn.kvar = sek; regn.lask = 0; regn.antal++;
+    // alla som är ute letar tak direkt (de som är på toa eller på väg ut låter vi vara)
+    for (const g of guests) {
+      if (g.st === 'hide' || g.leaving) continue;
+      if (g.bench) { if (g.bench.k === 'bench_roof') { g.skydd = g.bench; g.bench = null; g.skyddSitt = true; g.t = 999; continue; } g.bench.busy = 0; g.bench = null; g.y += 6; }
+      g.st = 'idle'; g.t = rnd() * 0.6; g.path = []; g.goal = null;
+    }
+    emit('regn', { pa: true });
+  }
+  function slutRegn() {
+    regn.pa = false; regn.nasta = REGN_MELLAN[0] + rnd() * (REGN_MELLAN[1] - REGN_MELLAN[0]);
+    let dricks = 0, torra = 0;
+    for (const g of guests) {
+      g.regnLask = false;
+      if (!g.skydd) continue;
+      torra++;
+      if (g.skydd.k === 'bench_roof') { earn(4, g.x, g.y - 22); dricks += 4; addXp(0.5); }   // bonus för bänkarna med tak
+      g.happy = clamp(g.happy + 0.05);
+      if (g.skyddSitt) { g.y += 6; g.skyddSitt = false; if (g.skydd.busy === g.id) g.skydd.busy = 0; }
+      g.skydd = null; g.st = 'idle'; g.t = rnd() * 1.5; bubble(g, 'happy');
+    }
+    emit('regn', { pa: false, dricks, torra, lask: regn.lask });
+  }
+  sim.startRegn = startRegn;
+  sim.slutRegn = () => { if (regn.pa) slutRegn(); };
+  function stepRegn(dt) {
+    regn.styrka = clamp(regn.styrka + (regn.pa ? dt : -dt) / 3);
+    if (regn.pa) { regn.kvar -= dt; if (regn.kvar <= 0) slutRegn(); return; }
+    if (!hooks.regnOk?.()) return;
+    regn.nasta -= dt;
+    if (regn.nasta <= 0) { if (guests.length >= 4) startRegn(); else regn.nasta = 30; }
+  }
 
   // ---------- huvudloopen ----------
   sim.update = function (dt0) {
@@ -468,6 +544,7 @@ export function makeSim(s, hooks = {}) {
       const G = GOALS[s.goalIdx];
       if (G && !s.goalDone && G.test(s)) { s.goalDone = true; emit('goal', G); }
     }
+    stepRegn(dt);
     s.dayT += dt;
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }
     // gäster

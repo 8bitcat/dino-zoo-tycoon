@@ -214,6 +214,7 @@ I('gift', ['...YY....YY...', '..YooY..YooY..', '...YYoYYoYY...', '.RRRRRYYRRRRR.
 I('shop', ['zz............', '.zz...........', '..zSSSSSSSSSS.', '..zSzSzSzSzSz.', '...zSzSzSzSz..', '...zSSSSSSSz..', '....zzzzzzz...', '....z.........', '....zzzzzzzz..', '...ZZ.....ZZ..', '...ZZ.....ZZ..'], null, 1, 3);
 I('bin', ['....zzzzzz....', '..SSSSSSSSSS..', '..zzzzzzzzzz..', '...bbbbbbbc...', '...babbbbcc...', '...babcbcbc...', '...babcbcbc...', '...babcbcbc...', '...babcbcbc...', '...babcbcbc...', '...bbbbbbcc...', '....cccccc....'], null, 1, 2);
 I('bench', ['.tttttttttttt.', '.uuuuuuuuuuuv.', '..............', '.tttttttttttt.', '.uuuuuuuuuuuv.', '.Z..........Z.', 'tttttttttttttu', 'uvvvvvvvvvvvvw', '.Z..........Z.', '.Z..........Z.', '.Zq........Zq.'], null, 1, 3);
+I('bench_roof', ['..RRRRRRRRRR..', '.rRRRRRRRRRRR.', 'rRRmRRRmRRRmRR', 'MMMMMMMMMMMMMM', '.u..........w.', '.u.tttttttt.w.', '.u.uuuuuuuvvw.', '.u..........w.', '.utttttttttttw', '.uvvvvvvvvvvvw', '.uZ........Zw.', '.uZ........Zw.'], null, 1, 2);
 I('toilet', ['..WWWWW.......', '..WVVVB.......', '..WVVVB.......', '..WVVVB.......', '..WVVVB.......', '..WWWWWWWWWW..', '..WiiiiiiiVB..', '..VWWWWWWWVB..', '...VVVVVVVB...', '....VVVVBB....', '....WVVB......', '...WWVVBB.....', '...VVVVBBB....'], null, 1, 2);
 I('lamp', ['.....ZZZZ.....', '....ZqqqqZ....', '....ZyyYYZ....', '....ZyyYYZ....', '....ZyYYoZ....', '.....ZZZZ.....', '......zZ......', '......zZ......', '......zZ......', '......zZ......', '......zZ......', '.....zzZZ.....', '....zzZZZq....'], null, 1, 2);
 I('fountain', ['......i.......', '....i.I.i.....', '...i..I..i....', '...I.iIi.I....', '.....sSz......', '..i.sSSSz.i...', '.sssssSzzzzzz.', '.sIIiIIIIiIKz.', '.zkIIIIIIIIKZ.', '..zzzzzzzzzZ..', '...sSSSSSzZ...', '..ssSSSSSzzZ..'], null, 1, 2);
@@ -353,6 +354,7 @@ const EMO = {
   exclaim: [1, ['...RR..', '...RR..', '...RR..', '...mm..', '.......', '...RR..']],
   music: [1, ['...DDDD', '...D..D', '...D..D', '.DDD.DD', '.DDDDDD', '..D..D.']],
   egg: [1, ['..FFF..', '.F1b1F.', 'F11111F', 'F1b12bF', 'F11122F', '.FFFFF.']],
+  rain: [1, ['..zzz..', '.zSSSz.', 'zSSSSSz', '.zzzzz.', '.L.L.L.', 'L.L.L..']],   // regnskuren: blöt gäst
 };
 export const EMOTE_NAMES = Object.keys(EMO);
 export function emote(name) {

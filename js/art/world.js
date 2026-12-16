@@ -644,6 +644,19 @@ const OBJ = {
     P.px(0, 7, IRON); P.px(17, 7, IRON);
     P.kontur(); skug(P, 9, 12, 9, 1);
   } },
+  // bänk med tak (regnskuren): samma bänk under ett litet tegeltak på två trästolpar, högt nog för gästernas huvuden
+  bench_roof: { w: 20, h: 34, fw: 1, fh: 1, draw(P) {
+    const IRON = 0x4a4650, ox = 1, oy = 20;
+    for (const x of [1, 17]) { P.rect(x, 6, 2, 27, TR[1]); P.rect(x, 6, 1, 27, TR[0]); P.rect(x + 1, 6, 1, 27, TR[2]); P.px(x, 32, TR[3]); P.px(x + 1, 32, TR[3]); }
+    P.rect(ox + 2, oy + 2, 1, 10, IRON); P.rect(ox + 15, oy + 2, 1, 10, IRON); P.rect(ox + 2, oy + 11, 2, 2, IRON); P.rect(ox + 14, oy + 11, 2, 2, IRON);
+    for (const y of [2, 5]) { P.rect(ox + 1, oy + y, 16, 1, TR[0]); P.rect(ox + 1, oy + y + 1, 16, 1, TR[2]); }
+    P.rect(ox, oy + 8, 18, 1, PP[1]); P.rect(ox, oy + 9, 18, 1, TR[1]); P.rect(ox, oy + 10, 18, 1, TR[3]); P.px(ox + 6, oy + 9, TR[2]); P.px(ox + 12, oy + 9, TR[2]);
+    // taket: tegel med ljus kant uppe till vänster, mörk takfot och en skuggrand under
+    P.rect(2, 0, 16, 1, TK[0]); P.rect(1, 1, 18, 1, TK[0]); P.rect(0, 2, 20, 3, TK[1]); P.rect(0, 2, 3, 3, TK[0]);
+    for (let x = 2; x < 20; x += 4) { P.px(x, 3, TK[2]); P.px(x + 2, 4, TK[2]); }
+    P.rect(0, 5, 20, 1, TK[3]); P.rect(1, 6, 18, 1, TR[3]);
+    P.kontur(); skug(P, 10, 32, 10, 1);
+  } },
   toilet: { w: 32, h: 40, fw: 2, fh: 2, draw(P) {
     P.rect(22, 3, 3, 6, ST[1]); P.rect(22, 3, 1, 6, ST[0]); P.rect(21, 2, 5, 1, ST[2]);
     P.rect(3, 18, 26, 20, VI[0]); P.rect(28, 18, 1, 20, VI[2]); P.rect(3, 18, 26, 2, VI[2]);

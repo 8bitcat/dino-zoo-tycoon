@@ -1,7 +1,7 @@
 // Ljud och musik: filer gjorda med vår lokala AI (Stable Audio Open för effekterna, ACE-Step för musiken, se
 // audio/README.md), spelade med WebAudio. Filerna laddas i bakgrunden efter första trycket. Tills en fil finns, eller
 // om den inte går att ladda, spelas det gamla syntljudet som reserv. Inga köpta ljud, inget från molnet.
-let ac = null, master = null, sfxBus = null, musicBus = null, miljoBus = null, miljoDuck = null, muted = false;
+let ac = null, master = null, sfxBus = null, musicBus = null, miljoBus = null, miljoDuck = null, parkG = null, muted = false;
 const MASTER = 0.9;
 // ljud och musik av/på var för sig (inställningarna) – sparas i telefonen
 const LJUD_KEY = 'dinozoo.ljud', MUSIK_KEY = 'dinozoo.musik', MILJO_KEY = 'dinozoo.miljo';
@@ -107,7 +107,7 @@ function preload() {
   first.then(() => Promise.all(Object.values(LOOPS).map((l) => loadSfx(l.f))))
     .then(() => [...new Set(Object.values(SFX).flatMap(filer))].reduce((p, f) => p.then(() => loadSfx(f)), Promise.resolve()))
     .then(() => Promise.all(Object.keys(MUSIC).map(loadMusic)))
-    .then(() => Promise.all(miljoFiler().map(loadMiljo)));
+    .then(() => Promise.all(miljoLista().map(loadMiljo)));   // bara slingan som passar tiden: en avkodad slinga är ~75 MB
 }
 
 // ---------- grund ----------
@@ -122,6 +122,7 @@ export function unlockAudio() {
       musicBus = ac.createGain(); musicBus.gain.value = musicOff ? 0 : 1; musicBus.connect(master);
       miljoBus = ac.createGain(); miljoBus.gain.value = miljoOff ? 0 : 1; miljoBus.connect(master);
       miljoDuck = ac.createGain(); miljoDuck.connect(miljoBus);   // slingorna -> ducking -> av/på -> master
+      parkG = ac.createGain(); parkG.connect(miljoDuck);             // parkslingan sänks 6 dB medan det regnar
       preload();
       if (want) { const w = want; want = null; curName = null; music(w); }
     }
@@ -276,8 +277,10 @@ export function music(name) {
   if (name && !MUSIC[name]) name = null;
   quietLoops();            // ny scen: slingorna tystnar
   if (!ac) { want = name; return; }
+  parkScen = name === 'dag';
   const park = name === 'dag' && hasMiljo();   // parken: miljöljud i stället för dag-låten (bara godkända slingor)
   miljo(park);
+  regnLjud();
   if (park) name = null;
   if (name === curName) return;
   curName = name; const my = ++token, t = ac.currentTime;
@@ -328,18 +331,65 @@ function miljo(pa) {
     const src = ac.createBufferSource(), g = ac.createGain(), t0 = ac.currentTime;
     src.buffer = b; src.loop = true;
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(MILJO_V, t0 + MILJO_FADE);
-    src.connect(g); g.connect(miljoDuck); src.start(t0, trimLoop(src, b) + Math.random() * Math.max(0, b.duration - 20));
+    src.connect(g); g.connect(parkG); src.start(t0, trimLoop(src, b) + Math.random() * Math.max(0, b.duration - 20));
     mCur = { src, g };
   });
 }
 // dag blir kväll (18) och kväll blir dag (06) medan man spelar: byt slinga med övertoning
 setInterval(() => { try { if (ac && mPa) miljo(true); } catch { /* ok */ } }, 60000);
 
+// ---------- regnskuren ----------
+// Carl 16 dec: «jag [vill] lägga in regnskuren». Regnet (regn_medel, Sonniss GameAudioGDC, inget erkännande krävs) tonas in
+// på 3 s medan parkslingan sänks 6 dB. När skuren är över sjunger fåglarna i 20 s (faglar_morgon, CC0, SamsterBirdies)
+// och gästerna jublar (main.js). Båda går genom miljöbussen: Parkljud av tystar dem, ducking och bakgrund som för slingan.
+// Regnfilen ligger på -18 LUFS (biblioteket), parkslingorna på -23: REGN_V 0,045 lägger regnet ~-45 LUFS i högtalaren,
+// 10 dB under effekterna och lite över den sänkta parkslingan (mätt med tools/ljud/miljo_mix.py, se BESLUT.md).
+const REGN_FILER = 'regn_medel faglar_morgon'.split(' ');
+const REGN_V = 0.045, REGN_FADE = 3, PARK_I_REGN = 0.5, FAGEL_V = 0.05, FAGEL_SEK = 20;
+let parkScen = false, regnPa = false, rCur = null, rToken = 0, fagelT = 0;
+function regnLjud() {
+  if (!ac || !parkG) return;
+  const pa = regnPa && parkScen, t = ac.currentTime, pg = parkG.gain;
+  pg.cancelScheduledValues(t); pg.setValueAtTime(pg.value, t); pg.linearRampToValueAtTime(pa ? PARK_I_REGN : 1, t + REGN_FADE);
+  if (pa && !rCur) {
+    const my = ++rToken; rCur = {};
+    loadMiljo(REGN_FILER[0]).then((b) => {
+      if (my !== rToken) return;
+      if (!b) { rCur = null; return; }
+      const src = ac.createBufferSource(), g = ac.createGain(), t0 = ac.currentTime;
+      src.buffer = b; src.loop = true;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(REGN_V, t0 + REGN_FADE);
+      src.connect(g); g.connect(miljoDuck); src.start(t0, trimLoop(src, b) + Math.random() * Math.max(0, b.duration - 10));
+      rCur = { src, g };
+    });
+  } else if (!pa && rCur) {
+    ++rToken;
+    const o = rCur; rCur = null;
+    if (o.g) { o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + REGN_FADE); try { o.src.stop(t + REGN_FADE + 0.05); } catch { /* ok */ } }
+  }
+}
+function faglar() {   // efter skuren: fåglarna i 20 s, in på 2 s och ut på 3 s
+  loadMiljo(REGN_FILER[1]).then((b) => {
+    if (!b || !ac || !parkScen) return;
+    const src = ac.createBufferSource(), g = ac.createGain(), t0 = ac.currentTime;
+    src.buffer = b;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(FAGEL_V, t0 + 2);
+    g.gain.setValueAtTime(FAGEL_V, t0 + FAGEL_SEK - 3); g.gain.linearRampToValueAtTime(0, t0 + FAGEL_SEK);
+    src.connect(g); g.connect(miljoDuck); src.start(t0, Math.random() * Math.max(0, b.duration - FAGEL_SEK - 1)); src.stop(t0 + FAGEL_SEK + 0.1);
+    fagelT = t0 + FAGEL_SEK;
+  });
+}
+// regn(true) när skuren börjar, regn(false) när den är över (fåglar efteråt), regn(false, true) när man lämnar parken
+export function regn(pa, tyst = false) {
+  const var0 = regnPa; regnPa = !!pa;
+  try { regnLjud(); if (var0 && !regnPa && !tyst && parkScen) faglar(); } catch { /* inget ljud */ }
+}
+
 // för testerna: vilka filer som laddats och vilka som inte gick
 window.__ctSound = {
   status: () => ({
     ctx: !!ac, muted, musicOff, miljoOff, miljo: mNamn, miljoV: mCur ? mCur.g.gain.value : 0, miljoGodkanda: [...MILJO_GODKANDA],
-    miljoDuck: miljoDuck ? miljoDuck.gain.value : 1, miljoBus: miljoBus ? miljoBus.gain.value : 0, spelade: { ...spelade }, music: curName, spelar, musikBus: musicBus ? musicBus.gain.value : 0, musikV: cur ? cur.g.gain.value : 0, master: master ? master.gain.value : 0,
+    miljoDuck: miljoDuck ? miljoDuck.gain.value : 1, regn: regnPa, regnSpelar: !!rCur?.src, regnV: rCur?.g ? rCur.g.gain.value : 0, parkG: parkG ? parkG.gain.value : 1, faglar: !!ac && ac.currentTime < fagelT, miljoBus: miljoBus ? miljoBus.gain.value : 0, spelade: { ...spelade }, music: curName, spelar, musikBus: musicBus ? musicBus.gain.value : 0, musikV: cur ? cur.g.gain.value : 0, master: master ? master.gain.value : 0,
     loaded: Object.keys(buf).filter((k) => buf[k]), failed: Object.keys(buf).filter((k) => !buf[k]),
     loops: Object.fromEntries(Object.entries(loops).map(([n, L]) => [n, L.lv || 0])),
     loopSynth: Object.fromEntries(Object.entries(loops).map(([n, L]) => [n, L.synth])),

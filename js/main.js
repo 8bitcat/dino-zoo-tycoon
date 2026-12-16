@@ -2,7 +2,7 @@
 // bråkskala, aldrig suddigt), så att UI-höjden blir ca 225–250 pixlar. Parken ritas med samma skala × zoom (1–3).
 // Scenerna: start → spelet. Ovanpå ligger rutorna i menus.js och guiden i guide.js.
 import { ui, C, text, tw, nine } from './gui.js';
-import { unlockAudio, play, music } from './sound.js';
+import { unlockAudio, play, music, regn } from './sound.js';
 import { L, LANG } from './i18n.js';
 import { newSave, makeSim, fixSave, incubCount } from './sim.js';
 import { makeGame } from './game.js';
@@ -67,6 +67,8 @@ const G = {
     G.sim = makeSim(G.s, {
       owns, L, sound: play,
       researchBoost: () => 1,
+      // regnskuren kommer bara i ens egen park, efter guiden och från parknivå 2
+      regnOk: () => G.sceneName === 'game' && !G.guide?.active && G.s.lvl >= 2,
       on: (ev, a) => G.onSim(ev, a),
     });
     bindGive((r) => G.sim.give(r));
@@ -84,9 +86,9 @@ const G = {
   goto(name) {
     G.menus.closeAll();
     G.sceneName = name;
-    if (name === 'game') { G.game = makeGame(G); G.scene = G.game; music('dag'); G.V?.nu(); }
-    else if (name === 'visit' && G.visiting) { G.game = makeGame(G, { visit: G.visiting }); G.scene = G.game; music('dag'); G.V?.nu(); }
-    else { G.persist(); G.scene = makeStart(G); music('meny'); }
+    if (name === 'game') { G.game = makeGame(G); G.scene = G.game; music('dag'); regn(!!G.sim?.regn.pa, true); G.V?.nu(); }
+    else if (name === 'visit' && G.visiting) { G.game = makeGame(G, { visit: G.visiting }); G.scene = G.game; music('dag'); regn(false, true); G.V?.nu(); }
+    else { G.persist(); G.scene = makeStart(G); music('meny'); regn(false, true); }
     window.__dz.scene = name;
   },
   openPause() { G.menus.show('pause'); },
@@ -121,6 +123,17 @@ const G = {
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
     if (ev === 'grown') { G.game?.toast(L(['{0} is all grown up!', '{0} är fullvuxen!'], a.name)); }
     if (ev === 'day') { G.persist(); }
+    // regnskuren (Carl 16 dec)
+    if (ev === 'regn' && a.pa) {
+      regn(true);
+      const tak = G.s.objs.some((o) => o.k === 'bench_roof');
+      G.game?.toast(tak ? L(['A rain shower! The guests run for cover.', 'En regnskur! Gästerna springer under tak.']) : L(['A rain shower! The guests run for cover. Covered benches keep them dry.', 'En regnskur! Gästerna springer under tak. Bänkar med tak håller dem torra.']), 5);
+      G.st8('regnskur');
+    }
+    if (ev === 'regn' && !a.pa) {
+      regn(false); play('cheer');
+      G.game?.toast(a.dricks > 0 ? L(['The shower is over! Dry guests tipped you {0} coins.', 'Skuren är över! Torra gäster gav {0} mynt i dricks.'], a.dricks) : L(['The shower is over! The sun is back.', 'Skuren är över! Solen är tillbaka.']), 4);
+    }
   },
 };
 window.__dz = { G, scene: null, prog };
