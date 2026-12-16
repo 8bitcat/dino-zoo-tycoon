@@ -37,7 +37,10 @@ Pusha alltid som 8bitcat utan att byta gh-konto (slapp.mjs gör det själv):
    App Review och uppdaterar sig själv till 1.0.1 vid första starten. Nästa App Store-bygge får rättningen inbakad.
    Prov: `node tools/ljud-status0-prov.mjs`. Lyssna på telefonen (musik + effekter) när 1.0 är ute eller i TestFlight.
 
-1. **AI-ljuden: PAUSADE 15 dec 22:20 (tornet, Carl: «pausa så vi kan flytta allt»).** GPU-jobbet job-000138
+1. **Ny, lugn bakgrundsmusik + AI-ljuden (16 dec 08:10, Carl: «för stressiga låtar … låtar i bakgrunden»).** job-000138
+   startat igen med nya musikpromptar: `meny`, `dag` och `kvall` (parken 18–06), 70–90 bpm utan trummor, -20 LUFS, och
+   musiken på v 0,13 i `js/sound.js` (6 LU under effekterna, `node tools/musik-prov.mjs`). Släppvakten släpper
+   «Ny, lugnare bakgrundsmusik» när kontroll och prov är godkända. Historik: **PAUSADE 15 dec 22:20 (tornet, Carl: «pausa så vi kan flytta allt»).** GPU-jobbet job-000138
    (`gpu:51`) står som PAUSED i kön, och ingen ljudprocess eller vakt kör. Inget ljud hann göras, eftersom jobbet
    aldrig kom fram i kön. Skripten ligger i [`tools/ljud/`](tools/ljud/README.md) (3 låtar + 28 ljud).
    **Starta igen i den här ordningen:**

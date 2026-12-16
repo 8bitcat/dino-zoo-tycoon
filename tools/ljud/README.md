@@ -7,7 +7,7 @@ All musik och alla effekter görs av vår lokala AI på grafikkortet: **ACE-Step
 
 | Del | Antal | Modell | Skript |
 |---|---|---|---|
-| Musik: `dag` (slinga i parken), `meny` (titel, slinga), `klack` (kläckjingel) | 3 låtar, 7 tagningar | ACE-Step | `gen_dz_musik.py` |
+| Musik: `meny` (titel), `dag` och `kvall` (parken, kvällslåten 18–06), `klack` (kläckjingel). Lugn bakgrundsmusik, 70–90 bpm, inga trummor, -20 LUFS (Carl 16 dec: «för stressiga … låtar i bakgrunden») | 4 låtar, 9 tagningar | ACE-Step | `gen_dz_musik.py` |
 | Effekter: 10 dinoljud (vrål, kvitter, tugg, äggknack, kläckning, mutant, plask, staket, jubel, sop) + 18 grundljud | 28 ljud × 3 varianter | Stable Audio Open | `gen_dz_sfx.py`, promptarna i `dz_promptar.py` |
 | Val, trimning, kodning till `audio/`, `audio/README.md`, kontroll | – | ingen GPU | `dz_valj.py auto` |
 
@@ -17,7 +17,9 @@ Alla 28 effekter ersätter de som lånades från Mobilfabriken och Pizzerian i 1
 ## Jobbet i GPU-kön
 
 - **job-000138, `gpu:51`** i `D:\GamesProjects\_lock\KO.md`, lagt 15 dec 2026.
-- **PAUSED sedan 15 dec 22:20.** Tornet pausade allt för flytten till C:. Inget ljud hann göras.
+- **Startat igen 16 dec 08:10** med de nya, lugna musikpromptarna (meny, dag, kväll). Släppvakten kör ljudprovet,
+  `tools/musik-prov.mjs` och spelprovet och släpper sedan «Ny, lugnare bakgrundsmusik».
+- Var PAUSED 15 dec 22:20–16 dec 08:10. Tornet pausade allt för flytten till C:. Inget ljud hann göras.
   Starta igen med kommandona i HANDOVER.md: `jobb.mjs fortsätt job-000138`, sedan `dz_start.cmd gpu:51` och
   `slapp_nar_klart.sh tools/ljud/ut/kedja.log`, båda fristående.
 - `dz_start.cmd` väntar själv på sin tur (`jobb.mjs kor`) och kör `dz_kedja.sh` på grafikkortet (vakt var 5:e minut,
