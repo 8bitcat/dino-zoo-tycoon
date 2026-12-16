@@ -1,8 +1,8 @@
 // Miljöprov (16 dec, ljudvalet): parkens miljöljud och de små ljuden från dinosaurierna och gästerna.
-//  1. Utan godkända slingor (som i appen nu): parken spelar dag-låten, inget miljöljud, ingen Parkljud-knapp.
-//  2. Med testslingor (?test=1&miljo=…, filerna kopieras tillfälligt till audio/miljo/ från D:\GamesProjects\miljoljud
-//     och tas bort efteråt): parken spelar slingan i stället för dag-låten på MILJO_V, kvällsslingan när ?kvall=1,
-//     ducking när en effekt spelas, Parkljud av/på, menyn tystar slingan.
+//  1. Utan godkända slingor (?miljo=ingen, som före Carls OK): parken spelar dag-låten, inget miljöljud, ingen Parkljud-knapp.
+//  2. Som i appen (Carl godkände zoo-1 och zoo-kvall-1 16 dec): parken spelar slingan i stället för dag-låten på MILJO_V,
+//     kvällsslingan när ?kvall=1, ducking när en effekt spelas, Parkljud av/på, menyn tystar slingan.
+//     Bara godkända slingor (och regnskurens två ljud) ligger i audio/miljo.
 //  3. Djur- och gästljuden: alla varianter laddas, spärren släpper bara fram ett djurläte per KAT_PAUS.
 // node tools/miljo-prov.mjs
 import { chromium } from 'playwright';
@@ -12,19 +12,20 @@ import { fileURLToPath } from 'node:url';
 import { startServer } from './serve.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LIB = 'D:/GamesProjects/miljoljud/inspelat';
 const DIR = path.join(ROOT, 'audio/miljo');
 const fel = [];
 const ok = (villkor, text) => { console.log(`${villkor ? '✓' : '✗'} ${text}`); if (!villkor) fel.push(text); };
 const src = fs.readFileSync(path.join(ROOT, 'js/sound.js'), 'utf8');
 const MILJO_V = Number(/const MILJO_V = ([\d.]+)/.exec(src)[1]);
-ok(/const MILJO_GODKANDA = \[\];/.test(src), 'inga slingor godkända i koden (Carl har inte tryckt OK än)');
-ok(!fs.existsSync(DIR) || !fs.readdirSync(DIR).length, 'audio/miljo är tom: inga ogodkända slingor följer med appen');
+const GODK = /const MILJO_GODKANDA = '([\w -]+)'\.split/.exec(src)?.[1].split(' ') || [];
+ok(GODK.join() === 'zoo-1,zoo-kvall-1', `godkända slingor i koden: ${GODK.join(', ')} (Carls OK 16 dec: zoo-1, zoo-kvall-1)`);
+const REGNFILER = (/const REGN_FILER = '([\w -]+)'\.split/.exec(src)?.[1] || '').split(' ').filter(Boolean);
+const iMappen = fs.existsSync(DIR) ? fs.readdirSync(DIR).map((f) => f.replace(/\.m4a$/, '')).sort() : [];
+ok(iMappen.join() === [...GODK, ...REGNFILER].sort().join(), `audio/miljo har bara godkända slingor och regnskurens ljud (${iMappen.join(', ')})`);
 
 const PORT = 9100 + Math.floor(Math.random() * 700);
 const srv = await startServer(PORT);
 const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const testfiler = [];
 async function sida(q) {
   const pg = await br.newPage({ viewport: { width: 844, height: 390 } });
   const jsfel = [];
@@ -39,7 +40,7 @@ async function sida(q) {
 try {
   // ---- 1. som i appen nu ----
   {
-    const { pg, jsfel, vanta } = await sida('');
+    const { pg, jsfel, vanta } = await sida('&miljo=ingen');
     await pg.evaluate(() => window.__dz.G.goto('game'));
     const s = await vanta((x) => x.spelar === 'dag' && x.musikV > 0.03);
     ok(s.spelar === 'dag' && !s.miljo, `utan godkända slingor spelar parken dag-låten (${s.spelar}), miljöljud: ${s.miljo || 'inget'}`);
@@ -64,16 +65,10 @@ try {
     ok(!jsfel.length, `inga JS-fel${jsfel.length ? ': ' + jsfel.join(' | ') : ''}`);
     await pg.close();
   }
-  // ---- 2. med testslingor ----
-  fs.mkdirSync(DIR, { recursive: true });
-  for (const f of ['zoo-1', 'zoo-kvall-1']) {
-    const k = path.join(LIB, f + '.m4a');
-    if (!fs.existsSync(k)) { console.log(`  (${f}.m4a finns inte i biblioteket, hoppar över)`); continue; }
-    fs.copyFileSync(k, path.join(DIR, f + '.m4a')); testfiler.push(f);
-  }
+  // ---- 2. som i appen: de godkända slingorna ----
   for (const kvall of [false, true]) {
-    const { pg, jsfel, st, vanta } = await sida(`&miljo=${testfiler.join(',')}&kvall=${kvall ? 1 : 0}`);
-    const vantad = kvall && testfiler.includes('zoo-kvall-1') ? 'zoo-kvall-1' : 'zoo-1';
+    const { pg, jsfel, st, vanta } = await sida(`&kvall=${kvall ? 1 : 0}`);
+    const vantad = kvall ? 'zoo-kvall-1' : 'zoo-1';
     await pg.evaluate(() => window.__dz.G.goto('game'));
     let s = await vanta((x) => x.miljo === vantad && x.miljoV > MILJO_V * 0.95, MILJO_V);
     ok(s.miljo === vantad && !s.spelar, `parken ${kvall ? 'på kvällen' : 'på dagen'}: ${s.miljo} i stället för dag-låten (låt: ${s.spelar || 'ingen'}), volym ${s.miljoV.toFixed(3)} (MILJO_V ${MILJO_V})`);
@@ -95,8 +90,6 @@ try {
     await pg.close();
   }
 } finally {
-  for (const f of testfiler) fs.rmSync(path.join(DIR, f + '.m4a'), { force: true });
-  try { if (!fs.readdirSync(DIR).length) fs.rmdirSync(DIR); } catch { /* ok */ }
   await br.close(); srv.close();
 }
 console.log(fel.length ? `✗ ${fel.length} fel` : '✓ miljöprovet godkänt');

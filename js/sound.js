@@ -71,9 +71,11 @@ const MUSIC = { dag: { f: 'dag', v: 0.045 }, meny: { f: 'meny', v: 0.09 } };
 // hamnar då ~-48 LUFS i högtalaren, 12–13 dB under effekterna (median av högsta M -35,5). Medan en effekt spelas sänks
 // slingan till MILJO_DUCK (-6 dB) så att den aldrig maskerar klick, kassa, röster och djur. Se BESLUT.md.
 const MILJO = { dag: 'zoo-1 zoo-2'.split(' '), kvall: 'zoo-kvall-1 zoo-kvall-2'.split(' ') };   // inte som ['a', 'b']: i18n-extract tar sådana par för texter
-const MILJO_GODKANDA = [];
-// bara proven (?test=1&miljo=a,b) kan låtsas att slingor är godkända; filerna finns ändå inte i appen förrän Carl sagt OK
-try { const q = /[?&]test=1/.test(location.search) && /[?&]miljo=([\w,-]+)/.exec(location.search); if (q) MILJO_GODKANDA.push(...q[1].split(',')); } catch { /* ok */ }
+// Carl tryckte «Ja, lägg in» 16 dec 23:19 för zoo-1 (dag) och zoo-kvall-1 (kväll). zoo-2 och zoo-kvall-2 är inte godkända.
+// Slingan «djurpark» ur ljudbiblioteket ska inte med (Carls kommentar), och syrsorna behövs inte när kvällsslingan finns.
+const MILJO_GODKANDA = 'zoo-1 zoo-kvall-1'.split(' ');
+// bara proven (?test=1&miljo=a,b) kan byta listan (miljo=ingen: som innan Carl sagt OK)
+try { const q = /[?&]test=1/.test(location.search) && /[?&]miljo=([\w,-]+)/.exec(location.search); if (q) MILJO_GODKANDA.splice(0, 99, ...q[1].split(',').filter((f) => f !== 'ingen')); } catch { /* ok */ }
 const MILJO_V = 0.065, MILJO_FADE = 2.5;
 const MILJO_DUCK = 0.5;
 const godkand = (f) => MILJO_GODKANDA.includes(f);
