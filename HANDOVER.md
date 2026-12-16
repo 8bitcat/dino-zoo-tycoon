@@ -12,7 +12,7 @@ parker som gäst. Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](B
 | App Store Connect | «Dino Zoo Tycoon», Apple ID 6846571814, `io.eightbitcat.dinotycoon` | texter på 15 språk, 36 skärmbilder, App Privacy, gratis, inte Kina |
 | Köp i appen | `app/tools/asc-iap.mjs` | 7 köp READY_TO_SUBMIT, skickas med 1.0 |
 | Bygge | `ios-linux/` (xtool i WSL) | 1.0 (1) VALID, i TestFlight (IN_BETA_TESTING), inskickad till App Review 15 dec (reviewSubmission 83ba48cd-ecc2-44f3-8b77-a9e73b35afa9) med alla 7 köp, AFTER_APPROVAL |
-| Självuppdatering | GitHub Pages `8bitcat/dino-zoo-tycoon`, `version.json` | 1.0.0 |
+| Självuppdatering | GitHub Pages `8bitcat/dino-zoo-tycoon`, `version.json` | 1.0.1 (16 dec, «Ljudet spelas nu på iPhone»: status 0-rättningen) |
 | Server | `server/` → `dinotycoon.8bitcat.io` (Cloudflare) | push (Hub) + Spela ihop (Vanner/Rum) + demovännen DNZDEMAX; test.mjs och test-vanner-live.mjs godkända |
 | Statistik | stats8 (`dino-zoo-tycoon`) | i spelet från 1.0 |
 
@@ -32,6 +32,10 @@ Pusha alltid som 8bitcat utan att byta gh-konto (slapp.mjs gör det själv):
 `T=$(gh auth token --user 8bitcat); git -c credential.helper= -c "credential.helper=!f() { echo username=x-access-token; echo password=$T; }; f" push origin HEAD:main`
 
 ## Kvar att göra
+
+0. **Ljudet på iPhone (16 dec):** rättat i `js/sound.js` (50a9e20) och släppt som 1.0.1. 1.0 bygge 1 ligger kvar i
+   App Review och uppdaterar sig själv till 1.0.1 vid första starten. Nästa App Store-bygge får rättningen inbakad.
+   Prov: `node tools/ljud-status0-prov.mjs`. Lyssna på telefonen (musik + effekter) när 1.0 är ute eller i TestFlight.
 
 1. **AI-ljuden: PAUSADE 15 dec 22:20 (tornet, Carl: «pausa så vi kan flytta allt»).** GPU-jobbet job-000138
    (`gpu:51`) står som PAUSED i kön, och ingen ljudprocess eller vakt kör. Inget ljud hann göras, eftersom jobbet
