@@ -1,6 +1,6 @@
 {
-  "version": "1.0.8",
-  "title": "Animationer: byggpuff, kvällsljus, köer och nivåfirande",
-  "zip": "app-paket/dinozoo-1.0.8.zip",
-  "sha256": "6802f0bb49c4f1708dfcf08e62c558a9ed39c87e9d9fed39906921055d4b57e2"
+  "version": "1.0.9",
+  "title": "Dagens uppdrag, rymningslarm och mätning",
+  "zip": "app-paket/dinozoo-1.0.9.zip",
+  "sha256": "76286f6ff7b2db6507b451743d9e9f620da2eeab8b8b8c235c6df7ec13fd3773"
 }
