@@ -602,4 +602,13 @@ export default {
   "Nest: {0} % chance of a mutant egg": "Pesä: {0} % mahdollisuus mutanttimunaan",
   "Safari jeep": "Safarijeeppi",
   "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safarijeeppi lähtee! Vieraat ajavat aitausten ohi – ja maksavat lipun.",
+  "Dino Zoo Tycoon – free on the App Store": "Dino Zoo Tycoon – ilmainen App Storessa",
+  "My dino park": "Oma dinopuisto",
+  "New photo": "Uusi kuva",
+  "Park photo": "Puistokuva",
+  "Share a picture of your park – it comes with a link to the game.": "Jaa kuva puistostasi – mukana linkki peliin.",
+  "The picture is saved – the link to the game is shared.": "Kuva on tallennettu – linkki peliin jaetaan.",
+  "{0} dinosaurs · {1} species": "{0} dinosaurusta · {1} lajia",
+  "{0} guests today · level {1}": "{0} vierasta tänään · taso {1}",
+  "{0}'s park": "Puisto: {0}",
 };

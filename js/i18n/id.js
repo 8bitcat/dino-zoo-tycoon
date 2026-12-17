@@ -602,4 +602,13 @@ export default {
   "Nest: {0} % chance of a mutant egg": "Sarang: {0} % peluang telur mutan",
   "Safari jeep": "Jip safari",
   "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Jip safari berangkat! Pengunjung melewati kandang – dan membayar tiketnya.",
+  "Dino Zoo Tycoon – free on the App Store": "Dino Zoo Tycoon – gratis di App Store",
+  "My dino park": "Taman dinoku",
+  "New photo": "Foto baru",
+  "Park photo": "Foto taman",
+  "Share a picture of your park – it comes with a link to the game.": "Bagikan foto tamanmu – disertai tautan ke game.",
+  "The picture is saved – the link to the game is shared.": "Foto tersimpan – tautan ke game dibagikan.",
+  "{0} dinosaurs · {1} species": "{0} dinosaurus · {1} spesies",
+  "{0} guests today · level {1}": "{0} pengunjung hari ini · level {1}",
+  "{0}'s park": "Taman {0}",
 };

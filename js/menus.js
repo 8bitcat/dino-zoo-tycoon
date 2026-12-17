@@ -15,6 +15,7 @@ import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
 import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
 import { APP_STORE_ID, VERSION } from './config.js';
+import { parkFoto, delaFoto } from './foto.js';
 import { quests, questDef, questProg, questDone, QUEST_AMBER, QUEST_BONUS } from './uppdrag.js';
 
 const sexIcon = (d) => (d.sex === 'm' ? 'male' : 'female');
@@ -727,13 +728,32 @@ export function makeMenus(G) {
 
   // ========== PAUS OCH INSTÄLLNINGAR ==========
   DRAW.pause = (c) => {
-    const r = box(c, 220, 176, L(['Paused', 'Paus']));
+    const r = box(c, 220, 200, L(['Paused', 'Paus']));
     const b = (i, lbl, f, o = {}) => button(c, r.x, r.y + i * 26, r.w, 22, lbl, f, o);
     b(0, L(['Continue', 'Fortsätt']), () => M.closeAll(), { color: 'green', icon: 'play' });
     b(1, L(['Settings', 'Inställningar']), () => M.show('settings'), { icon: 'settings' });
-    b(2, L(['Tell a friend', 'Tipsa en vän']), () => G.share(), { icon: 'share' });
-    b(3, L(['More games', 'Fler spel']), () => M.show('more'), { icon: 'more' });
-    b(4, L(['Main menu', 'Till start']), () => { M.closeAll(); G.goto('start'); }, { icon: 'back' });
+    b(2, L(['Park photo', 'Parkbild']), () => { foto = null; M.show('foto'); G.st8('parkfoto'); }, { icon: 'camera', name: 'pause_foto' });
+    b(3, L(['Tell a friend', 'Tipsa en vän']), () => G.share(), { icon: 'share' });
+    b(4, L(['More games', 'Fler spel']), () => M.show('more'), { icon: 'more' });
+    b(5, L(['Main menu', 'Till start']), () => { M.closeAll(); G.goto('start'); }, { icon: 'back' });
+  };
+  // ========== PARKBILDEN (rapportens del 32) ==========
+  let foto = null, fotoDelar = false;
+  DRAW.foto = (c) => {
+    const r = box(c, 400, 196, L(['Park photo', 'Parkbild']));
+    if (!foto) foto = parkFoto(G);
+    // förhandsbilden i halv storlek (utjämnad, bara som tumnagel)
+    const pw = foto.width >> 1, ph = foto.height >> 1;
+    c.save(); c.imageSmoothingEnabled = true; c.drawImage(foto, r.x, r.y, pw, ph); c.restore();
+    const x = r.x + pw + 10, w = r.w - pw - 10;
+    para(c, L(['Share a picture of your park – it comes with a link to the game.', 'Dela en bild av din park – den skickas med en länk till spelet.']), x, r.y + 2, w, { color: C.ink });
+    button(c, x, r.y + 64, w, 24, L(['Share', 'Dela']), async () => {
+      if (fotoDelar) return; fotoDelar = true;
+      const q = await delaFoto(G, foto); fotoDelar = false;
+      if (q === 'delad') G.st8('parkfoto_delad');
+      if (q === 'lank') G.toast(L(['The picture is saved – the link to the game is shared.', 'Bilden är sparad – länken till spelet delas.']));
+    }, { color: 'green', icon: 'share', name: 'foto_dela' });
+    button(c, x, r.y + 94, w, 22, L(['New photo', 'Ny bild']), () => { foto = parkFoto(G); }, { icon: 'camera', name: 'foto_ny' });
   };
   DRAW.settings = (c) => {
     const r = box(c, 380, 200, L(['Settings', 'Inställningar']));

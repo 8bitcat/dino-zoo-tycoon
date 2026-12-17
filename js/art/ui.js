@@ -243,6 +243,7 @@ I('hand', ['.....UU.......', '....UJJT......', '....UJJT......', '....UJJT......
 I('music', ['......DDDDDD.', '......DCCCCD.', '......DDDDDD.', '......D....D.', '......D....D.', '......D....D.', '......D....D.', '...DDDD.DDDD.', '..DCCDD.DCCD.', '..DDDDD.DDDD.', '...DDD...DD..'], null, 1, 3);
 I('sound', ['......S.......', '.....SS...Z...', '....SSS....Z..', '.SSSSSS.Z..Z..', '.sSSSSz..Z..Z.', '.sSSSSz..Z..Z.', '.SSSSSz..Z..Z.', '.zzzSSz.Z..Z..', '....SSz....Z..', '.....Sz...Z...', '......z.......'], null, 1, 3);
 I('bell', ['......oo......', '.....yYYo.....', '....yYYYYo....', '...yYWYYYYo...', '...yYWYYYYo...', '...yYYYYYYo...', '...yYYYYYYo...', '..yYYYYYYYYo..', '.yYYYYYYYYYYo.', '.oooooooooooO.', '.....OYYO.....', '......OO......'], null, 1, 2);
+I('camera', ['....zzz.......', '.ZZZZZZZZZZZ..', '.ZssssssssyZ..', '.ZsskkkkkssZ..', '.ZskkiiKkksZ..', '.ZskiiKKkksZ..', '.ZskkKKkkksZ..', '.ZsskkkkkssZ..', '.ZsssssssssZ..', '.ZZZZZZZZZZZ..'], null, 1, 3);
 I('share', ['.....lL.......', '....lLLL......', '...lLLLLL.....', '.....LL.......', '.....LL.......', '.LLL.LL.LLL...', '.LL..LL..LL...', '.LL......LL...', '.LL......LL...', '.LL......Ln...', '.LLLLLLLLLn...', '.nnnnnnnnnn...'], null, 2, 2);
 I('more', ['.ZZ...ZZ...ZZ.', 'ZzzZ.ZzzZ.ZzzZ', 'ZzzZ.ZzzZ.ZzzZ', '.ZZ...ZZ...ZZ.'], { ...L, Z: TRA[3], z: TRA[2] }, 1, 6);
 I('menu', ['tttttttttttt', 'uuuuuuuuuuuv', 'wwwwwwwwwwww', '............', 'tttttttttttt', 'uuuuuuuuuuuv', 'wwwwwwwwwwww', '............', 'tttttttttttt', 'uuuuuuuuuuuv', 'wwwwwwwwwwww'], null, 2, 3);

@@ -602,4 +602,13 @@ export default {
   "Nest: {0} % chance of a mutant egg": "Hnízdo: {0} % šance na mutantní vejce",
   "Safari jeep": "Safari džíp",
   "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safari džíp vyráží! Návštěvníci projíždějí kolem výběhů – a platí za lístek.",
+  "Dino Zoo Tycoon – free on the App Store": "Dino Zoo Tycoon – zdarma v App Storu",
+  "My dino park": "Můj dinopark",
+  "New photo": "Nová fotka",
+  "Park photo": "Fotka parku",
+  "Share a picture of your park – it comes with a link to the game.": "Sdílej fotku svého parku – s odkazem na hru.",
+  "The picture is saved – the link to the game is shared.": "Fotka je uložená – odkaz na hru se sdílí.",
+  "{0} dinosaurs · {1} species": "{0} dinosaurů · {1} druhů",
+  "{0} guests today · level {1}": "{0} návštěvníků dnes · úroveň {1}",
+  "{0}'s park": "Park: {0}",
 };

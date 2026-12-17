@@ -242,6 +242,16 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const again = await ev(() => window.__dz.G.sim.act('build', 'statue_gold', 1, 1));
     if (again.ok) { fel++; console.log('FEL: andra guldstatyn gick att bygga'); }
   }
+  // ---- parkbilden (del 32) ----
+  if (want('foto')) {
+    await show('pause'); await shot('foto-paus');
+    await tap('pause_foto', 900); await shot('foto');
+    const b64 = await ev(async () => { const F = await import('/js/foto.js'); const c = F.storFoto(F.parkFoto(window.__dz.G)); return c.toDataURL('image/png').split(',')[1]; });
+    fs.writeFileSync(path.join(OUT, `parkfoto-${W}.png`), Buffer.from(b64, 'base64'));
+    const q = await ev(async () => { const F = await import('/js/foto.js'); return F.delaFoto(window.__dz.G, F.parkFoto(window.__dz.G)); });
+    console.log(W, 'parkbild delad:', q); if (!['delad', 'lank', 'avbruten'].includes(q)) { fel++; console.log('FEL: delningen'); }
+    await closeAll();
+  }
   // ---- safarijeepen (del 31) ----
   if (want('safari')) {
     const info = await ev(async () => {

@@ -602,4 +602,13 @@ export default {
   "Nest: {0} % chance of a mutant egg": "Yuva: %{0} mutant yumurta şansı",
   "Safari jeep": "Safari cipi",
   "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safari cipi yola çıktı! Ziyaretçiler alanların yanından geçer ve bileti öder.",
+  "Dino Zoo Tycoon – free on the App Store": "Dino Zoo Tycoon – App Store'da ücretsiz",
+  "My dino park": "Dino parkım",
+  "New photo": "Yeni fotoğraf",
+  "Park photo": "Park fotoğrafı",
+  "Share a picture of your park – it comes with a link to the game.": "Parkının fotoğrafını paylaş – oyunun bağlantısıyla birlikte.",
+  "The picture is saved – the link to the game is shared.": "Fotoğraf kaydedildi – oyunun bağlantısı paylaşılıyor.",
+  "{0} dinosaurs · {1} species": "{0} dinozor · {1} tür",
+  "{0} guests today · level {1}": "Bugün {0} ziyaretçi · seviye {1}",
+  "{0}'s park": "Park: {0}",
 };
