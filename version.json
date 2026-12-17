@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "title": "Vinterparken: snö, Julmarknad och vinterägget",
-  "zip": "app-paket/dinozoo-1.1.0.zip",
-  "sha256": "c0f31b37ead1154520e37e83f2954e43143faa045d0d6d7d20806bff665fcd3f"
+  "version": "1.1.1",
+  "title": "Kiosker med nivåer och priser",
+  "zip": "app-paket/dinozoo-1.1.1.zip",
+  "sha256": "0348619136429c54ca1fab382aeda93d3b21e2f5b31323a819d88fcb68bbdc2d"
 }
