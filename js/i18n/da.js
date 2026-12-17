@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 rugemaskine",
   "Mystery egg": "Mysterieæg",
   "Not found yet – mystery eggs hatch random species.": "Ikke fundet endnu – mysterieæg udklækker tilfældige arter.",
+  "Double Income": "Dobbelt indtjening",
+  "Kiosks and the entrance earn twice as much – forever": "Kiosker og indgang tjener dobbelt – for altid",
 };

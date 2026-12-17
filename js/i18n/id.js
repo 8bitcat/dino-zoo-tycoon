@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 inkubator",
   "Mystery egg": "Telur misteri",
   "Not found yet – mystery eggs hatch random species.": "Belum ditemukan – telur misteri menetaskan spesies acak.",
+  "Double Income": "Pendapatan ganda",
+  "Kiosks and the entrance earn twice as much – forever": "Kios dan pintu masuk dapat dua kali lipat – selamanya",
 };

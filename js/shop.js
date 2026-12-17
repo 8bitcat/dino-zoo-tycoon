@@ -2,7 +2,7 @@
 // Produkterna skapas i App Store Connect med app/tools/asc-iap.mjs (id io.eightbitcat.dinotycoon.<nyckel>).
 // Engångsköpen går att återställa; kassapåsarna är förbrukningsköp och bokförs per transaktions-id, så att samma
 // köp aldrig ger kassa två gånger. Webben har inga köp ("Finns i appen"). ?testkop=1 låtsas köpa (testerna).
-import { kop, persistKop, grantProduct, PRODUCTS } from './kop.js';
+import { kop, persistKop, grantProduct, PRODUCTS, owns } from './kop.js';
 
 const PFX = 'io.eightbitcat.dinotycoon.';
 const consumable = (k) => !PRODUCTS[k]?.once;
@@ -13,6 +13,10 @@ const prices = {};
 const st8 = (h, x) => { try { window.stats8?.h(h, x); } catch { /* ingen statistik */ } };
 let kopPagar = false;                                    // ett köp via buy() pågår (statistiken räknar det där)
 export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
+// ett nytt köp som App Store inte har gett ut än (t.ex. under granskning) visas inte i appen, så att ingen trycker
+// på ett köp som inte går. Svarar App Store inte alls visas allt som förut.
+let prisKlar = false;
+export const finns = (k) => TEST || !plug() || !prisKlar || !!prices[k] || (PRODUCTS[k]?.once && owns(k));
 
 function book(tx) {
   const id = String(tx?.productIdentifier || '');
@@ -66,7 +70,7 @@ export function startShop(onBought) {
   if (!NP) return;
   try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) st8('kop', { produkt: k }); onBought?.(k); } }); } catch { /* ok */ }
   NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp' })
-    .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (PRODUCTS[k] && pr.priceString) prices[k] = pr.priceString; } onBought?.(null); })
+    .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (PRODUCTS[k] && pr.priceString) prices[k] = pr.priceString; } prisKlar = Object.keys(prices).length > 0; onBought?.(null); })
     .catch(() => {});
   setTimeout(() => { restore(true).then((n) => { if (n > 0) onBought?.(null); }).catch(() => {}); }, 3000);
 }

@@ -67,6 +67,7 @@ export function dinoName(sp) {
 // ---------- simuleringen ----------
 export function makeSim(s, hooks = {}) {
   const owns = hooks.owns || (() => false);
+  const intakt = (v) => (owns('dubbel') ? v * 2 : v);   // köpet Dubbel intäkt (rapportens del 39): gästen betalar samma, parken får dubbelt
   const emit = (ev, a) => hooks.on?.(ev, a);
   const sound = (k) => hooks.sound?.(k);
   // små läten (Carl 16 dec): artens storlek väljer lätet; sound.js spärrar så att bara ett djur i taget hörs
@@ -89,6 +90,7 @@ export function makeSim(s, hooks = {}) {
   // pris −2…+2 steg om 20 %. Intäkten räknas per kiosk och speldag.
   const shopPrice = (o) => Math.max(1, Math.round(BUILD[o.k].price * (1 + 0.25 * ((o.lvl || 1) - 1)) * (1 + 0.2 * (o.step || 0))));
   sim.shopPrice = shopPrice;
+  sim.intakt = intakt;
   function shopInk(o, n) { o.ink ||= { idag: 0, kidag: 0, igar: 0, kigar: 0 }; o.ink.idag += n; o.ink.kidag++; }
   sim.shopUpCost = (o) => (o.lvl || 1) >= 3 ? 0 : Math.round(BUILD[o.k].cost * ((o.lvl || 1) === 1 ? 1.5 : 3));
   function spend(n) { if (s.cash < n) return false; s.cash -= n; s.stats.costDay += n; return true; }
@@ -309,7 +311,7 @@ export function makeSim(s, hooks = {}) {
     };
     guests.push(g);
     s.stats.guestsTotal++;
-    earn(s.entry);
+    earn(intakt(s.entry));
   }
   function chooseGoal(g) {
     const here = [Math.floor(g.x / TS), Math.floor(g.y / TS)];
@@ -398,7 +400,7 @@ export function makeSim(s, hooks = {}) {
       const pris = shopPrice(o), step = o.step || 0;
       if (step > 0 && rnd() < 0.15 * step) { bubble(g, 'money'); g.happy -= 0.03; g.st = 'idle'; g.t = 1; if (rnd() < 0.3) sound('sigh'); return; }   // för dyrt
       if (g.money >= pris) {
-        g.money -= pris; earn(pris, g.x, g.y - 20); shopInk(o, pris);
+        g.money -= pris; earn(intakt(pris), g.x, g.y - 20); shopInk(o, intakt(pris));
         if (step < 0) g.happy = clamp(g.happy - 0.03 * step);   // billigt gör gästerna gladare
         if (b.sell === 'food') { g.hunger = 0; g.trash = 1 + ((rnd() * 2) | 0); }
         if (b.sell === 'drink') { g.thirst = 0; g.bladder += 0.25; g.trash = 2; }
@@ -415,7 +417,7 @@ export function makeSim(s, hooks = {}) {
       if (!regn.pa) { g.st = 'idle'; g.t = 0.3; return; }
       const b = BUILD[o.k];
       if (o.k === 'kiosk_drink' && !g.regnLask && g.money >= shopPrice(o)) {   // en varm Lavaläsk medan det regnar
-        const pris = shopPrice(o); g.money -= pris; earn(pris, g.x, g.y - 20); shopInk(o, pris); g.thirst = 0; g.bladder += 0.15; g.regnLask = true;
+        const pris = shopPrice(o); g.money -= pris; earn(intakt(pris), g.x, g.y - 20); shopInk(o, intakt(pris)); g.thirst = 0; g.bladder += 0.15; g.regnLask = true;
         g.trash = 2; g.trashT = 20 + rnd() * 20; regn.lask++; if (rnd() < 0.3) sound('coin');
       }
       g.skydd = o; g.t = 999;   // står kvar tills skuren är över (slutRegn)

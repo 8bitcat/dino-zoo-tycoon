@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 kuluçka",
   "Mystery egg": "Gizemli yumurta",
   "Not found yet – mystery eggs hatch random species.": "Henüz bulunmadı – gizemli yumurtalardan rastgele türler çıkar.",
+  "Double Income": "Çift gelir",
+  "Kiosks and the entrance earn twice as much – forever": "Büfeler ve giriş iki kat kazanır – sonsuza dek",
 };

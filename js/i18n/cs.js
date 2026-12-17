@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 inkubátor",
   "Mystery egg": "Tajemné vejce",
   "Not found yet – mystery eggs hatch random species.": "Zatím nenalezen – z tajemných vajec se líhnou náhodné druhy.",
+  "Double Income": "Dvojitý příjem",
+  "Kiosks and the entrance earn twice as much – forever": "Stánky a vstup vydělávají dvojnásob – navždy",
 };

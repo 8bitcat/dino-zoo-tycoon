@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 hautomo",
   "Mystery egg": "Mysteerimuna",
   "Not found yet – mystery eggs hatch random species.": "Ei vielä löydetty – mysteerimunista kuoriutuu satunnaisia lajeja.",
+  "Double Income": "Tuplatulot",
+  "Kiosks and the entrance earn twice as much – forever": "Kioskit ja sisäänkäynti tuottavat tuplasti – ikuisesti",
 };

@@ -262,6 +262,28 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     console.log(W, 'efter första boägget:', st); if (st !== 'starter') { fel++; console.log('FEL: startpaketet visades inte efter första boägget'); }
     await shot('kop-starter'); await closeAll();
   }
+  // ---- köpet Dubbel intäkt (del 39) ----
+  if (want('dubbel')) {
+    await closeAll();
+    await ev(() => window.__dz.G.openShop()); await sleep(500); await shot('dubbel-butik');
+    if (!(await pos('iap_dubbel'))) { fel++; console.log('FEL: Dubbel intäkt syns inte i butiken'); }
+    const fore = await ev(() => window.__dz.G.sim.intakt(12));
+    // listan rullar: den sista bärnstenspåsen ska gå att nå
+    const p0 = await pos('iap_amber4');
+    await page.mouse.move(W / 2, H * 0.6); await page.mouse.wheel(0, 400); await sleep(400);
+    const p1 = await pos('iap_amber4'); await shot('dubbel-butik-rullad');
+    console.log(W, 'bärnstensgruvan före/efter rullning:', p0 ? 'synlig' : 'dold', '→', p1 ? 'synlig' : 'dold');
+    if (!p1) { fel++; console.log('FEL: sista köpet går inte att nå'); }
+    await page.mouse.wheel(0, -400); await sleep(300);
+    await tap('iap_dubbel', 900); await closeAll();
+    const efter = await ev(() => window.__dz.G.sim.intakt(12));
+    const c0 = await ev(() => { const s = window.__dz.G.s; return { e: s.stats.earned || 0, g: s.stats.guestsTotal }; });
+    await sleep(15000);
+    const c1 = await ev(() => { const s = window.__dz.G.s; return { e: s.stats.earned || 0, g: s.stats.guestsTotal, entry: s.entry }; });
+    console.log(W, 'entrén före/efter köpet:', fore, '→', efter, '· 15 s:', c1.g - c0.g, 'gäster,', Math.round(c1.e - c0.e), 'mynt');
+    if (fore !== 12 || efter !== 24) { fel++; console.log('FEL: intäkten dubblas inte'); }
+    await ev(() => window.__dz.G.openShop()); await sleep(500); await shot('dubbel-agd'); await closeAll();
+  }
   // ---- parkbilden (del 32) ----
   if (want('foto')) {
     await show('pause'); await shot('foto-paus');

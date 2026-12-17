@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 broedmachine",
   "Mystery egg": "Mysterie-ei",
   "Not found yet – mystery eggs hatch random species.": "Nog niet gevonden – mysterie-eieren geven willekeurige soorten.",
+  "Double Income": "Dubbel inkomen",
+  "Kiosks and the entrance earn twice as much – forever": "Kiosken en ingang verdienen dubbel – voor altijd",
 };

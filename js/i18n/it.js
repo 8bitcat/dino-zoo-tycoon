@@ -614,4 +614,6 @@ export default {
   "+1 incubator": "+1 incubatrice",
   "Mystery egg": "Uovo misterioso",
   "Not found yet – mystery eggs hatch random species.": "Non ancora trovato: le uova misteriose schiudono specie a caso.",
+  "Double Income": "Entrate doppie",
+  "Kiosks and the entrance earn twice as much – forever": "Chioschi e ingresso guadagnano il doppio, per sempre",
 };

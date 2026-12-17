@@ -8,13 +8,15 @@ export const KOP_KEY = 'dinozoo.kop';
 export const PRODUCTS = {
   allt: { once: true, usd: '$4.99', amber: 300, gives: ['klackare'], n: ['Everything', 'Allt'], d: ['+1 incubator, eggs hatch twice as fast and 300 amber', '+1 kläckare, äggen kläcks dubbelt så fort och 300 bärnsten'], icon: 'crown' },
   starter: { once: true, usd: '$1.99', cash: 20000, amber: 50, egg: 'trike', n: ['Starter Pack', 'Startpaketet'], d: ['20,000 coins, a Triceratops egg and 50 amber', '20 000 mynt, ett Triceratopsägg och 50 bärnsten'], icon: 'egg' },
+  // rapportens del 39: kioskerna (även safarijeepen) och entrén tjänar dubbelt, för alltid
+  dubbel: { once: true, usd: '$2.99', n: ['Double Income', 'Dubbel intäkt'], d: ['Kiosks and the entrance earn twice as much – forever', 'Kioskerna och entrén tjänar dubbelt – för alltid'], icon: 'coin' },
   klackare: { once: true, usd: '$1.99', n: ['Extra Incubator', 'Extra kläckare'], d: ['Hatch one more egg at the same time', 'Kläck ett ägg till samtidigt'], icon: 'hatchery' },
   amber1: { usd: '$0.99', amber: 40, n: ['Handful of Amber', 'En näve bärnsten'], d: ['40 amber', '40 bärnsten'], icon: 'amber' },
   amber2: { usd: '$4.99', amber: 250, tag: 'pop', n: ['Bag of Amber', 'En påse bärnsten'], d: ['250 amber', '250 bärnsten'], icon: 'amber' },
   amber3: { usd: '$9.99', amber: 550, n: ['Chest of Amber', 'En kista bärnsten'], d: ['550 amber', '550 bärnsten'], icon: 'amber' },
   amber4: { usd: '$19.99', amber: 1200, tag: 'best', n: ['Amber Mine', 'En bärnstensgruva'], d: ['1,200 amber', '1 200 bärnsten'], icon: 'amber' },
 };
-export const ORDER = ['allt', 'starter', 'klackare', 'amber1', 'amber2', 'amber3', 'amber4'];
+export const ORDER = ['allt', 'dubbel', 'starter', 'klackare', 'amber1', 'amber2', 'amber3', 'amber4'];
 
 function read() {
   try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [], pend: k.pend || [] }; } catch { return { own: {}, tx: [], pend: [] }; }

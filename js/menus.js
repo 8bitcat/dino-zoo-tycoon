@@ -10,7 +10,7 @@ import { dinoIcon, dinoIconGold, eggCanvas, eggBig, dinoFrame, DINO_META, shellB
 import { logo } from './art/ui.js';
 import { play, setMuted, isMuted, setMusicOff, isMusicOff, setMiljoOff, isMiljoOff, hasMiljo, music } from './sound.js';
 import { PRODUCTS, ORDER, owns } from './kop.js';
-import { buy, restore, priceText, canBuy } from './shop.js';
+import { buy, restore, priceText, canBuy, finns } from './shop.js';
 import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
 import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
@@ -525,10 +525,15 @@ export function makeMenus(G) {
     text(c, L(ap.n), r.x + 26, top + 7, { big: true, color: own ? C.ink : C.cream });
     text(c, fit(L(ap.d), r.w - 130), r.x + 26, top + 21, { color: own ? C.ink2 : C.cream });
     shopBtn(c, 'allt', r.x + r.w - 92, top + 8, 86, 22);
-    const items = ORDER.filter((k) => k !== 'allt');
+    const items = ORDER.filter((k) => k !== 'allt' && finns(k));
+    // fler köp än som får plats: listan rullar (rapportens del 39), och en pil visar att det finns mer
+    const gTop = top + 42, gBot = r.y + r.h - 22, rows = Math.ceil(items.length / 2);
+    const sc = ui.scroll('shop', r.x, gTop - 3, r.w, gBot - gTop + 3, rows * 32 + 4);
+    ui.clip(c, r.x, gTop - 3, r.w, gBot - gTop + 3);
     items.forEach((k, i) => {
       const p = PRODUCTS[k], col = i % 2, row = Math.floor(i / 2);
-      const w = (r.w >> 1) - 2, x = r.x + col * (w + 4), y = top + 42 + row * 32;
+      const w = (r.w >> 1) - 2, x = r.x + col * (w + 4), y = gTop + row * 32 - sc.y;
+      if (y > gBot || y < gTop - 40) return;
       slot(c, x, y, w, 30);
       // hela texten: får den inte plats på en rad går andra raden in under ikonen
       const tw1 = w - 90, dl = wrap(L(p.d), tw1);
@@ -541,13 +546,15 @@ export function makeMenus(G) {
       // etiketten sitter i kortets hörn ovanför priset, så att namnet syns
       if (p.tag) { const tg = p.tag === 'pop' ? L(['Most popular', 'Populärast']) : L(['Best value', 'Bäst värde']); const tx = x + w - 4 - tw(tg) - 8; nine(c, 'tooltip', tx, y - 5, tw(tg) + 8, 11); text(c, tg, tx + 4, y - 3, { color: C.red }); }
     });
-    const yb = top + 42 + Math.ceil(items.length / 2) * 32 + 2;
+    ui.unclip(c);
+    if (sc.max > 0 && sc.y < sc.max - 2) { const ax = r.x + (r.w >> 1), ay = gBot - 6 + Math.round(Math.abs(Math.sin(M.t * 4)) * 2); c.fillStyle = C.ink; for (let k = 0; k < 4; k++) c.fillRect(ax - 3 + k, ay + k, 7 - 2 * k, 1); }
+    const yb = Math.min(gBot + 2, top + 42 + rows * 32 + 2);
     button(c, r.x, yb, 110, 18, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); G.toast(n === 'web' ? L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']) : n === 'error' ? L(['Could not reach the App Store', 'Kom inte åt App Store']) : L(['{0} purchases restored', '{0} köp återställda'], n)); }, { color: 'blue' });
     text(c, fit(L(['One-time purchases – no subscriptions. Purchases follow your Apple account.', 'Engångsköp – inga prenumerationer. Köpen följer ditt Apple-konto.']), r.w - 116), r.x + 116, yb + 5, { color: C.ink2 });
   };
   function shopBtn(c, k, x, y, w, h) {
     const p = PRODUCTS[k];
-    if (p.once && owns(k)) { button(c, x, y, w, h, L(['✓ Owned', '✓ Upplåst']), null, { color: 'yellow', disabled: true }); return; }
+    if (p.once && owns(k)) { const ol = L(['✓ Owned', '✓ Upplåst']), ob = tw(ol, true) <= w - 8; button(c, x, y, w, h, ob ? ol : fit(ol, w - 6), null, { color: 'yellow', disabled: true, big: ob }); return; }
     button(c, x, y, w, h, priceText(k), async () => {
       const r = await buy(k);
       if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
