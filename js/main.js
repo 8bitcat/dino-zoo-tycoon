@@ -16,7 +16,7 @@ import { startShop } from './shop.js';
 import { startNotify, canAsk } from './notify.js';
 import { makeGuide } from './guide.js';
 import { startSamspel } from './samspel.js';
-import { SPECIES, RARITY, FOODS } from './data.js';
+import { SPECIES, RARITY, FOODS, FENCES } from './data.js';
 import { addEnc, addObj, interior } from './world.js';
 
 startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
@@ -100,7 +100,7 @@ const G = {
   },
   openPause() { G.menus.show('pause'); },
   openShop(k = null) { G.menus.show('shop', k === 'eggs' ? 'eggs' : null); },
-  toast(m) { G.game?.toast(m); },
+  toast(m, life) { G.game?.toast(m, life); },
   happy(why) { prog.happy = (prog.happy || 0) + 1; happyMoment(why, Math.max(prog.days.length, prog.happy >= 3 ? 3 : 0)); },
   openUrl(u) { try { window.open(u, '_blank'); } catch { /* ok */ } },
   share() {
@@ -115,6 +115,9 @@ const G = {
   // startpaketet (G2): en gång, efter första framgången, från session 3, i 72 timmar
   maybeStarter() {
     if (owns('starter') || prog.starterShown || prog.sessions < 3 || !(G.s?.stats.hatched >= 1)) return;
+    // Triceratopsen i paketet behöver stenmur: sälj inte paketet förrän den går att flytta in (rapportens del 15)
+    const fv = FENCES[SPECIES.trike.fence];
+    if (fv?.need && !G.s.research.done.includes(fv.need) && !G.s.encs.some((e) => e.fence >= SPECIES.trike.fence)) return;
     prog.starterShown = Date.now(); writeJSON(PROG, prog);
     setTimeout(() => { if (!G.menus.open) { G.menus.show('starter'); G.st8('erbjudande_visat'); } }, 2500);
   },
@@ -123,11 +126,19 @@ const G = {
     if (ev === 'pop') G.game?.pop(a);
     if (ev === 'level') { play('fanfare'); G.menus.show('level', a); G.st8('niva', { niva: a }); G.happy('niva'); }
     if (ev === 'nestEgg') { play('kvitter'); G.game?.toast(L(['A nest has an egg! Tap the nest to collect it.', 'Ett bo har ett ägg! Tryck på boet för att plocka det.'])); }
-    if (ev === 'goal') { play('star'); G.game?.toast(L(['Goal reached – tap the goal bar for your reward!', 'Målet nått – tryck på målraden för belöningen!'])); }
+    if (ev === 'goal') { play('star'); G.game?.afterBuild?.(L(['Goal reached – tap the goal bar for your reward!', 'Målet nått – tryck på målraden för belöningen!'])); }
     if (ev === 'researched') { G.game?.toast(a.egg ? L(['Research done – a {0} egg is in the hatchery!', 'Forskningen klar – ett {0}-ägg ligger i kläckeriet!'], L(SPECIES[a.egg].n)) : L(['Research done: {0}', 'Forskningen klar: {0}'], L(a.n))); G.st8('forskning'); }
     if (ev === 'diet') { G.game?.toast(a.ok ? L(['Yum! {0} eats {1}.', 'Mums! {0} äter {1}.'], L(SPECIES[a.sp].n), L(FOODS[a.food].n).toLowerCase()) : L(['{0} sniffs it and walks away. Try another food!', '{0} nosar och går därifrån. Prova en annan mat!'], L(SPECIES[a.sp].n))); }
     if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
+    if (ev === 'pair' && !G.visiting) {
+      const n = L(SPECIES[a.sp].n);
+      G.game?.toast(!a.adult ? L(['A {0} pair! When they are grown up they lay eggs in a nest.', 'Ett {0}-par! När de är vuxna lägger de ägg i ett bo.'], n)
+        : a.nest ? L(['The {0} pair is grown up! Keep them happy and an egg comes in the nest.', '{0}-paret är vuxet! Håll dem glada så kommer ett ägg i boet.'], n)
+        : G.s.lvl >= 3 ? L(['The {0} pair is grown up! Build a nest in their enclosure to get eggs.', '{0}-paret är vuxet! Bygg ett bo i inhägnaden så får de ägg.'], n)
+        : L(['The {0} pair is grown up! Nests unlock at park level 3.', '{0}-paret är vuxet! Bon låses upp på parknivå 3.'], n), 6);
+      play('kvitter');
+    }
     if (ev === 'grown') { G.game?.toast(L(['{0} is all grown up!', '{0} är fullvuxen!'], a.name)); }
     if (ev === 'day') { G.persist(); }
     // regnskuren (Carl 16 dec)

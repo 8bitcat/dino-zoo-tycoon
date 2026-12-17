@@ -55,7 +55,7 @@ export function makeMenus(G) {
   };
 
   // ---------- belöningar ----------
-  G.reward = (r, title, sub) => M.show('reward', { r, title, sub });
+  G.reward = (r, title, sub, go) => M.show('reward', { r, title, sub, go });
   const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.egg ? ['egg', eggName(r.egg)] : null].filter(Boolean);
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
@@ -281,6 +281,7 @@ export function makeMenus(G) {
       text(c, tr.food ? `${L(FOODS[tr.food].n)}: ${tr.amt}/12` : L(['Empty', 'Tom']), fx, r.y + 14, { color: C.ink2 });
       bar(c, fx, r.y + 24, fw, tr.amt / 12, C.green2, 5);
       text(c, L(['Guess what they eat:', 'Gissa vad de äter:']), fx, r.y + 34);
+      ui.named.set('food_row', { x: fx, y: r.y + 44, w: FOOD_IDS.length * 42 - 2, h: 36 });
       FOOD_IDS.forEach((f, i) => {
         const x = fx + i * 42, y = r.y + 44;
         const ok = ds.some((d) => knows(s, d.sp, f)), bad = ds.length && ds.every((d) => wrongKnown(s, d.sp, f));
@@ -362,7 +363,7 @@ export function makeMenus(G) {
     const hasLab = s.objs.some((o) => o.k === 'lab');
     icon(c, 'research', r.x, r.y - 3); text(c, L(['{0} research points', '{0} forskningspoäng'], Math.floor(s.research.rp)), r.x + 18, r.y, { big: true });
     if (!hasLab) {
-      text(c, s.lvl >= 2 ? L(['Build the lab to earn research points.', 'Bygg labbet för att få forskningspoäng.']) : L(['The lab unlocks at park level 2.', 'Labbet låses upp på parknivå 2.']), r.x + 160, r.y + 1, { color: C.red });
+      text(c, fit(s.lvl >= 2 ? L(['Build the lab to earn points.', 'Bygg labbet för att få poäng.']) : L(['The lab unlocks at park level 2.', 'Labbet låses upp på parknivå 2.']), r.w - 160 - (s.lvl >= 2 ? 96 : 0)), r.x + 160, r.y + 1, { color: C.red });
       if (s.lvl >= 2) button(c, r.x + r.w - 90, r.y - 4, 90, 18, L(['Build lab', 'Bygg labb']), () => { M.closeAll(); G.game?.setMode('build'); G.game?.setTab('core'); G.game?.setTool('lab'); }, { color: 'green', name: 'go_lab' });
     } else text(c, L(['Scientists give more points. Every new species gives points too.', 'Forskare ger fler poäng. Varje ny art ger också poäng.']), r.x + 150, r.y + 1, { color: C.ink2 });
     const list = RESEARCH.slice().sort((a, b) => (s.research.done.includes(a.id) - s.research.done.includes(b.id)) || a.lvl - b.lvl || a.rp - b.rp);
@@ -676,7 +677,11 @@ export function makeMenus(G) {
     lines.forEach(([ic, t], i) => { const y = r.y + 14 + i * 20; if (ic === 'egg') img(c, eggCanvas(a.r.egg, {}), r.x + r.w / 2 - 50, y - 4); else icon(c, ic, r.x + r.w / 2 - 50, y); text(c, t, r.x + r.w / 2 - 28, y + 4, { big: true }); });
     a.conf ||= Array.from({ length: 24 }, () => ({ x: Math.random() * ui.W, y: -Math.random() * 60, v: 30 + Math.random() * 40, c: [C.gold, '#e8604c', '#86c04a', '#5a90dc'][(Math.random() * 4) | 0] }));
     for (const p of a.conf) { p.y += p.v / 60; c.fillStyle = p.c; c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
-    button(c, r.x + r.w / 2 - 50, r.y + r.h - 24, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green', name: 'reward_ok' });
+    // nästa mål: «Visa var» tar spelaren dit det görs (rapportens del 11)
+    if (a.go) {
+      button(c, r.x + r.w / 2 - 104, r.y + r.h - 24, 100, 22, L(['Show me', 'Visa var']), () => { M.closeAll(); a.go(); }, { color: 'blue', icon: 'flag', name: 'reward_go' });
+      button(c, r.x + r.w / 2 + 4, r.y + r.h - 24, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green', name: 'reward_ok' });
+    } else button(c, r.x + r.w / 2 - 50, r.y + r.h - 24, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green', name: 'reward_ok' });
   };
   DRAW.confirm = (c, a) => {
     const r = box(c, 260, 110, L(a.title));
@@ -695,13 +700,29 @@ export function makeMenus(G) {
     const r = box(c, 260, 92 + Math.min(4, un.length) * 12, L(['Park level {0}!', 'Parknivå {0}!'], lvl), null);
     text(c, L(['New for you:', 'Nytt för dig:']), r.x, r.y, { big: true });
     (un.length ? un : [{ t: 'g' }]).slice(0, 4).forEach((u, i) => text(c, '• ' + (u.t === 'build' ? L(BUILD[u.k].n) : u.t === 'research' ? L(RESEARCH.find((q) => q.id === u.k).n) + ' ' + L(['(research)', '(forskning)']) : u.t === 'land' ? L(['Cheaper land nearby', 'Mer mark att köpa']) : L(['More guests come', 'Fler gäster kommer'])), r.x, r.y + 14 + i * 12));
-    button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green' });
+    if (un.some((u) => u.t === 'build' && u.k === 'lab') && !S().objs.some((o) => o.k === 'lab')) {
+      button(c, r.x, r.y + r.h - 22, 120, 22, L(['Build the lab', 'Bygg labbet']), () => { M.closeAll(); G.game?.setMode('build'); G.game?.setTab('core'); G.game?.setTool('lab'); }, { color: 'blue', icon: 'research', name: 'level_lab' });
+      button(c, r.x + r.w - 100, r.y + r.h - 22, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green' });
+    } else button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green' });
   };
+  // välkommen tillbaka: pengarna och vad som hänt i parken (rapportens del 15)
   DRAW.offline = (c, a) => {
-    const r = box(c, 260, 110, L(['Welcome back!', 'Välkommen tillbaka!']), null);
-    para(c, L(['Your park earned money while you were away.', 'Parken har tjänat pengar medan du var borta.']), r.x, r.y, r.w);
-    icon(c, 'coin', r.x + r.w / 2 - 40, r.y + 26); text(c, '+' + num(a.cash), r.x + r.w / 2 - 20, r.y + 30, { big: true });
-    button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, L(['Collect', 'Hämta']), () => { sim().give({ cash: a.cash }); play('cash'); M.hide(); }, { color: 'green' });
+    const news = [];
+    if (a.eggs) news.push(['egg', L(['{0} egg(s) ready to hatch', '{0} ägg redo att kläckas'], a.eggs), () => M.show('hatchery')]);
+    if (a.nests) news.push(['nest', L(['{0} egg(s) in the nests', '{0} ägg i bona'], a.nests), null]);
+    if (a.grown) news.push(['star', L(['{0} dinosaur(s) grew up', '{0} dinosaurier har vuxit upp'], a.grown), null]);
+    if (a.hungry) news.push(['trough', L(['{0} feeder(s) are empty', '{0} foderbord är tomma'], a.hungry), null]);
+    if (a.guests) news.push(['guest', L(['{0} guests in the park', '{0} gäster i parken'], a.guests), null]);
+    const r = box(c, 260, 88 + (a.cash ? 26 : 0) + news.length * 16, L(['Welcome back!', 'Välkommen tillbaka!']), null);
+    let y = r.y;
+    if (a.cash) {
+      text(c, fit(L(['Your park earned money while you were away.', 'Parken har tjänat pengar medan du var borta.']), r.w), r.x, y);
+      icon(c, 'coin', r.x + r.w / 2 - 40, y + 11); text(c, '+' + num(a.cash), r.x + r.w / 2 - 20, y + 15, { big: true });
+      y += 36;
+    }
+    if (news.length) { text(c, L(['In your park:', 'I din park:']), r.x, y, { big: true }); y += 14; }
+    news.forEach(([ic, t]) => { icon(c, ic, r.x, y - 3); text(c, fit(t, r.w - 22), r.x + 20, y + 1, { color: C.ink }); y += 16; });
+    button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, a.cash ? L(['Collect', 'Hämta']) : L(['Great!', 'Toppen!']), () => { if (a.cash) { sim().give({ cash: a.cash }); play('cash'); } M.hide(); }, { color: 'green', name: 'offline_ok' });
   };
   DRAW.starter = (c) => {
     const p = PRODUCTS.starter;
@@ -737,7 +758,9 @@ export function makeStart(G) {
       if (lg) c.drawImage(lg, (ui.W - lg.width * z) >> 1, 10, lg.width * z, lg.height * z);
       const bw = 150, x = (ui.W - bw) >> 1, y = Math.max(80, 18 + (lg ? lg.height * z : 40));
       button(c, x, y, bw, 30, L(['Play', 'Spela']), () => G.play(), { color: 'green', big: true, icon: 'play', name: 'start_play' });
-      const sb = 26, row = [['gift', () => { G.play(); G.menus.show('daily'); }, { dot: giftReady() }], ['shop', () => { G.play(); G.openShop(); }], ['friends', () => { G.play(); G.menus.show('friends'); }], ['settings', () => { G.play(); G.menus.show('settings'); }], ['more', () => { G.play(); G.menus.show('more'); }]];
+      // före guiden: bara Inställningar (språk och ljud), så att Gåva-pricken inte drar iväg en ny spelare (rapportens del 8)
+      const all = [['gift', () => { G.play(); G.menus.show('daily'); }, { dot: giftReady() }], ['shop', () => { G.play(); G.openShop(); }], ['friends', () => { G.play(); G.menus.show('friends'); }], ['settings', () => { G.play(); G.menus.show('settings'); }], ['more', () => { G.play(); G.menus.show('more'); }]];
+      const sb = 26, row = G.guide?.isDone?.() ? all : all.filter(([ic]) => ic === 'settings');
       const rx = (ui.W - row.length * (sb + 6) + 6) >> 1;
       row.forEach(([ic, f, o], i) => iconButton(c, rx + i * (sb + 6), y + 38, sb, ic, f, o || {}));
       text(c, `v${VERSION} · 8bitcat`, ui.W - ui.safeR - 4, ui.H - 9, { align: 'right', color: '#e0c890' });

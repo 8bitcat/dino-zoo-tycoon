@@ -90,6 +90,51 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const oid = await ev(() => window.__dz.G.s.objs.find((o) => o.k === 'kiosk_snack')?.id);
     await show('obj', oid); await tap('obj_remove', 500); await shot('riv-fraga'); await closeAll();
   }
+  // ---- 1.0.7: spelmomenten ----
+  if (want('grind')) {
+    // i en ny park (visningsparken har ingen ledig plats)
+    await ev(() => { const G = window.__dz.G; G.newPark(); G.guide.active = false; G.menus.closeAll(); }); await sleep(800);
+    await ev(() => { const g = window.__dz.G.game; g.setMode('build'); }); await sleep(300);
+    await tap('tab_enc'); await tap('tool_enclosure', 900); await shot('grind-forslag');
+    const box = await ev(async () => {
+      const W = await import('/js/world.js'); const G = window.__dz.G, s = G.s, cam = G.game.cam, u = window.__dz.ui, k = u.S * cam.z / devicePixelRatio;
+      for (let y = 0; y < 36; y++) for (let x = 0; x < 48; x++) {
+        const sx = (x * 16 + 8 - cam.x) * k, sy = (y * 16 + 8 - cam.y) * k, ex = sx + 5 * 16 * k, ey = sy + 4 * 16 * k;
+        if (sx > 60 && sy > 40 && ex < innerWidth - 120 && ey < innerHeight - 110 && W.canEnclose(s, x, y, 6, 5, 1).ok && W.previewGate(s, x, y, 6, 5)) return [sx, sy, ex, ey];
+      }
+      return null;
+    });
+    console.log(W, 'grindruta', JSON.stringify(box));
+    if (box) { await page.mouse.move(box[0], box[1]); await page.mouse.down(); await page.mouse.move(box[2], box[3], { steps: 6 }); await sleep(200); await shot('grind-drar'); await page.mouse.move(box[0], box[1], { steps: 2 }); await page.mouse.up(); }
+    await ev(() => window.__dz.G.game.setMode('play')); await sleep(300);
+  }
+  if (want('visa')) {
+    await ev(() => { const s = window.__dz.G.s; s.goalIdx = 3; s.goalDone = true; }); await sleep(300);
+    await tap('goal', 700); await shot('visa-belon');
+    await tap('reward_go', 600); await shot('visa-var');
+    await ev(() => { window.__dz.G.game.setMode('play'); window.__dz.G.menus.closeAll(); }); await sleep(300);
+  }
+  if (want('niva')) {
+    const lab = await ev(() => { const s = window.__dz.G.s, i = s.objs.findIndex((o) => o.k === 'lab'); return i >= 0 ? s.objs.splice(i, 1)[0] : null; });
+    await show('level', 2); await shot('niva2');
+    await closeAll(); await show('research'); await shot('labb-utan');
+    await closeAll(); if (lab) await ev((o) => window.__dz.G.s.objs.push(o), lab);
+  }
+  if (want('borta')) { await show('offline', { cash: 1234, sec: 9000, eggs: 1, nests: 2, hungry: 1, guests: 23 }); await shot('borta'); await closeAll(); }
+  if (want('par')) {
+    await ev(async () => {
+      const W = await import('/js/world.js'); const G = window.__dz.G, s = G.s;
+      const e = W.addEnc(s, 3, 24, 7, 6, 3); W.rebuild(s); G.sim.computeEnv?.();
+      const base = s.dinos.find((q) => q.sp === 'proto') || s.dinos[0];
+      for (const sex of ['m', 'f']) { const d = { ...base, id: s.nextId++, enc: 0, sex, grow: 1, name: sex === 'm' ? 'Pelle' : 'Pia' }; s.dinos.push(d); G.sim.act('place', d.id, e.id); }
+      G.game.center((e.x + 3) * 16, (e.y + 3) * 16);
+    });
+    await sleep(700); await shot('par');
+  }
+  if (want('start')) {
+    await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');
+    await ev(() => { localStorage.setItem('dinozoo.guide', '{"done":true}'); }); 
+  }
   await ctx.close();
 }
 await browser.close(); srv.close?.();

@@ -61,6 +61,32 @@ console.log('guide', JSON.stringify(await guide()));
 await tap('btn_hatchery'); await tap('wait_0'); await tap('move_in_0', 600);
 await shot('inflyttad');
 console.log('guide', JSON.stringify(await guide()));
+// steg 7: foderbordet – tryck på det guiden pekar på tills verktyget är valt, sedan på en ledig ruta i inhägnaden
+for (let k = 0; k < 4; k++) {
+  const g = await guide(); if (g.i !== 6) break;
+  const tool = await pg.evaluate(() => window.__dz.G.game?.tool);
+  if (tool === 'trough') break;
+  for (const nm of ['go_trough', 'tool_trough', 'tab_enc', 'w_enc']) if (await pos(nm)) { console.log('steg 7 trycker', nm); await tap(nm, 500); break; }
+}
+await shot('foderbord-val');
+const spot = await pg.evaluate(async () => {
+  const W = await import('/js/world.js'); const g = window.__dz.G, s = g.s, cam = g.game.cam, u = window.__dz.ui, k = u.S * cam.z / devicePixelRatio;
+  const e = s.encs[0];
+  for (let y = e.y + 1; y < e.y + e.h - 1; y++) for (let x = e.x + 1; x < e.x + e.w - 1; x++) if (W.canPlace(s, 'trough', x, y).ok) return [(x * 16 + 8 - cam.x) * k, (y * 16 + 8 - cam.y) * k];
+  return null;
+});
+console.log('foderbord på', JSON.stringify(spot));
+if (spot) { await pg.mouse.click(spot[0], spot[1]); await pg.waitForTimeout(500); }
+await shot('foderbord');
+console.log('guide', JSON.stringify(await guide()));
+// steg 8: gissa maten
+await tap('w_trough', 500);
+await shot('gissa');
+const food = await pg.evaluate(() => [...window.__dz.ui.named.keys()].find((x) => x.startsWith('food_') && x !== 'food_row'));
+await tap(food, 600);
+await shot('matad');
+console.log('guide', JSON.stringify(await guide()));
+await pg.evaluate(() => window.__dz.G.menus.closeAll());
 await tap('build_done', 300);
 await pg.waitForTimeout(4000); await shot('parken');
 const st = await pg.evaluate(() => { const s = window.__dz.G.s; return { cash: s.cash, encs: s.encs.length, dinos: s.dinos.length, hatched: s.stats.hatched }; });

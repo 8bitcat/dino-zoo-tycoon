@@ -141,13 +141,29 @@ export function makeSim(s, hooks = {}) {
   }
   let d0 = null;
   function bubble(o, e, t = 2.2) { o.bub = { e, t }; }
+  // ett par (hane + hona av samma art i samma inhägnad): hjärtbubbla och en lapp, en gång när de flyttar ihop och en när båda är vuxna
+  function checkPair(e) {
+    if (!e) return;
+    const ds = encDinos(s, e), bySp = {};
+    for (const d of ds) (bySp[d.sp] ||= []).push(d);
+    for (const [sp, list] of Object.entries(bySp)) {
+      const m = list.find((d) => d.sex === 'm'), f = list.find((d) => d.sex === 'f');
+      if (!m || !f) continue;
+      const adult = isAdult(m) && isAdult(f), lv = adult ? 2 : 1;
+      e.pair ||= {};
+      if ((e.pair[sp] || 0) >= lv) continue;
+      e.pair[sp] = lv;
+      bubble(m, 'heart', 4); bubble(f, 'heart', 4);
+      emit('pair', { e, sp, adult, nest: s.objs.some((o) => o.k === 'nest' && o.enc === e.id) });
+    }
+  }
   function updateDino(d, dt) {
     const e = s.encs.find((x) => x.id === d.enc);
     if (!e) return;
     const sp = SPECIES[d.sp];
     d.t = (d.t || 0) + dt;
     d.hunger = clamp(d.hunger + dt / (DAY_SEC * 0.9) * (0.6 + sp.size * 0.15));
-    if (d.grow < 1) { d.grow = Math.min(1, d.grow + dt / (DAY_SEC * 2)); if (d.grow >= 1) { emit('grown', d); } }
+    if (d.grow < 1) { d.grow = Math.min(1, d.grow + dt / (DAY_SEC * 2)); if (d.grow >= 1) { emit('grown', d); checkPair(e); } }
     const N = dinoNeeds(d);
     d.happy += (N.target - d.happy) * Math.min(1, dt * 0.08);
     if (d.bub) { d.bub.t -= dt; if (d.bub.t <= 0) d.bub = null; }
@@ -696,7 +712,7 @@ export function makeSim(s, hooks = {}) {
       if (!d || !e) return { ok: false };
       if (e.fence < SPECIES[d.sp].fence) return { ok: false, why: ['Needs a stronger fence: {0}', 'Behöver starkare staket: {0}'], arg: FENCES[SPECIES[d.sp].fence].n };
       d.enc = e.id; d0 = d; const [px, py] = randomSpot(e); d0 = null; d.x = px; d.y = py; d.st = 'idle'; d.stT = 1;
-      computeEnv(); sound('kvitter'); return { ok: true };
+      computeEnv(); sound('kvitter'); checkPair(e); return { ok: true };
     },
     unplace(dinoId) { const d = s.dinos.find((q) => q.id === dinoId); if (!d) return { ok: false }; d.enc = 0; computeEnv(); return { ok: true }; },
     sell(dinoId) {
@@ -755,7 +771,14 @@ export function makeSim(s, hooks = {}) {
     const perSec = Math.max(0, (s.stats.lastIncome || 0) - (s.stats.lastCost || 0)) / DAY_SEC;
     const sec = Math.min(away, 7200);
     const cash = Math.round(perSec * sec * 0.5);
-    return cash > 20 ? { cash, sec: away } : null;
+    // vad som hänt i parken medan man var borta
+    const now = Date.now();
+    const eggs = s.incub.filter((x) => x && now >= x.t0 + x.dur).length;
+    const nests = s.objs.filter((o) => o.k === 'nest' && o.egg).length;
+    const hungry = s.encs.filter((e) => s.dinos.some((d) => d.enc === e.id) && !s.objs.some((o) => o.k === 'trough' && o.enc === e.id && o.amt > 0)).length;
+    const guests = s.stats.guestsNow || 0;
+    const out = { cash: cash > 20 ? cash : 0, sec: away, eggs, nests, hungry, guests: away >= 600 ? guests : 0 };
+    return out.cash || eggs || nests ? out : null;
   };
 
   computeEnv(); computeRating(); syncWalkers();

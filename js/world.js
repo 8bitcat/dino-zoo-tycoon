@@ -64,6 +64,9 @@ function findGate(s, W, e) {
   return null;
 }
 
+// var grinden hamnar om man ritar en inhägnad här (förhandsvisningen när man drar)
+export function previewGate(s, x, y, w, h) { return findGate(s, Wof(s), { x, y, w, h }); }
+
 // gäster och personal går på vägar och genom entrén
 export function isWalk(s, W, x, y) {
   if (!inMap(x, y)) return false;

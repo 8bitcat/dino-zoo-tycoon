@@ -2,7 +2,7 @@
 import { ui, C, text, tw, fit, wrap, button, iconButton, icon, nine, bar, stars, panel, slot } from './gui.js';
 import { L, num, lower } from './i18n.js';
 import { BUILD, BUILD_TABS, FENCES, TERRAIN, GOALS, SPECIES, xpFor, MAX_LEVEL, MAP_W, MAP_H } from './data.js';
-import { TS, idx, inMap, Wof, canPlace, canEnclose, encCost, encAt, objAt, buyablePlots, nextLandCost, plotOf, plotRect, interior, plotBuyable } from './world.js';
+import { TS, idx, inMap, Wof, canPlace, canEnclose, previewGate, encCost, encAt, objAt, buyablePlots, nextLandCost, plotOf, plotRect, interior, plotBuyable } from './world.js';
 import { drawWorld } from './render.js';
 import { objCanvas } from './art/world.js';
 import { play } from './sound.js';
@@ -40,7 +40,10 @@ export function makeGame(G, opts = {}) {
   game.pop = (p) => pops.push({ ...p, life: 1.4 });
 
   // ---------- bygga ----------
-  game.setMode = (m) => { mode = m; tool = null; ghost = null; drag = null; if (m === 'build') G.guideEvent?.('build_open'); };
+  // lappar som väntar tills byggläget stängs (t.ex. «Målet nått», som annars täcker verktygen)
+  let later = [];
+  game.afterBuild = (m) => { if (mode === 'build') { if (!later.includes(m)) later.push(m); } else game.toast(m); };
+  game.setMode = (m) => { mode = m; tool = null; ghost = null; drag = null; sugg = null; if (m === 'build') G.guideEvent?.('build_open'); else { later.forEach((x) => game.toast(x, 4)); later = []; } };
   game.setTool = (k) => { tool = tool === k ? null : k; ghost = null; G.guideEvent?.('tool:' + k); };
   game.setTab = (t) => { tab = t; tool = null; };
   function toolCost(k) { return k === 'enclosure' ? null : k?.startsWith('ter_') ? 5 : BUILD[k]?.cost; }
@@ -67,7 +70,7 @@ export function makeGame(G, opts = {}) {
     const c = canPlace(s, tool, x, y);
     if (commit) {
       const r = sim.act('build', tool, x, y);
-      if (r.ok) { G.guideEvent?.('built:' + tool); if (b.cat === 'shop' || b.cat === 'core') { tool = null; } }
+      if (r.ok) { G.guideEvent?.('built:' + tool); if (b.cat === 'shop' || b.cat === 'core' || tool === 'trough') { tool = null; ghost = null; } }
     }
     return { ok: c.ok, x, y, w: b.fw || 1, h: b.fh || 1, why: c.why, k: tool };
   }
@@ -112,9 +115,9 @@ export function makeGame(G, opts = {}) {
       if (d.rect) {
         const [ax, ay] = d.rect, bx = d.cur ? d.cur[0] : tx, by = d.cur ? d.cur[1] : ty;
         let x = Math.min(ax, bx), y = Math.min(ay, by), w = Math.abs(bx - ax) + 1, h = Math.abs(by - ay) + 1;
-        if (!d.moved) { x = tx - 2; y = ty - 2; w = 6; h = 6; }
+        if (!d.moved) { if (sugg && tx >= sugg.x && ty >= sugg.y && tx < sugg.x + sugg.w && ty < sugg.y + sugg.h) ({ x, y, w, h } = sugg); else { x = tx - 2; y = ty - 2; w = 6; h = 6; } }
         const r = sim.act('enclose', x, y, w, h, fence);
-        if (r.ok) { G.guideEvent?.('built:enclosure'); tool = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
+        if (r.ok) { G.guideEvent?.('built:enclosure'); tool = null; sugg = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
         return;
       }
       if (tool === 'land') {
@@ -165,6 +168,7 @@ export function makeGame(G, opts = {}) {
     layers.world(cam, (c) => {
       drawWorld(c, s, sim, cam, vw, vh, t, { landMode, selDino: G.menus.is('dino') ? selDino : null, hint: true, extra: (visit ? visit.sprites : G.extraSprites)?.(c, t) });
       drawGhost(c);
+      if (!visit) drawHungry(c, t);
       for (const p of pops) {
         const y = p.y - (1.4 - p.life) * 14;
         if (p.c === 'coin') { icon(c, 'coin', p.x - 14, y - 6); text(c, p.t, p.x + 3, y - 3, { color: '#fff0a0', shadow: '#2a1c1e' }); }
@@ -184,14 +188,75 @@ export function makeGame(G, opts = {}) {
       c.strokeStyle = r.ok ? '#a8d65a' : '#e8604c'; c.lineWidth = 2; c.strokeRect(x * TS + 1, y * TS + 1, w * TS - 2, h * TS - 2);
       text(c, `${w}×${h}  ${num(encCost(w, h, fence))}`, x * TS + 4, y * TS + 4, { color: '#fff8ec', shadow: '#2a1c1e' });
       if (!r.ok && r.why) text(c, L(r.why), x * TS + 4, y * TS + 14, { color: '#ffd0c0', shadow: '#2a1c1e' });
+      // var grinden hamnar (mot vägen) – eller att den saknar väg
+      if (w >= 3 && h >= 3) {
+        const gt = previewGate(s, x, y, w, h);
+        if (gt) drawGateMark(c, gt, t0());
+        else if (r.ok) text(c, L(['No path next to it – no gate yet', 'Ingen väg intill – ingen grind än']), x * TS + 4, y * TS + 14, { color: '#ffd0c0', shadow: '#2a1c1e' });
+      }
       return;
     }
+    if (tool === 'enclosure') { drawSugg(c); return; }
     if (!ghost) return;
     c.globalAlpha = 0.7;
     if (ghost.k && BUILD[ghost.k]?.cat !== 'path') { const im = objCanvas(ghost.k, { frame: 0 }); if (im) c.drawImage(im, ghost.x * TS + Math.round((ghost.w * TS - im.width) / 2), (ghost.y + ghost.h) * TS - im.height); }
     c.globalAlpha = 1;
     c.fillStyle = ghost.ok ? 'rgba(134,192,74,0.4)' : 'rgba(194,62,58,0.45)';
     c.fillRect(ghost.x * TS, ghost.y * TS, ghost.w * TS, ghost.h * TS);
+  }
+
+  const t0 = () => ui.t;
+  // grindmärket: en guldram på rutan och en liten pil från vägen
+  function drawGateMark(c, gt, t) {
+    const on = Math.floor(t * 3) % 2 === 0;
+    c.fillStyle = 'rgba(255,224,120,0.75)'; c.fillRect(gt.x * TS, gt.y * TS, TS, TS);
+    c.strokeStyle = on ? '#ffe078' : '#fff8ec'; c.lineWidth = 1; c.strokeRect(gt.x * TS + 0.5, gt.y * TS + 0.5, TS - 1, TS - 1);
+    const lx = gt.x * TS + 8 + (gt.ox - gt.x) * 14, ly = gt.y * TS + 8 + (gt.oy - gt.y) * 14 - 4;
+    text(c, L(['Gate', 'Grind']), lx, ly, { align: 'center', color: '#ffe078', shadow: '#2a1c1e' });
+  }
+  // förslagsrutan: en 6×6-inhägnad bredvid en väg, nära mitten av skärmen. Tryck i den så byggs den där.
+  let sugg = null, suggT = 0;
+  function findSugg() {
+    const { vw, vh } = view();
+    const cx = Math.floor((cam.x + vw / 2) / TS), cy = Math.floor((cam.y + vh / 2) / TS);
+    let best = null, bd = 1e9;
+    for (let y = cy - 9; y <= cy + 9; y++) for (let x = cx - 16; x <= cx + 16; x++) {
+      const dd = Math.abs(x + 3 - cx) + Math.abs(y + 3 - cy) * 1.5; if (dd >= bd) continue;
+      // hela rutan ska synas: under toppraden, ovanför byggpaletten och innanför notchen och knapparna
+      const sx = (x * TS - cam.x) * cam.z, sy = (y * TS - cam.y) * cam.z;
+      if (sy < 28 || sy + 6 * TS * cam.z > buildTop - 4 || sx < ui.safeL + 4 || sx + 6 * TS * cam.z > ui.W - ui.safeR - 64) continue;
+      const r = canEnclose(s, x, y, 6, 6, fence);
+      if (!(r.ok || r.money)) continue;
+      const gt = previewGate(s, x, y, 6, 6); if (!gt) continue;
+      best = { x, y, w: 6, h: 6, gt }; bd = dd;
+    }
+    return best;
+  }
+  function drawSugg(c) {
+    if (drag?.rect) return;
+    if (!sugg || ui.t - suggT > 0.6) { sugg = findSugg(); suggT = ui.t; }
+    if (!sugg) return;
+    const { x, y, w, h } = sugg, on = Math.floor(ui.t * 2) % 2 === 0;
+    c.fillStyle = 'rgba(134,192,74,0.18)'; c.fillRect(x * TS, y * TS, w * TS, h * TS);
+    c.strokeStyle = on ? '#a8d65a' : '#fff8ec'; c.lineWidth = 1;
+    c.setLineDash([4, 3]); c.strokeRect(x * TS + 1.5, y * TS + 1.5, w * TS - 3, h * TS - 3); c.setLineDash([]);
+    drawGateMark(c, sugg.gt, ui.t);
+    text(c, L(['Tap here or drag your own', 'Tryck här eller dra en egen']), (x + w / 2) * TS, (y + h / 2) * TS - 4, { align: 'center', color: '#fff8ec', shadow: '#2a1c1e' });
+  }
+  // rött ! över inhägnader där dinosaurierna saknar mat, och var guiden ska peka (skärmläge)
+  function drawHungry(c, t) {
+    let first = null;
+    for (const e of s.encs) {
+      if (!s.dinos.some((d) => d.enc === e.id)) continue;
+      const tr = s.objs.find((o) => o.k === 'trough' && o.enc === e.id);
+      const sx = (e.x * TS - cam.x) * cam.z, sy = (e.y * TS - cam.y) * cam.z;
+      if (!first) { first = e; ui.named.set('w_enc', { x: Math.round(sx) + 4, y: Math.round(sy) + 4, w: e.w * TS - 8, h: e.h * TS - 8 }); if (tr) ui.named.set('w_trough', { x: Math.round((tr.x * TS - cam.x) * cam.z) - 2, y: Math.round((tr.y * TS - cam.y) * cam.z) - 6, w: TS + 4, h: TS + 8 }); }
+      if (tr && tr.amt > 0) continue;
+      const bx = Math.round((e.x + e.w / 2) * TS) - 4, by = e.y * TS - 14 - Math.round(Math.abs(Math.sin(t * 4)) * 3);
+      c.fillStyle = '#2a1c1e'; c.fillRect(bx - 1, by - 1, 10, 14);
+      c.fillStyle = '#c23e3a'; c.fillRect(bx, by, 8, 12);
+      c.fillStyle = '#fff8ec'; c.fillRect(bx + 3, by + 2, 2, 5); c.fillRect(bx + 3, by + 9, 2, 2);
+    }
   }
 
   // ---------- HUD ----------
@@ -260,7 +325,7 @@ export function makeGame(G, opts = {}) {
     text(c, fit(L(G0.n), w - rww - 32), L0 + 22, y + 8, { color: s.goalDone ? C.cream : C.ink });
     text(c, rw, L0 + w - 6, y + 8, { align: 'right', color: s.goalDone ? '#fff0a0' : C.ink2 });
     ui.named.set('goal', { x: L0, y, w, h: 22 });
-    ui.hit(L0, y, w, 22, () => { if (s.goalDone) { const r = sim.act('claimGoal'); if (r.ok) { const nx = GOALS[s.goalIdx]; G.reward(r.reward, L(['Goal reached!', 'Målet nått!']), nx ? L(['Next: {0}', 'Nästa: {0}'], L(nx.n)) : null); } } else G.menus.show('progress'); });
+    ui.hit(L0, y, w, 22, () => { if (s.goalDone) { const r = sim.act('claimGoal'); if (r.ok) { const nx = GOALS[s.goalIdx]; G.reward(r.reward, L(['Goal reached!', 'Målet nått!']), nx ? L(['Next: {0}', 'Nästa: {0}'], L(nx.n)) : null, nx ? () => game.showGoal(nx) : null); } } else G.menus.show('progress'); });
   }
   const rewardText = (r) => [r.cash ? '+' + num(r.cash) + '¤' : '', r.amber ? '+' + r.amber + '◆' : '', r.egg ? '+🥚' : ''].filter(Boolean).join(' ').replace('🥚', L(['egg', 'ägg']));
   game.rewardText = rewardText;
@@ -270,6 +335,23 @@ export function makeGame(G, opts = {}) {
   // (trä/sten/stål) i en egen rad överst, så att det alltid syns. Verktygsraden bläddras med < > när den är för lång.
   const toolOff = {};
   game.setFence = (lv) => { fence = lv; };
+  // «Visa var»: öppnar stället där nästa mål görs
+  function buildTool(k) {
+    const tb = BUILD_TABS.find((x) => x.keys.includes(k));
+    mode = 'build'; tab = tb ? tb.id : tab; tool = null; ghost = null; drag = null; toolOff[tab] = 0;
+    if (BUILD[k] && !(BUILD[k].lvl > s.lvl)) tool = k;
+    G.guideEvent?.('build_open');
+  }
+  game.showGoal = (g) => {
+    const withDino = s.encs.find((e) => s.dinos.some((d) => d.enc === e.id));
+    const go = {
+      g_enc: () => game.openFence(1), g_kiosk: () => buildTool('kiosk_snack'), g_bin: () => buildTool('bin'), g_nest: () => buildTool('nest'),
+      g_lab: () => (s.lvl >= 2 ? buildTool('lab') : G.menus.show('progress')), g_research: () => G.menus.show('research'), g_staff: () => G.menus.show('staff'),
+      g_feed: () => (withDino ? G.menus.show('enc', withDino.id) : G.menus.show('hatchery')),
+      g_guests: () => G.menus.show('park'), g_guests50: () => G.menus.show('park'), g_rating4: () => G.menus.show('park'),
+    }[g.id] || (() => G.menus.show('hatchery'));
+    go();
+  };
   game.openFence = (lv) => { mode = 'build'; tab = 'enc'; tool = 'enclosure'; ghost = null; drag = null; toolOff.enc = 0; if (lv && !(FENCES[lv].need && !s.research.done.includes(FENCES[lv].need))) fence = lv; G.guideEvent?.('build_open'); };
   function drawBuild(c, L0, R1) {
     const encTab = tab === 'enc';

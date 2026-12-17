@@ -37,7 +37,18 @@ const STEPS = [
     to: ['move_in_0', 'wait_0', 'btn_hatchery'], ev: ['placed'],
     skip: (s) => !s.dinos.some((d) => !d.enc),
   },
+  { // 7. foderbord (Carl 17 dec, rapportens del 10: guiden slutade innan dinon fått mat)
+    t: ['Your dino is hungry! Tap the enclosure and build a feeder.', 'Dinon är hungrig! Tryck på inhägnaden och bygg ett foderbord.'],
+    to: ['go_trough', 'tool_trough', 'tab_enc', 'w_enc'], ev: ['built:trough'], free: ['tool:trough'],
+    skip: (s) => !s.encs.some((e) => s.dinos.some((d) => d.enc === e.id)) || s.encs.every((e) => !s.dinos.some((d) => d.enc === e.id) || s.objs.some((o) => o.k === 'trough' && o.enc === e.id)),
+  },
+  { // 8. gissa maten
+    t: ['Tap the feeder and guess what your dino eats.', 'Tryck på foderbordet och gissa vad dinon äter.'],
+    to: ['food_row', 'w_trough', 'w_enc'], ev: ['fed'],
+    skip: (s) => s.objs.some((o) => o.k === 'trough' && o.food),
+  },
 ];
+export const GUIDE_STEPS = STEPS.length;
 
 export function makeGuide(G) {
   let st = (() => { try { return JSON.parse(localStorage.getItem(GK) || 'null') || { done: false }; } catch { return { done: false }; } })();
@@ -53,9 +64,10 @@ export function makeGuide(G) {
   function finish(done) {
     gd.active = false; st.done = true; save();
     G.st8?.(done ? 'guide_klar' : 'guide_hoppad', { steg: gd.i + 1 });
-    if (done) G.toast?.(L(['Well done! Feed your dino at the trough and guess what it eats. The goal bar shows what to do next.', 'Bra jobbat! Mata dinon vid tråget och gissa vad den äter. Målraden visar vad du ska göra härnäst.']));
+    if (done) G.toast?.(L(['Well done! A green ✓ means the dino eats it. The goal bar at the bottom shows what to do next.', 'Bra jobbat! En grön ✓ betyder att dinon äter det. Målraden längst ner visar vad du ska göra härnäst.']), 6);
   }
   gd.maybeStart = () => { if (!st.done && !gd.active) { gd.active = true; gd.i = -1; next(); } };
+  gd.isDone = () => st.done;
   gd.reset = () => { st = { done: false }; save(); gd.active = false; };
   gd.restart = () => { st = { done: false }; save(); gd.active = true; gd.i = -1; next(); if (gd.active && G.sceneName !== 'game') G.play(); };
   gd.event = (e) => {
@@ -78,8 +90,8 @@ export function makeGuide(G) {
     let tgt = null;
     for (const n of step.to) {
       const r = ui.named.get(n);
-      // en knapp i spelets rad räknas inte när en ruta ligger över den
-      if (r && !(open && n.startsWith('btn_'))) { tgt = r; break; }
+      // en knapp i spelets rad (btn_) eller en plats på kartan (w_) räknas inte när en ruta ligger över den
+      if (r && !(open && (n.startsWith('btn_') || n.startsWith('w_')))) { tgt = r; break; }
     }
     // i dra-steget: när verktyget är valt släpps marken fri (ingen nedtoning)
     const freeDrag = gd.free;

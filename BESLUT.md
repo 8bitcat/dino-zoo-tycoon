@@ -40,3 +40,12 @@
 - 2026-12-17 Del 5 Butiken (u5): etiketterna Populärast och Bäst värde sitter ovanför priset i kortets hörn, och långa beskrivningar går på två rader (Startpaketets hela text syns). Priserna är oförändrade.
 - 2026-12-17 Del 6 (u6): Säg upp och Riv frågar först. Krysset för att säga upp är större (23 i stället för 18 bildpunkter).
 - 2026-12-17 Del 7 Dagens gåva (u7): «Dag 1 av 7 · I morgon: 500» i stället för «0 dagar i rad». Sviten visas från två dagar i rad.
+- 2026-12-17 Släppt som självuppdatering 1.0.6 (del 1–7 och 23). version.json på Pages visar 1.0.6.
+- 2026-12-17 Del 8 Startskärmen före guiden (m1): bara kugghjulet (Inställningar för språk och ljud) syns tills guiden är klar eller överhoppad. Rekommenderat val: kugghjulet får stå kvar, eftersom en ny spelare kan behöva byta språk. Gåva, Butik, Vänner och Mer visas efter guiden.
+- 2026-12-17 Del 9 Grinden (m2): när man drar en inhägnad visas grindrutan (guld, med ordet Grind) där grinden hamnar, eller «Ingen väg intill – ingen grind än». Med verktyget valt och inget drag visas en streckad förslagsruta 6×6 bredvid en väg, helt synlig på skärmen. Ett tryck i den bygger där. «Målet nått» väntar tills byggläget stängs (game.afterBuild).
+- 2026-12-17 Del 10/35 Guiden del 2 (m3): steg 7 «Bygg foderbord» och steg 8 «Gissa maten» (8 steg). Rött ! över inhägnader med dinosaurier och tomt eller saknat foderbord. Foderbordsverktyget släpps efter ett bygge, så nästa tryck öppnar inhägnaden. Slutlappen förklarar den gröna ✓ och målraden.
+- 2026-12-17 Del 11 Nästa mål (m4): belöningsrutan har «Visa var», som öppnar rätt verktyg eller ruta för nästa mål (soptunna, kiosk, bo, labb, personal, kläckeriet, parken).
+- 2026-12-17 Del 12 Paret och boet (m5): när hane och hona av samma art bor ihop får de hjärtbubblor och en lapp, en gång när de flyttar ihop och en gång när båda är vuxna. Lappen säger om de behöver ett bo eller om bon kommer på nivå 3.
+- 2026-12-17 Del 13 Labbet (m6): texten i labbet är kortad så att den inte går in under «Bygg labb», och rutan Parknivå 2 har knappen «Bygg labbet».
+- 2026-12-17 Del 14 (m7) var redan gjord i 1.0.6 (del 1 och 4).
+- 2026-12-17 Del 15 Andra speltillfället (m8): «Välkommen tillbaka» visar också ägg som är klara, ägg i bona, tomma foderbord och antal gäster (gästerna efter minst 10 minuter borta). Startpaketet visas inte förrän stenmuren är forskad eller en inhägnad har stenmur, så att Triceratopsen går att flytta in.
