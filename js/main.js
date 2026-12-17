@@ -141,6 +141,13 @@ const G = {
     if (ev === 'researched') { G.game?.toast(a.egg ? L(['Research done – a {0} egg is in the hatchery!', 'Forskningen klar – ett {0}-ägg ligger i kläckeriet!'], L(SPECIES[a.egg].n)) : L(['Research done: {0}', 'Forskningen klar: {0}'], L(a.n))); G.st8('forskning'); }
     if (ev === 'diet') { G.game?.toast(a.ok ? L(['Yum! {0} eats {1}.', 'Mums! {0} äter {1}.'], L(SPECIES[a.sp].n), L(FOODS[a.food].n).toLowerCase()) : L(['{0} sniffs it and walks away. Try another food!', '{0} nosar och går därifrån. Prova en annan mat!'], L(SPECIES[a.sp].n))); }
     if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
+    // matningsshowen (rapportens del 28)
+    if (ev === 'show') {
+      G.game?.pop({ x: a.x, y: a.y - 6, t: L(['Feeding show!', 'Matningsshow!']), col: '#f6d050' });
+      if (G.sceneName === 'game' && !G.s.stats.showSett) { G.s.stats.showSett = 1; G.game?.toast(L(['Feeding show! Guests gather when the keeper feeds – and give tips.', 'Matningsshow! Gästerna samlas när djurskötaren matar – och ger dricks.']), 5); }
+      G.st8('matningsshow');
+    }
+    if (ev === 'showSlut' && a.dricks > 0 && G.sceneName === 'game') G.game?.pop({ x: a.x, y: a.y - 6, t: L(['{0} guests gave {1} coins in tips', '{0} gäster gav {1} mynt i dricks'], a.publik, a.dricks), col: '#fff0a0' });
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
     if (ev === 'fenceUp') markBorn('e' + a.id);
     if (ev === 'escape') { G.game?.toast(L(['{0} got out! Tap it to catch it before the guests panic.', '{0} har rymt! Tryck på den och fånga den innan gästerna får panik.'], a.name), 5); G.game?.center(a.x, a.y - 10); G.st8('rymning'); }

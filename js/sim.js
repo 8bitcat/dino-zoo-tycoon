@@ -61,7 +61,8 @@ export function makeSim(s, hooks = {}) {
   // små läten (Carl 16 dec): artens storlek väljer lätet; sound.js spärrar så att bara ett djur i taget hörs
   const dinoLjud = (sp) => sound(sp.size >= 4 ? 'dinoL' : sp.size === 3 ? 'dinoM' : 'dinoS');
   const L2 = (p, ...a) => (hooks.L ? hooks.L(p, ...a) : p[0]);
-  const guests = [], walkers = [];
+  const guests = [], walkers = [], shows = [];
+  let showId = 1;
   let gid = 1, spawnT = 0, envT = 0, secT = 0, rateT = 0;
   const env = new Map();       // inhägnadens id → { app, stats per art }
   // regnskuren (Carl 16 dec): bara i ens egen park (hooks.regnOk), inte på startskärmen eller hos en vän. Finns bara i minnet.
@@ -330,6 +331,7 @@ export function makeSim(s, hooks = {}) {
       if (g.money > 6 && !g.regnLask && go('skydd', 'kiosk_drink', ledig)) return;
       for (const k of ['bench_roof', 'kiosk_snack', 'kiosk_xmas', 'kiosk_ice', 'kiosk_gift', 'toilet']) if (go('skydd', k, ledig)) return;
     }
+    if (g.showWant) { const sh = shows.find((x) => x.id === g.showWant && x.t > 2); g.showWant = null; if (sh && tryGo({ kind: 'watch', ref: sh.e, show: sh }, encSpots(s, sh.e))) return; }
     if (g.trash && go('bin', 'bin', (o) => (o.fill || 0) < 12)) return;
     if (g.bladder > 0.75 && go('toilet', 'toilet')) return;
     if (g.hunger > 0.6 && g.money > 8 && goSell('food')) return;
@@ -354,6 +356,14 @@ export function makeSim(s, hooks = {}) {
       const E = env.get(o.id);
       g.st = 'watch'; g.t = 3 + rnd() * 3; g.seen.add(o.id); g.visits++;
       g.face = [(o.x + o.w / 2) * TS, (o.y + o.h / 2) * TS];
+      const sh = g.goal.show;
+      if (sh && sh.t > 0 && E && E.n) {   // på matningsshowen: jubel och dricks
+        g.t = 5 + rnd() * 2; g.happy = clamp(g.happy + 0.12); bubble(g, rnd() < 0.5 ? 'exclaim' : 'heart', 3);
+        const tip = Math.min(Math.floor(g.money), 1 + Math.floor(rnd() * 3));
+        if (tip > 0) { g.money -= tip; earn(tip, g.x, g.y - 20); sh.dricks += tip; s.stats.dricks = (s.stats.dricks || 0) + tip; }
+        sh.publik++; emit('cheer', g); addXp(0.5);
+        return;
+      }
       if (!E || !E.n) { bubble(g, 'sad'); g.happy -= 0.05; if (rnd() < 0.3) sound('sigh'); }
       else {
         const wow = E.app;
@@ -481,7 +491,7 @@ export function makeSim(s, hooks = {}) {
         for (let i = s.litter.length - 1; i >= 0; i--) if (Math.abs(s.litter[i].x - w.x) < 18 && Math.abs(s.litter[i].y - w.y) < 18) s.litter.splice(i, 1);
       }
       if (w.job?.kind === 'bin') { if (w.job.ref.fill) s.stats.emptied = (s.stats.emptied || 0) + 1; w.job.ref.fill = 0; }
-      if (w.job?.kind === 'trough') refill(w.job.ref, w.job.food, true);
+      if (w.job?.kind === 'trough' && refill(w.job.ref, w.job.food, true)) startShow(w.job.ref, w);
       w.job = null; w.st = 'idle'; w.t = 0.5;
       return;
     }
@@ -525,6 +535,20 @@ export function makeSim(s, hooks = {}) {
   }
   sim.bestFood = bestFood;
   const TROUGH_MAX = 12;
+  // matningsshowen (rapportens del 28): när djurskötaren fyllt foderbordet samlas gästerna i närheten vid inhägnaden,
+  // jublar och ger dricks. En show i taget per inhägnad, i 14 s.
+  function startShow(tr, w) {
+    const e = s.encs.find((q) => q.id === tr.enc);
+    if (!e || !s.dinos.some((d) => d.enc === e.id) || shows.some((x) => x.e === e)) return;
+    const sh = { id: showId++, e, t: 14, x: (e.x + e.w / 2) * TS, y: (e.y + e.h) * TS - 10, dricks: 0, publik: 0 };   // rubriken vid främre staketet
+    shows.push(sh); if (w) bubble(w, 'heart', 3);
+    const cy = (e.y + e.h / 2) * TS, dist = (g) => Math.hypot(g.x - sh.x, g.y - cy);
+    const fria = guests.filter((g) => !(g.gone || g.leaving || g.skydd || g.bench || g.st === 'eat' || g.st === 'sit' || g.panik > 0)
+      && !(g.st === 'walk' && g.goal?.kind !== 'stroll' && g.goal?.kind !== 'watch') && dist(g) <= 12 * TS);
+    for (const g of fria.sort((a, b) => dist(a) - dist(b)).slice(0, 20)) { g.showWant = sh.id; g.st = 'idle'; g.t = 0; g.path = []; g.goal = null; }   // högst 20 i publiken
+    emit('show', sh);
+  }
+  sim.shows = shows; sim.startShow = startShow;   // för proven
   function refill(tr, food, byKeeper = false) {
     const need = tr.food === food ? TROUGH_MAX - tr.amt : TROUGH_MAX;
     const cost = need * FOODS[food].cost;
@@ -660,6 +684,7 @@ export function makeSim(s, hooks = {}) {
     }
     stepRegn(dt);
     stepEscape(dt);
+    for (let i = shows.length - 1; i >= 0; i--) if ((shows[i].t -= dt) <= 0) { emit('showSlut', shows[i]); shows.splice(i, 1); }
     s.dayT += dt;
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }
     // gäster

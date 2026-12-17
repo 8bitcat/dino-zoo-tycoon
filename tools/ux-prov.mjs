@@ -191,6 +191,23 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     console.log(W, 'kunder', ink.join(' '));
     await show('obj', oid); await shot('kiosk-dag'); await closeAll();
   }
+  // ---- matningsshowen (del 28) ----
+  if (want('show')) {
+    const info = await ev(() => {
+      const G = window.__dz.G, s = G.s;
+      const e = s.encs.find((q) => s.dinos.some((d) => d.enc === q.id) && s.objs.some((o) => o.k === 'trough' && o.enc === q.id));
+      const tr = s.objs.find((o) => o.k === 'trough' && o.enc === e.id);
+      window.__showSlut = null; const og = G.onSim.bind(G); G.onSim = (ev, a) => { if (ev === 'showSlut') window.__showSlut = { dricks: a.dricks, publik: a.publik }; return og(ev, a); };
+      G.game.center((e.x + e.w / 2) * 16, (e.y + e.h + 1) * 16); G.sim.startShow(tr, null);
+      return { enc: e.id, vill: G.sim.guests.filter((g) => g.showWant).length };
+    });
+    console.log(W, 'show', JSON.stringify(info));
+    await sleep(600); await shot('show-start');
+    await sleep(4500); await shot('show');
+    await sleep(10000);
+    const r = await ev(() => window.__showSlut);
+    console.log(W, 'show slut', JSON.stringify(r)); if (!r || r.publik < 1) { fel++; console.log('FEL: ingen publik på showen'); }
+  }
   if (want('start')) {
     await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');
     await ev(() => { localStorage.setItem('dinozoo.guide', '{"done":true}'); }); 

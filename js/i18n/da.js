@@ -583,4 +583,7 @@ export default {
   "Today: {0} coins from {1} guests": "I dag: {0} mønter fra {1} gæster",
   "Yesterday: {0} coins from {1} guests": "I går: {0} mønter fra {1} gæster",
   "{0} is now level {1}!": "{0} er nu niveau {1}!",
+  "Feeding show!": "Fodringsshow!",
+  "Feeding show! Guests gather when the keeper feeds – and give tips.": "Fodringsshow! Gæsterne samles, når passeren fodrer – og giver drikkepenge.",
+  "{0} guests gave {1} coins in tips": "{0} gæster gav {1} mønter i drikkepenge",
 };

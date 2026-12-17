@@ -583,4 +583,7 @@ export default {
   "Today: {0} coins from {1} guests": "Hari ini: {0} koin dari {1} pengunjung",
   "Yesterday: {0} coins from {1} guests": "Kemarin: {0} koin dari {1} pengunjung",
   "{0} is now level {1}!": "{0} sekarang level {1}!",
+  "Feeding show!": "Pertunjukan makan!",
+  "Feeding show! Guests gather when the keeper feeds – and give tips.": "Pertunjukan makan! Pengunjung berkumpul saat penjaga memberi makan – dan memberi tip.",
+  "{0} guests gave {1} coins in tips": "{0} pengunjung memberi tip {1} koin",
 };

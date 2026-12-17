@@ -583,4 +583,7 @@ export default {
   "Today: {0} coins from {1} guests": "Bugün: {1} ziyaretçiden {0} jeton",
   "Yesterday: {0} coins from {1} guests": "Dün: {1} ziyaretçiden {0} jeton",
   "{0} is now level {1}!": "{0} artık seviye {1}!",
+  "Feeding show!": "Besleme gösterisi!",
+  "Feeding show! Guests gather when the keeper feeds – and give tips.": "Besleme gösterisi! Bakıcı yem verirken ziyaretçiler toplanır ve bahşiş verir.",
+  "{0} guests gave {1} coins in tips": "{0} ziyaretçi {1} jeton bahşiş verdi",
 };

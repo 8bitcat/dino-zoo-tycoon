@@ -583,4 +583,7 @@ export default {
   "Today: {0} coins from {1} guests": "Dnes: {0} mincí od {1} návštěvníků",
   "Yesterday: {0} coins from {1} guests": "Včera: {0} mincí od {1} návštěvníků",
   "{0} is now level {1}!": "{0} má teď úroveň {1}!",
+  "Feeding show!": "Krmení naživo!",
+  "Feeding show! Guests gather when the keeper feeds – and give tips.": "Krmení naživo! Když ošetřovatel krmí, návštěvníci se seběhnou – a dávají spropitné.",
+  "{0} guests gave {1} coins in tips": "{0} návštěvníků dalo {1} mincí spropitného",
 };

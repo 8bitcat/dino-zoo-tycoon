@@ -583,4 +583,7 @@ export default {
   "Today: {0} coins from {1} guests": "Oggi: {0} monete da {1} visitatori",
   "Yesterday: {0} coins from {1} guests": "Ieri: {0} monete da {1} visitatori",
   "{0} is now level {1}!": "{0} ora è livello {1}!",
+  "Feeding show!": "Spettacolo del pasto!",
+  "Feeding show! Guests gather when the keeper feeds – and give tips.": "Spettacolo del pasto! I visitatori si radunano quando il guardiano dà da mangiare e lasciano la mancia.",
+  "{0} guests gave {1} coins in tips": "{0} visitatori hanno dato {1} monete di mancia",
 };

@@ -583,4 +583,7 @@ export default {
   "Today: {0} coins from {1} guests": "Tänään: {0} kolikkoa {1} vieraalta",
   "Yesterday: {0} coins from {1} guests": "Eilen: {0} kolikkoa {1} vieraalta",
   "{0} is now level {1}!": "{0} on nyt tasolla {1}!",
+  "Feeding show!": "Ruokintanäytös!",
+  "Feeding show! Guests gather when the keeper feeds – and give tips.": "Ruokintanäytös! Vieraat kokoontuvat, kun hoitaja ruokkii – ja antavat juomarahaa.",
+  "{0} guests gave {1} coins in tips": "{0} vierasta antoi {1} kolikkoa juomarahaa",
 };
