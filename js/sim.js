@@ -886,7 +886,7 @@ export function makeSim(s, hooks = {}) {
     collectNest(objId) {
       const n = s.objs.find((o) => o.id === objId && o.k === 'nest'); if (!n || !n.egg) return { ok: false };
       s.eggs.push({ id: 'e' + (s.nextEgg++), kind: n.egg.kind, mut: n.egg.mut, nest: true, ...(n.egg.arv ? { arv: n.egg.arv } : {}) });
-      n.egg = null; s.stats.nestEggs++; sound('crack'); addXp(8); return { ok: true };
+      n.egg = null; s.stats.nestEggs++; sound('crack'); addXp(8); emit('nestPlockat', n); return { ok: true };
     },
     incubate(eggId) {
       const n = incubCount(s, owns);

@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinosaurer · {1} arter",
   "{0} guests today · level {1}": "{0} gæster i dag · niveau {1}",
   "{0}'s park": "{0}s park",
+  "+1 incubator": "+1 rugemaskine",
+  "Mystery egg": "Mysterieæg",
+  "Not found yet – mystery eggs hatch random species.": "Ikke fundet endnu – mysterieæg udklækker tilfældige arter.",
 };

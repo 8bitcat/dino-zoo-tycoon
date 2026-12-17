@@ -242,6 +242,26 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const again = await ev(() => window.__dz.G.sim.act('build', 'statue_gold', 1, 1));
     if (again.ok) { fel++; console.log('FEL: andra guldstatyn gick att bygga'); }
   }
+  // ---- köpen i rätt ögonblick (del 36) ----
+  if (want('kop')) {
+    await closeAll();
+    // 1) alla kläckare upptagna och ägg som väntar → «+1 kläckare»
+    await ev(() => { const s = window.__dz.G.s; s.incub = s.incub.map(() => ({ egg: { kind: 'proto' }, t0: Date.now(), dur: 600000 })); while (s.eggs.length < 2) s.eggs.push({ id: 'ex' + s.eggs.length, kind: 'proto' }); });
+    await show('hatchery'); await shot('kop-klackare');
+    if (!(await pos('kop_klackare'))) { fel++; console.log('FEL: ingen Extra kläckare när kläckarna är fulla'); }
+    await closeAll();
+    // 2) en art man saknar i Dinoboken → mysterieägget
+    const sp = await ev(async () => { const D = await import('/js/data.js'); const s = window.__dz.G.s; return D.SPECIES_IDS.find((k) => !s.seen[k] && !D.SPECIES[k].event); });
+    await show('book', sp); await shot('kop-bok');
+    if (sp && !(await pos('bok_mysterie'))) { fel++; console.log('FEL: inget mysterieägg i boken'); }
+    await tap('bok_mysterie', 500); const m = await ev(() => window.__dz.G.menus.is('shop')); console.log(W, 'mysterieägg öppnar äggbutiken:', m); await closeAll();
+    // 3) startpaketet efter första boägget
+    await ev(() => { const { G, prog } = window.__dz, s = G.s; delete prog.starterShown; prog.sessions = 1; s.stats.nestEggs = 0;
+      const n = s.objs.find((o) => o.k === 'nest'); n.egg = { kind: 'proto' }; G.sim.act('collectNest', n.id); });
+    await sleep(4000); const st = await ev(() => window.__dz.G.menus.open);
+    console.log(W, 'efter första boägget:', st); if (st !== 'starter') { fel++; console.log('FEL: startpaketet visades inte efter första boägget'); }
+    await shot('kop-starter'); await closeAll();
+  }
   // ---- parkbilden (del 32) ----
   if (want('foto')) {
     await show('pause'); await shot('foto-paus');

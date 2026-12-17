@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinosaurussen · {1} soorten",
   "{0} guests today · level {1}": "{0} bezoekers vandaag · niveau {1}",
   "{0}'s park": "Park van {0}",
+  "+1 incubator": "+1 broedmachine",
+  "Mystery egg": "Mysterie-ei",
+  "Not found yet – mystery eggs hatch random species.": "Nog niet gevonden – mysterie-eieren geven willekeurige soorten.",
 };

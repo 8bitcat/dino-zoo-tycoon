@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinozor · {1} tür",
   "{0} guests today · level {1}": "Bugün {0} ziyaretçi · seviye {1}",
   "{0}'s park": "Park: {0}",
+  "+1 incubator": "+1 kuluçka",
+  "Mystery egg": "Gizemli yumurta",
+  "Not found yet – mystery eggs hatch random species.": "Henüz bulunmadı – gizemli yumurtalardan rastgele türler çıkar.",
 };

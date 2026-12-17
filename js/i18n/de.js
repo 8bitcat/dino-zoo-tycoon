@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} Dinosaurier · {1} Arten",
   "{0} guests today · level {1}": "{0} Gäste heute · Stufe {1}",
   "{0}'s park": "Park von {0}",
+  "+1 incubator": "+1 Brutkasten",
+  "Mystery egg": "Rätsel-Ei",
+  "Not found yet – mystery eggs hatch random species.": "Noch nicht gefunden – Rätsel-Eier brüten zufällige Arten aus.",
 };

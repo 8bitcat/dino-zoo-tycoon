@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinosaurusta · {1} lajia",
   "{0} guests today · level {1}": "{0} vierasta tänään · taso {1}",
   "{0}'s park": "Puisto: {0}",
+  "+1 incubator": "+1 hautomo",
+  "Mystery egg": "Mysteerimuna",
+  "Not found yet – mystery eggs hatch random species.": "Ei vielä löydetty – mysteerimunista kuoriutuu satunnaisia lajeja.",
 };

@@ -1,5 +1,6 @@
 [
  "(research)",
+ "+1 incubator",
  "+1 incubator in the hatchery",
  "+1 incubator, eggs hatch twice as fast and 300 amber",
  "1,200 amber",
@@ -282,6 +283,7 @@
  "Mutations:",
  "My dino park",
  "Mystery Egg",
+ "Mystery egg",
  "Needs a stronger fence: {0}",
  "Needs: {0}",
  "Needs: {0} · {1} or stronger",
@@ -312,6 +314,7 @@
  "Not enough amber",
  "Not enough coins",
  "Not enough research points",
+ "Not found yet – mystery eggs hatch random species.",
  "Not in water",
  "Not inside an enclosure",
  "Not now",

@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinosaurů · {1} druhů",
   "{0} guests today · level {1}": "{0} návštěvníků dnes · úroveň {1}",
   "{0}'s park": "Park: {0}",
+  "+1 incubator": "+1 inkubátor",
+  "Mystery egg": "Tajemné vejce",
+  "Not found yet – mystery eggs hatch random species.": "Zatím nenalezen – z tajemných vajec se líhnou náhodné druhy.",
 };

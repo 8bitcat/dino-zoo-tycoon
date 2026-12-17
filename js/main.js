@@ -124,13 +124,16 @@ const G = {
   // efter första kläckningen: notisfrågan (spelets egen ruta först)
   afterFirstWin() { if (canAsk()) setTimeout(() => { if (!G.menus.open) G.menus.show('notis'); else G.notisLater = true; }, 1500); },
   // startpaketet (G2): en gång, efter första framgången, från session 3, i 72 timmar
+  // rapportens del 36: efter första ägget från ett bo (då är spelaren fast i spelet), annars från femte starten
   maybeStarter() {
-    if (owns('starter') || prog.starterShown || prog.sessions < 3 || !(G.s?.stats.hatched >= 1)) return;
+    if (owns('starter') || prog.starterShown || !(G.s?.stats.hatched >= 1)) return;
+    if (!(G.s.stats.nestEggs >= 1) && prog.sessions < 5) return;
     // Triceratopsen i paketet behöver stenmur: sälj inte paketet förrän den går att flytta in (rapportens del 15)
     const fv = FENCES[SPECIES.trike.fence];
     if (fv?.need && !G.s.research.done.includes(fv.need) && !G.s.encs.some((e) => e.fence >= SPECIES.trike.fence)) return;
     prog.starterShown = Date.now(); writeJSON(PROG, prog);
-    setTimeout(() => { if (!G.menus.open) { G.menus.show('starter'); G.st8('erbjudande_visat'); } }, 2500);
+    const visa = (n) => { if (!G.menus.open && G.sceneName === 'game' && !G.visiting) { G.menus.show('starter'); G.st8('erbjudande_visat'); } else if (n < 120) setTimeout(() => visa(n + 1), 1000); };
+    setTimeout(() => visa(0), 2500);
   },
   onSim(ev, a) {
     if (ev === 'nope') { G.game?.toast(a.arg != null ? L(a.why, Array.isArray(a.arg) ? L(a.arg) : a.arg) : a.why); play('fel'); if (a.money && !G.menus.open) { /* kort väg till butiken */ } }
@@ -161,6 +164,7 @@ const G = {
       if (!G.s.stats.safariSett) { G.s.stats.safariSett = 1; G.game?.toast(L(['The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.', 'Safarijeepen kör! Gästerna åker förbi inhägnaderna – och betalar biljetten.']), 5); }
       G.st8('safari', { n: a.ombord.length });
     }
+    if (ev === 'nestPlockat' && !G.visiting && G.s.stats.nestEggs === 1) G.maybeStarter();
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
     if (ev === 'fenceUp') markBorn('e' + a.id);
     if (ev === 'escape') { G.game?.toast(L(['{0} got out! Tap it to catch it before the guests panic.', '{0} har rymt! Tryck på den och fånga den innan gästerna får panik.'], a.name), 5); G.game?.center(a.x, a.y - 10); G.st8('rymning'); }

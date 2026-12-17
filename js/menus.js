@@ -105,6 +105,12 @@ export function makeMenus(G) {
     });
     if (eggs.length > 9) text(c, '+' + (eggs.length - 9), r.x + 9 * 26 + 2, y2 + 24);
     button(c, r.x + r.w - 96, y2 - 4, 96, 18, L(['Egg shop', 'Äggbutik']), () => M.show('shop', 'eggs'), { icon: 'egg', color: 'blue' });
+    // rapportens del 36: alla kläckare är upptagna och ägg väntar → Extra kläckare, köp direkt
+    if (eggs.length && s.incub.slice(0, n).every(Boolean) && !owns('klackare') && !owns('allt')) {
+      const lb = L(['+1 incubator', '+1 kläckare']) + ' · ' + priceText('klackare'), bw = tw(lb) + 30;
+      button(c, r.x + r.w - 100 - bw, y2 - 4, bw, 18, lb, () => { G.st8('erbjudande_klackare_tryck'); buy('klackare'); }, { icon: 'hatchery', color: 'green', name: 'kop_klackare' });
+      if (!M.klackVisad) { M.klackVisad = 1; G.st8('erbjudande_klackare'); }
+    }
     // dinosaurier som väntar på en inhägnad
     const waiting = s.dinos.filter((d) => !d.enc);
     const y3 = y2 + 48;
@@ -461,6 +467,10 @@ export function makeMenus(G) {
     text(c, L(['Food:', 'Mat:']), r.x, y + 26);
     FOOD_IDS.forEach((f, i) => { const x = r.x + 30 + i * 22; icon(c, FOODS[f].icon, x, y + 22); if (known.includes(f)) icon(c, 'check', x + 7, y + 30); else if (wrongKnown(s, sel, f)) text(c, '×', x + 11, y + 31, { color: C.red, big: true }); else text(c, '?', x + 11, y + 31, { color: C.blue, big: true }); });
     if (seen) para(c, L(sp.fact), r.x + 146, y + 22, r.w - 146, { color: C.ink2 });
+    else if (!sp.event) {   // rapportens del 36: en art man saknar → mysterieägget, som kan bli vilken upplåst art som helst
+      text(c, fit(L(['Not found yet – mystery eggs hatch random species.', 'Inte hittad än – mysterieägg kläcker slumpade arter.']), r.w - 146), r.x + 146, y + 22, { color: C.ink2 });
+      button(c, r.x + 146, y + 32, 150, 18, L(['Mystery egg', 'Mysterieägg']) + ' · ' + EGG_SHOP.mystery.amber, () => { G.st8('erbjudande_mysterieagg'); M.show('shop', 'eggs'); }, { icon: 'amber', color: 'blue', name: 'bok_mysterie' });
+    }
     text(c, L(['Mutations:', 'Mutationer:']), r.x, y + 52);
     const mlist = s.seen[sel]?.frost ? [...MUT_IDS, 'frost'] : MUT_IDS, msp = Math.min(62, Math.floor((r.w - 66) / mlist.length));
     mlist.forEach((m, i) => { const has = s.seen[sel]?.[m]; const x = r.x + 66 + i * msp; c.fillStyle = has ? MUTATIONS[m].col : C.paper3; c.fillRect(x, y + 52, 7, 7); text(c, has ? L(MUTATIONS[m].n) : '?', x + 10, y + 52, { color: has ? C.ink : C.ink2 }); });

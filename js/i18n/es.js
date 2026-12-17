@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinosaurios · {1} especies",
   "{0} guests today · level {1}": "{0} visitantes hoy · nivel {1}",
   "{0}'s park": "Parque de {0}",
+  "+1 incubator": "+1 incubadora",
+  "Mystery egg": "Huevo misterioso",
+  "Not found yet – mystery eggs hatch random species.": "Aún no encontrado: los huevos misteriosos dan especies al azar.",
 };

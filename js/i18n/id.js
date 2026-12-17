@@ -611,4 +611,7 @@ export default {
   "{0} dinosaurs · {1} species": "{0} dinosaurus · {1} spesies",
   "{0} guests today · level {1}": "{0} pengunjung hari ini · level {1}",
   "{0}'s park": "Taman {0}",
+  "+1 incubator": "+1 inkubator",
+  "Mystery egg": "Telur misteri",
+  "Not found yet – mystery eggs hatch random species.": "Belum ditemukan – telur misteri menetaskan spesies acak.",
 };
