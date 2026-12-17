@@ -2,12 +2,13 @@
 // som står på marken sorterat efter fotens y: staket, föremål, dinosaurier, gäster och personal. Pratbubblor överst.
 import { MAP_W, MAP_H, BUILD, SPECIES } from './data.js';
 import { T, TS, idx, inMap, Wof, TER_NAME, interior, plotRect, PLOTS_W, PLOTS_H } from './world.js';
-import { groundTile, fenceTile, OBJ_META, objCanvas, person, randomLook, staffLook, litter as litterImg } from './art/world.js';
+import { groundTile, fenceTile, OBJ_META, objCanvas, vinterEntre, person, randomLook, staffLook, litter as litterImg } from './art/world.js';
 import { dinoFrame, DINO_META, ANIMS, eggCanvas } from './art/dinos.js';
 import { emote as emoteImg } from './art/ui.js';
 import { flipX, cached } from './art/kit.js';
+import { vinterNu, snoPaMarken } from './vinter.js';
 
-let groundC = null, groundVer = -1;
+let groundC = null, groundVer = -1, groundVinter = null;
 function buildGround(s) {
   const W = Wof(s);
   const c = groundC || Object.assign(document.createElement('canvas'), { width: MAP_W * TS, height: MAP_H * TS });
@@ -20,6 +21,8 @@ function buildGround(s) {
     const im = groundTile(k, x, y, nb);
     if (im) g.drawImage(im, x * TS, y * TS);
   }
+  groundVinter = vinterNu();
+  if (groundVinter) snoPaMarken(c);
   groundC = c; groundVer = W.ver;
 }
 export const invalidateGround = () => { groundVer = -1; };
@@ -49,7 +52,8 @@ const ageOf = (key) => { const b = born.get(key); if (b == null) return 9; const
 // cam = { x, y, z } i spelpixlar (övre vänstra hörnet). vw, vh = synlig bredd/höjd i spelpixlar.
 export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   const W = Wof(s);
-  if (groundVer !== W.ver) buildGround(s);
+  const vinter = vinterNu();
+  if (groundVer !== W.ver || groundVinter !== vinter) buildGround(s);
   ctx.drawImage(groundC, 0, 0);
   // köpbar mark: markera i byggläget
   if (o.landMode) {
@@ -94,6 +98,7 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
       const im = objCanvas(ob.k, { frame }); if (!im) return;
       if (squash) ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + 1, im.width, im.height - 1);
       else ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + drop);
+      if (ob.k === 'gate' && vinter) ctx.drawImage(vinterEntre(), bx, by - im.height - 10 + drop);
       if (ob.k === 'nest' && ob.egg && o.hint) { const e = emoteImg('egg'); if (e) ctx.drawImage(e, bx + 3, by - 26 - Math.round(Math.abs(Math.sin(t * 3)) * 3)); }
       if (ob.k === 'bin' && (ob.fill || 0) >= 10) { const e = emoteImg('trash'); if (e) ctx.drawImage(e, bx + 3, by - 30); }
     } });
@@ -120,7 +125,24 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   list.sort((a, b) => a.y - b.y);
   for (const it of list) it.draw(ctx);
   if (kvallNu()) drawKvall(ctx, s, cam, vw, vh, vis);
-  if (sim?.regn?.styrka > 0) drawRegn(ctx, sim.regn.styrka, cam, vw, vh, t);
+  // på vintern faller snö i stället för regn, tätare när det «regnar»
+  if (vinter) drawSno(ctx, 0.3 + 0.7 * (sim?.regn?.styrka || 0), cam, vw, vh, t);
+  else if (sim?.regn?.styrka > 0) drawRegn(ctx, sim.regn.styrka, cam, vw, vh, t);
+}
+// Snöfallet: gräddvita flingor på hela bildpunkter som faller långsamt och vajar i sidled. Var sjunde flinga är ett
+// litet kors (närmare kameran). k = 0..1 styr tätheten.
+function drawSno(ctx, k, cam, vw, vh, t) {
+  const x0 = Math.floor(cam.x), y0 = Math.floor(cam.y), W = Math.ceil(vw) + 24, H = Math.ceil(vh) + 24;
+  if (k > 0.35) { ctx.fillStyle = `rgba(70,84,118,${(0.16 * (k - 0.3)).toFixed(3)})`; ctx.fillRect(x0 - 4, y0 - 4, W, H); }
+  const n = Math.round(W * H / 420 * k);
+  ctx.fillStyle = '#fff8ec';
+  for (let i = 0; i < n; i++) {
+    const big = i % 7 === 0, v = (big ? 26 : 14) + hsh(i, 1) * 12, fall = (hsh(i, 2) * H + t * v) % H;
+    const sway = Math.round(Math.sin(t * (0.8 + hsh(i, 5)) + i) * (big ? 3 : 2));
+    const x = x0 - 8 + Math.floor((hsh(i, 3) * W + sway + W * 4) % W), y = y0 - 12 + Math.floor(fall);
+    if (big) { ctx.fillRect(x, y, 1, 1); ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1); }
+    else ctx.fillRect(x, y, 1, 1);
+  }
 }
 // Kvällsljuset 18–06 (rapportens del 19), samma klocka som kvällsljudet i sound.js (?kvall=1/0 i adressen för prov):
 // en varm, mörkare ton över parken, lyktorna lyser och kioskerna kastar ljus framför sig. Platta ytor, inga gradienter.

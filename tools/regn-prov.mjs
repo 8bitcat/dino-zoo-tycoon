@@ -21,7 +21,7 @@ try {
   const pg = await br.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
   pg.on('pageerror', (e) => jsfel.push(String(e.stack || e)));
   pg.on('console', (m) => { if (m.type() === 'error') jsfel.push(m.text()); });
-  await pg.goto(`http://127.0.0.1:${PORT}/index.html?test=1&kvall=0`);
+  await pg.goto(`http://127.0.0.1:${PORT}/index.html?test=1&kvall=0&vinter=0`);
   await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('dinozoo.guide', '{"done":true}'); });   // guiden klar: inget regn under guiden
   await pg.reload();
   await pg.waitForTimeout(1200);

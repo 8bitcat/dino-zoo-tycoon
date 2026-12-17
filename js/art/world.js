@@ -403,6 +403,7 @@ const IC = {   // skyltarnas bilder, 10×9
   fries: { rows: ['.y.y.yy.y.', '.y.yyyy.y.', '.yyYyyYyy.', '.YyYyYyYy.', '.rrrrrrrr.', '.rRrwwrRr.', '..rrwwrr..', '..rRrrRr..', '...rrrr...'], pal: { y: GU[1], Y: GU[2], r: RO[1], R: RO[2], w: VI[0] } },
   drink: { rows: ['.......s..', '......s...', '.wwwwwsww.', '.oooooooo.', '.oYooooor.', '..oyrroo..', '..oYooor..', '..oooooo..', '...orrr...'], pal: { s: RO[1], w: VI[0], o: 0xf08030, r: RO[2], Y: GU[0], y: GU[1] } },
   ice: { rows: ['...pppp...', '..pPpppp..', '..ppppqq..', '.wWwwwwww.', '.wwwwwwvv.', '..cCcccd..', '...cCcd...', '...cccd...', '....cd....'], pal: { p: 0xff9cb8, P: 0xffd0dc, q: 0xe0708c, w: VI[0], W: 0xffffff, v: VI[2], c: GU[2], C: GU[1], d: GU[3] } },
+  cocoa: { rows: ['...v..v...', '....v..v..', '..WWWWWW..', '..WttttW..', '..RRRRRRr.', '..RWRRRR.r', '..RRRRRRr.', '..mRRRRm..', '...mmmm...'], pal: { v: VI[1], W: VI[0], t: JO[2], R: RO[1], r: RO[2], m: RO[2] } },
   dino: { rows: ['.....gggg.', '....ggkgg.', '....ggggg.', 'G...gggy..', 'gG..ggyy..', '.gggggyy..', '..gggggy..', '..gG.gG...', '..gg.gg...'], pal: { g: 0x6cc05a, G: 0x3f8438, k: 0x2e2024, y: GU[0] } },
 };
 function skylt(P, cx, y, icon) {
@@ -628,6 +629,24 @@ const OBJ = {
     P.linje(29, 12, 28, 18, VI[2]); ell(P, 28.5, 8, 2.6, 3.2, (nx, ny) => (nx + ny < -0.5 ? RO[0] : nx + ny > 0.6 ? RO[2] : RO[1])); P.px(28, 12, RO[2]);
     P.kontur(); skug(P, 16, 44, 15, 2);
   } },
+  // Julmarknaden (vinterparken, rapportens del 26): rött trästånd med snö på taket, ljusslinga och en liten gran
+  kiosk_xmas: { w: 32, h: 46, fw: 2, fh: 2, frames: 2, draw(P, f) {
+    const SNO = [0xfff8ec, 0xeef0f2, 0xc8d2e0, 0x9aa8c0], VAGG = [0xd86a54, 0xb04a3e, 0x8c3434, 0x642630];
+    kiosk(P, { wall: VAGG, roof: SNO, c1: RO[1], c2: VI[0], icon: 'cocoa', vend: 0, items: [RO[1], VI[0], 0x6cc05a],
+      counter(P) { for (const [x, c] of [[7, RO[1]], [10, VI[0]], [22, 0x6cc05a]]) { P.rect(x, 31, 2, 3, c); P.px(x + 2, 32, mul(c, 0.8)); P.px(x, 31, JO[2]); P.px(x + 1, 31, JO[2]); P.px(x + (f ? 1 : 0), 29, VI[1]); P.px(x + (f ? 0 : 1), 28, VI[1]); } },
+      under(P) { for (const x of [7, 14, 21]) { P.rect(x, 38, 4, 2, JO[1]); P.rect(x + 1, 40, 2, 1, JO[1]); P.px(x + 1, 38, JO[0]); P.px(x + 1, 39, VI[0]); P.px(x + 2, 39, VI[0]); } },
+      top(P) {
+        P.rect(4, 10, 24, 1, 0xfff8ec); P.rect(7, 9, 7, 1, 0xfff8ec); P.rect(17, 9, 6, 1, SNO[1]);
+        const L = [GU[0], RO[0], 0x8fe07a, BL[0]];
+        for (let i = 0; i < 10; i++) { const x = 2 + i * 3, on = (i + f) % 2 === 0; P.px(x, 24, on ? L[i % 4] : mul(L[i % 4], 0.7)); P.px(x + 1, 23, 0x3a4a3a); }
+      } });
+    // granen till höger, med stjärna
+    const GRN = [0x67a63e, 0x4c8a36, 0x386c2e];
+    for (let j = 0; j < 10; j++) { const hw = Math.min(3, 1 + (j % 4) * 0.8 + j * 0.12); for (let x = Math.round(29 - hw); x <= Math.round(29 + hw); x++) P.px(x, 33 + j, x < 29 - hw / 3 ? GRN[0] : x > 29 + hw / 3 ? GRN[2] : GRN[1]); }
+    P.rect(28, 43, 2, 1, TR[3]); P.px(29, 32, GU[0]); P.px(29, 31, f ? GU[0] : GU[1]); P.px(28, 32, GU[1]); P.px(30, 32, GU[1]);
+    P.px(28, 36, RO[1]); P.px(30, 39, BL[1]); P.px(27, 41, GU[1]); P.px(31, 41, RO[1]);
+    P.kontur(); skug(P, 16, 44, 16, 2);
+  } },
   // ---------- för gästerna ----------
   bin: { w: 10, h: 15, fw: 1, fh: 1, draw(P) {
     const B = [0x8fd47a, 0x5cac5a, 0x3f8448, 0x2c6038];
@@ -842,6 +861,31 @@ const OBJ = {
   } },
 };
 const IRONC = 0x4a4650;
+
+// Vinterpyntet på entrén (vinterparken): snö på valvet och pelarna och en tomteluva på skallen. Ritas ovanpå entrén,
+// bilden är 48×60 och ligger 10 bildpunkter högre än entrén (luvans spets sticker upp ovanför).
+export function vinterEntre() {
+  return cached('o:gate:vinter', () => {
+    const P = Pix(48, 60), O = 10, SN = [0xfff8ec, 0xe6eaf0, 0xc8d2e0];
+    for (let x = 3; x <= 44; x++) { const dx = x - 23.5, q = 1 - (dx / 21) ** 2; if (q <= 0) continue; const yt = Math.ceil(25 - 17 * Math.sqrt(q));
+      const tj = hash(x, 2, 61) < 0.35 ? 1 : 0; for (let k = -1 - tj; k <= 0; k++) P.px(x, yt + k + O, k === -1 - tj ? SN[0] : SN[1]); if (hash(x, 5, 63) < 0.12) P.px(x, yt + 1 + O, SN[2]); }
+    for (const x0 of [2, 35]) { P.rect(x0 - 1, 21 + O, 13, 1, SN[0]); P.rect(x0 - 1, 22 + O, 13, 1, SN[1]); P.px(x0 + 2, 20 + O, SN[0]); P.rect(x0 + 5, 20 + O, 3, 1, SN[0]); }
+    P.kontur();
+    stamp(P, 15, 11, 16, O - 7, (Q) => art(Q, 0, 0, [
+      '...........WW..',
+      '..........WWVB.',
+      '........RRm.B..',
+      '......rRRRm....',
+      '.....rRRRRRm...',
+      '....rRRRRRRm...',
+      '...rRRRRRRRRm..',
+      '..rRRRRRRRRRm..',
+      '.WWWWWWWWWWWWB.',
+      '.VWWWVWWWWVWVB.',
+      '..BBBBBBBBBBB..',
+    ], { r: RO[0], R: RO[1], m: RO[2], W: VI[0], V: VI[1], B: VI[2] }));
+    return P.canvas(); });
+}
 
 export const OBJ_META = Object.fromEntries(Object.entries(OBJ).map(([k, o]) => [k, { w: o.w, h: o.h, fw: o.fw, fh: o.fh, frames: o.frames || 1 }]));
 

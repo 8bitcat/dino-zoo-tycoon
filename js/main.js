@@ -17,6 +17,7 @@ import { startNotify, canAsk } from './notify.js';
 import { makeGuide } from './guide.js';
 import { startSamspel } from './samspel.js';
 import { SPECIES, RARITY, FOODS, FENCES } from './data.js';
+import { vinterNu, vinterAr } from './vinter.js';
 import { addEnc, addObj, interior } from './world.js';
 
 startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
@@ -91,6 +92,13 @@ const G = {
     if (G.pendingOffline) { G.menus.show('offline', G.pendingOffline); G.pendingOffline = null; }
     G.guide.maybeStart();
     G.maybeStarter();
+    G.maybeVinter();
+  },
+  // vinterparken: välkomstrutan en gång per vinter, när guiden är klar (rapportens del 26)
+  maybeVinter() {
+    if (!vinterNu() || !G.guide.isDone() || prog.vinter === vinterAr() || G.sceneName !== 'game') return;
+    if (prog.starterShown && Date.now() - prog.starterShown < 10000) return;   // startpaketet först, vintern nästa gång
+    setTimeout(() => { if (G.menus.open || G.sceneName !== 'game') return; prog.vinter = vinterAr(); writeJSON(PROG, prog); G.menus.show('vinter'); G.st8('vinter_visad'); }, 1800);
   },
   newPark() { localStorage.removeItem(SAVE); G.s = null; G.load(); G.guide.reset(); G.play(); },
   goto(name) {

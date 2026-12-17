@@ -84,8 +84,9 @@ export const MUTATIONS = {
   neon: { n: ['Neon', 'Neon'], chance: 0.2, appeal: 2, col: '#6cff9a' },
   crystal: { n: ['Crystal', 'Kristall'], chance: 0.15, appeal: 3, col: '#a8e4f0' },
   shadow: { n: ['Shadow', 'Skugga'], chance: 0.1, appeal: 3.5, col: '#52307c' },
+  frost: { n: ['Frost', 'Frost'], chance: 0, appeal: 3, col: '#8ad8f8', event: 'vinter' },   // bara ur vinterägget
 };
-export const MUT_IDS = Object.keys(MUTATIONS);
+export const MUT_IDS = Object.keys(MUTATIONS).filter((k) => !MUTATIONS[k].event);
 
 // ---------- ägg ----------
 // species: ett visst ägg · mystery: slumpad art bland upplåsta nivåer (odds i RARITY) · mutant: som mystery men
@@ -93,7 +94,9 @@ export const MUT_IDS = Object.keys(MUTATIONS);
 export const EGG_SHOP = {
   mystery: { n: ['Mystery Egg', 'Mysterieägg'], amber: 30 },
   mutant: { n: ['Mutant Egg', 'Mutantägg'], amber: 90 },
+  winter: { n: ['Winter Egg', 'Vinterägg'], amber: 60, event: 'vinter' },   // vinterparken: alltid frost, ibland en snöraptor
 };
+export const WINTER_RAPTOR = 0.2;   // andel snöraptorer ur vinterägget (kräver stålstängsel, annars frost)
 
 // ---------- staket ----------
 export const FENCES = {
@@ -124,6 +127,7 @@ export const BUILD = {
   kiosk_drink: { n: ['Lava Soda', 'Lavaläsk'], cat: 'shop', cost: 350, fw: 2, fh: 2, icon: 'drink', sell: 'drink', price: 6, lvl: 2 },
   kiosk_ice: { n: ['Ice Age Ice Cream', 'Istidsglass'], cat: 'shop', cost: 600, fw: 2, fh: 2, icon: 'icecream', sell: 'fun', price: 10, need: 'r_ice' },
   kiosk_gift: { n: ['Dino Gifts', 'Dinosouvenirer'], cat: 'shop', cost: 900, fw: 2, fh: 2, icon: 'gift_shop', sell: 'gift', price: 25, need: 'r_gift' },
+  kiosk_xmas: { n: ['Winter Market', 'Julmarknad'], cat: 'shop', cost: 500, fw: 2, fh: 2, icon: 'xmas', sell: 'drink', price: 9, event: 'vinter' },   // varm choklad, byggs bara på vintern
   // gästernas behov
   bin: { n: ['Bin', 'Soptunna'], cat: 'need', cost: 30, fw: 1, fh: 1, icon: 'bin' },
   bench: { n: ['Bench', 'Bänk'], cat: 'need', cost: 40, fw: 1, fh: 1, icon: 'bench' },
@@ -143,7 +147,7 @@ export const BUILD = {
 export const BUILD_TABS = [
   { id: 'path', n: ['Paths', 'Vägar'], icon: 'path', keys: ['path'] },
   { id: 'enc', n: ['Enclosures', 'Inhägnader'], icon: 'fence', keys: ['enclosure', 'trough', 'nest', 'tree_oak', 'tree_conifer', 'tree_palm', 'fern', 'bush', 'rock_small', 'rock_big', 'cactus'] },
-  { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift'] },
+  { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_xmas', 'kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift'] },
   { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue'] },
   { id: 'core', n: ['Park', 'Parken'], icon: 'lab', keys: ['lab', 'staff_hut'] },
 ];

@@ -2,6 +2,7 @@
 import { ui, C, text, tw, fit, wrap, button, iconButton, icon, nine, bar, stars, panel, slot } from './gui.js';
 import { L, num, lower } from './i18n.js';
 import { BUILD, BUILD_TABS, FENCES, TERRAIN, GOALS, SPECIES, xpFor, MAX_LEVEL, MAP_W, MAP_H } from './data.js';
+import { vinterNu } from './vinter.js';
 import { TS, idx, inMap, Wof, canPlace, canEnclose, previewGate, encCost, encAt, objAt, buyablePlots, nextLandCost, plotOf, plotRect, interior, plotBuyable } from './world.js';
 import { drawWorld, markBorn } from './render.js';
 import { questDot } from './uppdrag.js';
@@ -441,7 +442,7 @@ export function makeGame(G, opts = {}) {
     });
     const cur = tabs.find((x) => x.id === tab);
     if (kind === 'icon') text(c, L(cur.n), tx0 + 4, y - 12, { color: C.cream, shadow: C.dark, big: true });
-    let keys = cur.keys ? [...cur.keys] : [];
+    let keys = cur.keys ? cur.keys.filter((k) => !BUILD[k]?.event || vinterNu()) : [];
     if (tab === 'enc') keys = ['enclosure', ...Object.keys(TERRAIN).map((k) => 'ter_' + k), ...keys.slice(1)];
     if (tab === 'land') { text(c, L(['Tap the yellow land to buy it: {0} coins', 'Tryck på den gula marken för att köpa: {0} mynt'], num(nextLandCost(s))), L0 + 8, y + 10); text(c, L(['More land = room for bigger enclosures.', 'Mer mark = plats för större inhägnader.']), L0 + 8, y + 22, { color: C.ink2 }); }
     if (tab === 'tools') { text(c, L(['Tap something to remove it (you get 40 % back).', 'Tryck på något för att riva det (du får 40 % tillbaka).']), L0 + 8, y + 10); text(c, L(['Removing a fence lets its dinosaurs out to the hatchery.', 'Rivs ett staket går dinosaurierna tillbaka till kläckeriet.']), L0 + 8, y + 22, { color: C.ink2 }); }

@@ -3,8 +3,9 @@
 // Sparfilen (s) innehåller bara det som ska sparas. Gäster och vandrare finns bara i minnet.
 import {
   SPECIES, RARITY, RARITIES, NORMAL_SPECIES, FOODS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS,
-  EGG_SHOP, xpFor, MAX_LEVEL, START_LAND, DAILY,
+  EGG_SHOP, WINTER_RAPTOR, xpFor, MAX_LEVEL, START_LAND, DAILY,
 } from './data.js';
+import { vinterNu } from './vinter.js';
 import {
   T, TS, idx, inMap, newMap, rebuild, Wof, findPath, objSpots, encSpots, canPlace, addObj, removeObj, canEnclose, addEnc,
   removeEnc, interior, encAt, objAt, buyablePlots, nextLandCost, plotRect, plotOf, plotBuyable, TER_CODE, isWalk, fenceUpgradeCost,
@@ -661,7 +662,7 @@ export function makeSim(s, hooks = {}) {
   }
   function rollMut() { let r = rnd(); for (const m of MUT_IDS) { r -= MUTATIONS[m].chance; if (r <= 0) return m; } return MUT_IDS[0]; }
   function eggDur(egg) {
-    let min = egg.kind === 'mystery' ? 4 : egg.kind === 'mutant' ? 8 : SPECIES[egg.kind].hatchMin;
+    let min = egg.kind === 'mystery' ? 4 : egg.kind === 'mutant' ? 8 : egg.kind === 'winter' ? 6 : SPECIES[egg.kind].hatchMin;
     if (egg.fast) min = 0.25;
     if (owns('allt')) min /= 2;
     return Math.round(min * 60000);
@@ -671,10 +672,13 @@ export function makeSim(s, hooks = {}) {
     let sp = egg.kind, mut = null;
     if (egg.kind === 'mystery') sp = rollSpecies();
     if (egg.kind === 'mutant') { sp = rollSpecies(); mut = rollMut(); }
+    // vinterägget: snöraptor (bara med stålstängsel, så att den har någonstans att bo), annars en art med frost
+    if (egg.kind === 'winter') { if (s.research.done.includes('r_steel') && rnd() < WINTER_RAPTOR) sp = 'frost'; else { sp = rollSpecies(); mut = 'frost'; } }
     if (egg.mut) mut = rollMut();
     const ok = egg.sure || rnd() < RARITY[SPECIES[sp].rar].hatch;
     return { ok, sp, mut, sex: egg.sex || (rnd() < 0.5 ? 'm' : 'f') };
   }
+  sim.hatchRoll = hatchRoll;   // för proven
 
   // ---------- handlingarna ----------
   const A = {
@@ -686,6 +690,7 @@ export function makeSim(s, hooks = {}) {
       const b = BUILD[k];
       if (b.lvl && s.lvl < b.lvl) return { ok: false, why: ['Unlocks at park level {0}', 'Låses upp på parknivå {0}'], arg: b.lvl };
       if (b.need && !s.research.done.includes(b.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
+      if (b.event === 'vinter' && !vinterNu()) return { ok: false, why: ['Only in winter', 'Bara på vintern'] };
       if ((k === 'lab' || k === 'staff_hut') && s.objs.some((o) => o.k === k)) return { ok: false, why: ['You already have one', 'Du har redan en'] };
       const c = canPlace(s, k, x, y); if (!c.ok) return c;
       spend(b.cost); const o = addObj(s, k, x, y); sound('place'); s.stats.built = (s.stats.built || 0) + 1;
@@ -820,6 +825,7 @@ export function makeSim(s, hooks = {}) {
     buyEgg(kind) {
       const E = EGG_SHOP[kind]; if (!E) return { ok: false };
       if (kind === 'mutant' && !s.research.done.includes('r_mutant')) return { ok: false, why: ['Research the mutation lab first', 'Forska fram mutationslabbet först'] };
+      if (E.event === 'vinter' && !vinterNu()) return { ok: false, why: ['Only in winter', 'Bara på vintern'] };
       if (s.amber < E.amber) return { ok: false, why: ['Not enough amber', 'För lite bärnsten'], amber: true };
       s.amber -= E.amber; s.eggs.push({ id: 'e' + (s.nextEgg++), kind, sure: true }); sound('buy'); return { ok: true };
     },

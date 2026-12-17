@@ -35,7 +35,7 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
   const tap = async (nm, wait = 400) => { const p = await pos(nm); if (!p) { console.log('  saknas:', nm); return false; } await page.mouse.click(p[0], p[1]); await sleep(wait); return true; };
   const shot = async (n) => { await sleep(250); await page.screenshot({ path: path.join(OUT, `${n}-${W}.png`) }); };
   const want = (n) => !only || only.includes(n);
-  await page.goto(`http://127.0.0.1:${PORT}/index.html?lang=${process.env.PROV_LANG || 'sv'}`);
+  await page.goto(`http://127.0.0.1:${PORT}/index.html?lang=${process.env.PROV_LANG || 'sv'}&${process.env.PROV_Q || 'vinter=0'}`);
   await page.waitForFunction(() => window.__dz?.scene === 'start', null, { timeout: 20000 });
   await ev(bygg); await sleep(800);
   await ev(() => { const G = window.__dz.G; if (window.__dz.scene !== 'game') G.play(); G.menus.closeAll?.(); }); await sleep(800);
@@ -147,6 +147,36 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const kvar = await ev((id) => !!window.__dz.G.s.dinos.find((q) => q.id === id).loose, id);
     console.log(W, 'fångad', !kvar); if (kvar) { fel++; console.log('FEL: dinon fångades inte'); }
     await shot('rymning-fangad');
+  }
+  // ---- vinterparken (kör med PROV_Q=vinter=1) ----
+  if (want('vinter')) {
+    await sleep(2200); await closeAll();
+    const info = await ev(async () => {
+      const W = await import('/js/world.js'); const G = window.__dz.G, s = G.s; s.amber += 200;
+      const gate = s.objs.find((o) => o.k === 'gate');
+      let byggd = null;
+      for (let r = 2; r < 12 && !byggd; r++) for (let dy = -r; dy <= r && !byggd; dy++) for (let dx = -r; dx <= r && !byggd; dx++) {
+        const x = gate.x + dx, y = gate.y + dy; if (W.canPlace(s, 'kiosk_xmas', x, y).ok) { const q = G.sim.act('build', 'kiosk_xmas', x, y); if (q.ok) byggd = [x, y]; }
+      }
+      const d = s.dinos.find((q) => q.enc && q.grow >= 1); if (d) d.mut = 'frost';
+      G.game.center(gate.x * 16 + 24, gate.y * 16 + 10);
+      return { byggd, frost: d?.sp };
+    });
+    console.log(W, 'vinter', JSON.stringify(info));
+    await sleep(900); await shot('vinter-entre');
+    const dpos = await ev(() => { const G = window.__dz.G, d = G.s.dinos.find((q) => q.mut === 'frost'); if (d) G.game.center(d.x, d.y); return !!d; });
+    await sleep(700); await shot('vinter-frost');
+    await ev(() => { window.__dz.G.game.setMode('build'); }); await sleep(300); await tap('tab_shop'); await shot('vinter-bygg'); await ev(() => window.__dz.G.game.setMode('play')); await sleep(300);
+    await show('vinter'); await shot('vinter-ruta');
+    await tap('vinter_agg', 600); await shot('vinter-aggbutik');
+    const a0 = await ev(() => window.__dz.G.s.amber);
+    await tap('buy_winter', 500);
+    const r = await ev(() => { const s = window.__dz.G.s; return { amber: s.amber, agg: s.eggs.filter((e) => e.kind === 'winter').length }; });
+    console.log(W, 'vinterägg köpt', a0 - r.amber, 'bärnsten,', r.agg, 'ägg'); if (r.agg < 1) { fel++; console.log('FEL: vinterägget köptes inte'); }
+    await closeAll();
+    // kläck ägget direkt i simuleringen och kolla att det blev frost
+    const k = await ev(() => { const G = window.__dz.G, s = G.s, e = s.eggs.find((q) => q.kind === 'winter'); const res = []; for (let i = 0; i < 40; i++) { const q = G.sim.hatchRoll ? G.sim.hatchRoll(e) : null; if (q) res.push(q.mut || q.sp); } return res; });
+    if (k.length) { const ok = k.every((x) => x === 'frost'); console.log(W, 'vinterägg ger', [...new Set(k)].join(',')); if (!ok) { fel++; console.log('FEL: vinterägget gav annat än frost'); } }
   }
   if (want('start')) {
     await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');
