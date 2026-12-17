@@ -3,7 +3,7 @@
 // Sparfilen (s) innehåller bara det som ska sparas. Gäster och vandrare finns bara i minnet.
 import {
   SPECIES, RARITY, RARITIES, NORMAL_SPECIES, FOODS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS,
-  EGG_SHOP, WINTER_RAPTOR, xpFor, MAX_LEVEL, START_LAND, DAILY,
+  EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, SPECIES_IDS, xpFor, MAX_LEVEL, START_LAND, DAILY,
 } from './data.js';
 import { vinterNu } from './vinter.js';
 import {
@@ -340,6 +340,7 @@ export function makeSim(s, hooks = {}) {
     if (rnd() < 0.18 && g.money > 10 && goSell('fun')) return;
     if (rnd() < 0.12 && g.money > 25 && g.visits >= 2 && goSell('gift')) return;
     if (rnd() < 0.08 && go('fun', 'fountain')) return;
+    if (rnd() < 0.06 && go('fun', 'statue_gold')) return;
     // en inhägnad han inte sett, helst med dragningskraft
     const encs = s.encs.filter((e) => !g.seen.has(e.id)).map((e) => ({ e, w: 0.3 + (env.get(e.id)?.app || 0) })).sort((a, b) => b.w * (0.5 + rnd()) - a.w * (0.5 + rnd()));
     for (const { e } of encs.slice(0, 3)) if (tryGo({ kind: 'watch', ref: e }, encSpots(s, e))) return;
@@ -597,7 +598,7 @@ export function makeSim(s, hooks = {}) {
     const gH = guests.length ? guests.reduce((a, g) => a + g.happy, 0) / guests.length : 0.6;
     const clean = 1 - clamp(s.litter.length / (6 + guests.length * 0.25));
     const cnt = (k) => s.objs.filter((o) => o.k === k).length;
-    const amen = clamp((cnt('kiosk_snack') * 14 + cnt('kiosk_drink') * 12 + cnt('kiosk_ice') * 10 + cnt('kiosk_gift') * 8 + cnt('bin') * 5 + cnt('bench') * 3 + cnt('bench_roof') * 4 + cnt('toilet') * 18 + cnt('fountain') * 6 + cnt('statue') * 6) / Math.max(25, guests.length * 2.2));
+    const amen = clamp((cnt('kiosk_snack') * 14 + cnt('kiosk_drink') * 12 + cnt('kiosk_ice') * 10 + cnt('kiosk_gift') * 8 + cnt('bin') * 5 + cnt('bench') * 3 + cnt('bench_roof') * 4 + cnt('toilet') * 18 + cnt('fountain') * 6 + cnt('statue') * 6 + cnt('statue_gold') * 10) / Math.max(25, guests.length * 2.2));
     const r = 1 + 4 * (0.32 * dinoScore + 0.18 * dinoHappy + 0.2 * gH + 0.15 * clean + 0.15 * amen);
     s.stats.rating = Math.round(clamp(r, 1, 5) * 2) / 2;
     s.stats.parts = { dinoScore, dinoHappy, gH, clean, amen };
@@ -659,12 +660,23 @@ export function makeSim(s, hooks = {}) {
   }
 
   // ---------- huvudloopen ----------
+  // Dinoboken: guldstaty när alla fem mutationer av en art är hittade, bärnsten för var femte art (även i efterhand)
+  let bokKoll = true;
+  function bokBel() {
+    s.guldstaty ||= {}; s.statyer ||= [];
+    for (const sp of Object.keys(s.seen)) if (SPECIES[sp] && !s.guldstaty[sp] && MUT_IDS.every((m) => s.seen[sp][m])) { s.guldstaty[sp] = 1; s.statyer.push(sp); emit('guldstaty', sp); }
+    const steg = Math.floor(SPECIES_IDS.filter((k) => s.seen[k]).length / 5);
+    s.bokBel ??= 0;
+    while (s.bokBel < steg) { s.bokBel++; s.amber += BOK_BARNSTEN; emit('bokBarnsten', { n: s.bokBel * 5, amber: BOK_BARNSTEN }); }
+  }
+  sim.bokBel = bokBel;
   sim.update = function (dt0) {
     if (sim.paused) return;
     const steps = sim.speed;
     for (let k = 0; k < steps; k++) step(dt0);
   };
   function step(dt) {
+    if (bokKoll) { bokKoll = false; bokBel(); }
     envT -= dt; if (envT <= 0) { envT = 1; computeEnv(); }
     rateT -= dt; if (rateT <= 0) { rateT = 2; computeRating(); }
     secT -= dt;
@@ -737,8 +749,9 @@ export function makeSim(s, hooks = {}) {
       if (b.need && !s.research.done.includes(b.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
       if (b.event === 'vinter' && !vinterNu()) return { ok: false, why: ['Only in winter', 'Bara på vintern'] };
       if ((k === 'lab' || k === 'staff_hut') && s.objs.some((o) => o.k === k)) return { ok: false, why: ['You already have one', 'Du har redan en'] };
+      if (b.reward && !(s.statyer || []).length) return { ok: false, why: ['Find all 5 mutations of a species in the Dino Book', 'Hitta alla 5 mutationer av en art i Dinoboken'] };
       const c = canPlace(s, k, x, y); if (!c.ok) return c;
-      spend(b.cost); const o = addObj(s, k, x, y); sound('place'); s.stats.built = (s.stats.built || 0) + 1;
+      spend(b.cost); const o = addObj(s, k, x, y); if (b.reward) o.sp = s.statyer.shift(); sound('place'); s.stats.built = (s.stats.built || 0) + 1;
       return { ok: true, o };
     },
     enclose(x, y, w, h, level) {
@@ -770,6 +783,7 @@ export function makeSim(s, hooks = {}) {
       const o = objAt(s, x, y);
       if (o) {
         if (BUILD[o.k].cat === 'core' && o.k !== 'lab' && o.k !== 'staff_hut') return { ok: false, why: ["That can't be removed", 'Den går inte att riva'] };
+        if (o.k === 'statue_gold' && o.sp) (s.statyer ||= []).push(o.sp);   // bysten går tillbaka till lagret
         removeObj(s, o); earn(Math.round(BUILD[o.k].cost * 0.4)); sound('riv'); return { ok: true };
       }
       const W = Wof(s);
@@ -830,6 +844,7 @@ export function makeSim(s, hooks = {}) {
         addXp(15 + ord * 20 + (first ? 40 : 0) + (r.mut ? 30 : 0));
         if (first) s.research.rp += 15 + ord * 10;
         r.dino = d; r.first = first; r.newMut = r.mut && !was;
+        bokBel();
       } else {
         const ord = RARITY[SPECIES[r.sp].rar].ord;
         s.research.rp += 10 + ord * 10; s.amber += 2;

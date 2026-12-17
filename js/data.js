@@ -96,6 +96,7 @@ export const EGG_SHOP = {
   mutant: { n: ['Mutant Egg', 'Mutantägg'], amber: 90 },
   winter: { n: ['Winter Egg', 'Vinterägg'], amber: 60, event: 'vinter' },   // vinterparken: alltid frost, ibland en snöraptor
 };
+export const BOK_BARNSTEN = 25;   // Dinoboken: bärnsten för var femte art
 export const WINTER_RAPTOR = 0.2;   // andel snöraptorer ur vinterägget (kräver stålstängsel, annars frost)
 
 // ---------- staket ----------
@@ -138,6 +139,8 @@ export const BUILD = {
   park_tree: { n: ['Park tree', 'Parkträd'], cat: 'deco', cost: 40, fw: 1, fh: 1, icon: 'tree' },
   fountain: { n: ['Fountain', 'Fontän'], cat: 'deco', cost: 800, fw: 2, fh: 2, icon: 'fountain', need: 'r_fountain' },
   statue: { n: ['Dino statue', 'Dinostaty'], cat: 'deco', cost: 1500, fw: 2, fh: 2, icon: 'statue', lvl: 8 },
+  // Dinobokens belöning: alla fem mutationer av en art ger en guldstaty (byst av arten) att ställa ut gratis
+  statue_gold: { n: ['Gold statue', 'Guldstaty'], cat: 'deco', cost: 0, fw: 2, fh: 2, icon: 'statue', reward: true },
   // parkens kärna (finns från början, kan inte rivas)
   gate: { n: ['Entrance', 'Entré'], cat: 'core', cost: 0, fw: 3, fh: 2, icon: 'gate' },
   hatchery: { n: ['Hatchery', 'Kläckeri'], cat: 'core', cost: 0, fw: 3, fh: 2, icon: 'hatchery' },
@@ -148,7 +151,7 @@ export const BUILD_TABS = [
   { id: 'path', n: ['Paths', 'Vägar'], icon: 'path', keys: ['path'] },
   { id: 'enc', n: ['Enclosures', 'Inhägnader'], icon: 'fence', keys: ['enclosure', 'trough', 'nest', 'tree_oak', 'tree_conifer', 'tree_palm', 'fern', 'bush', 'rock_small', 'rock_big', 'cactus'] },
   { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_xmas', 'kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift'] },
-  { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue'] },
+  { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue', 'statue_gold'] },
   { id: 'core', n: ['Park', 'Parken'], icon: 'lab', keys: ['lab', 'staff_hut'] },
 ];
 

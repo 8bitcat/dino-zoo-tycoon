@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Ruokintanäytös!",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Ruokintanäytös! Vieraat kokoontuvat, kun hoitaja ruokkii – ja antavat juomarahaa.",
   "{0} guests gave {1} coins in tips": "{0} vierasta antoi {1} kolikkoa juomarahaa",
+  "All 5 mutations give a gold statue ({0}/5)": "Kaikki 5 mutaatiota antavat kultapatsaan ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Dinokirja: {0} lajia! +{1} meripihkaa",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Joka 5. laji antaa {0} meripihkaa. Lajin kaikki 5 mutaatiota antavat kultapatsaan puistoon.",
+  "Find all 5 mutations of a species in the Dino Book": "Löydä lajin kaikki 5 mutaatiota Dinokirjaan",
+  "Gold statue": "Kultapatsas",
+  "Gold statue earned – place it in Build → Guests.": "Kultapatsas ansaittu – aseta se: Luo → Vieraat.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Kultapatsas! Löysit kaikki lajin {0} mutaatiot. Aseta se ilmaiseksi: Luo → Vieraat.",
+  "{0} species: +{1}": "{0} lajia: +{1}",
 };

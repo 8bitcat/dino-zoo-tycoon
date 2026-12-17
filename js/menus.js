@@ -3,10 +3,10 @@
 // Alla ritas i spelets eget formspråk (gui.js + art/ui.js). M.show(namn, arg) öppnar, M.hide() stänger.
 import { ui, C, text, tw, fit, wrap, para, button, iconButton, icon, nine, bar, stars, panel, slot, img, emote, happyColor } from './gui.js';
 import { L, num, lower, LANG, LANGS, langName, setLang } from './i18n.js';
-import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, WINTER_RAPTOR, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
+import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
 import { vinterNu } from './vinter.js';
 import { fenceUpgradeCost } from './world.js';
-import { dinoIcon, eggCanvas, eggBig, dinoFrame, DINO_META, shellBits } from './art/dinos.js';
+import { dinoIcon, dinoIconGold, eggCanvas, eggBig, dinoFrame, DINO_META, shellBits } from './art/dinos.js';
 import { logo } from './art/ui.js';
 import { play, setMuted, isMuted, setMusicOff, isMusicOff, setMiljoOff, isMiljoOff, hasMiljo, music } from './sound.js';
 import { PRODUCTS, ORDER, owns } from './kop.js';
@@ -419,6 +419,9 @@ export function makeMenus(G) {
     const r = box(c, 440, 214, L(['Dino Book', 'Dinoboken']));
     const seenN = SPECIES_IDS.filter((k) => s.seen[k]).length;
     text(c, L(['{0} of {1} species', '{0} av {1} arter'], seenN, SPECIES_IDS.length), r.x, r.y, { color: C.ink2 });
+    // belöningarna (rapportens del 29): nästa bärnsten vid var femte art, guldstaty för alla mutationer av en art
+    const nasta = (Math.floor(seenN / 5) + 1) * 5;
+    if (nasta <= SPECIES_IDS.length) { const t = L(['{0} species: +{1}', '{0} arter: +{1}'], nasta, BOK_BARNSTEN); text(c, t, r.x + r.w - 16 - tw(t), r.y, { color: C.ink2 }); icon(c, 'amber', r.x + r.w - 15, r.y - 4); }
     const cols = 10, cw = Math.floor((r.w - 18) / cols);
     SPECIES_IDS.forEach((k, i) => {
       const x = r.x + (i % cols) * (cw + 2), y = r.y + 12 + Math.floor(i / cols) * 34;
@@ -429,9 +432,14 @@ export function makeMenus(G) {
       c.fillStyle = RARITY[SPECIES[k].rar].col; c.fillRect(x + 3, y + 27, cw - 6, 2);
       const muts = s.seen[k] ? MUT_IDS.filter((m) => s.seen[k][m]).length : 0;
       for (let m = 0; m < muts; m++) { c.fillStyle = MUTATIONS[MUT_IDS[m]].col; c.fillRect(x + 3 + m * 4, y + 24, 3, 2); }
+      if (s.guldstaty?.[k]) { const sx = x + cw - 6, sy = y + 4; c.fillStyle = '#5a3818'; c.fillRect(sx - 2, sy - 1, 5, 3); c.fillRect(sx - 1, sy - 2, 3, 5); c.fillStyle = '#f6d050'; c.fillRect(sx - 1, sy, 3, 1); c.fillRect(sx, sy - 1, 1, 3); c.fillStyle = '#fff8ec'; c.fillRect(sx, sy, 1, 1); }
       ui.hit(x, y, cw, 32, () => { M.arg = k; });
     });
-    if (!sel) { para(c, L(['Tap a species. Hatch all 20 – and find all 5 mutations of each!', 'Tryck på en art. Kläck alla 20 – och hitta alla 5 mutationer av varje!']), r.x, r.y + 86, r.w, { color: C.ink2 }); return; }
+    if (!sel) {
+      para(c, L(['Tap a species. Hatch all 20 – and find all 5 mutations of each!', 'Tryck på en art. Kläck alla 20 – och hitta alla 5 mutationer av varje!']), r.x, r.y + 86, r.w, { color: C.ink2 });
+      para(c, L(['Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.', 'Var femte art ger {0} bärnsten. Alla 5 mutationer av en art ger en guldstaty till parken.'], BOK_BARNSTEN), r.x, r.y + 112, r.w, { color: C.ink });
+      return;
+    }
     const sp = SPECIES[sel], seen = !!s.seen[sel], y = r.y + 84;
     text(c, seen ? spName(sel) : '???', r.x, y, { big: true });
     text(c, L(RARITY[sp.rar].n) + (sp.event ? ' · ' + L(['event only', 'bara i händelser']) : ''), r.x + 4 + tw(seen ? spName(sel) : '???', true) + 6, y + 2, { color: RARITY[sp.rar].col === '#b0a898' ? C.ink2 : RARITY[sp.rar].col });
@@ -444,6 +452,9 @@ export function makeMenus(G) {
     text(c, L(['Mutations:', 'Mutationer:']), r.x, y + 52);
     const mlist = s.seen[sel]?.frost ? [...MUT_IDS, 'frost'] : MUT_IDS, msp = Math.min(62, Math.floor((r.w - 66) / mlist.length));
     mlist.forEach((m, i) => { const has = s.seen[sel]?.[m]; const x = r.x + 66 + i * msp; c.fillStyle = has ? MUTATIONS[m].col : C.paper3; c.fillRect(x, y + 52, 7, 7); text(c, has ? L(MUTATIONS[m].n) : '?', x + 10, y + 52, { color: has ? C.ink : C.ink2 }); });
+    const hittade = MUT_IDS.filter((m) => s.seen[sel]?.[m]).length;
+    if (s.guldstaty?.[sel]) { c.drawImage(dinoIconGold(sel), r.x - 2, y + 58); text(c, L(['Gold statue earned – place it in Build → Guests.', 'Guldstatyn är din – ställ ut den i Bygg → Gäster.']), r.x + 26, y + 66, { color: '#a87020' }); }
+    else text(c, L(['All 5 mutations give a gold statue ({0}/5)', 'Alla 5 mutationer ger en guldstaty ({0}/5)'], hittade), r.x, y + 66, { color: C.ink2 });
   };
 
   // ========== BUTIKEN ==========

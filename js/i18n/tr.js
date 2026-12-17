@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Besleme gösterisi!",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Besleme gösterisi! Bakıcı yem verirken ziyaretçiler toplanır ve bahşiş verir.",
   "{0} guests gave {1} coins in tips": "{0} ziyaretçi {1} jeton bahşiş verdi",
+  "All 5 mutations give a gold statue ({0}/5)": "5 mutasyonun hepsi altın heykel verir ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Dino Kitabı: {0} tür! +{1} kehribar",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Her 5 türde {0} kehribar. Bir türün 5 mutasyonunun hepsi parkına altın heykel verir.",
+  "Find all 5 mutations of a species in the Dino Book": "Dino Kitabı'nda bir türün 5 mutasyonunu bul",
+  "Gold statue": "Altın heykel",
+  "Gold statue earned – place it in Build → Guests.": "Altın heykel kazanıldı – yerleştir: İnşa → Ziyaretçiler.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Altın heykel! {0} türünün tüm mutasyonlarını buldun. Ücretsiz yerleştir: İnşa → Ziyaretçiler.",
+  "{0} species: +{1}": "{0} tür: +{1}",
 };

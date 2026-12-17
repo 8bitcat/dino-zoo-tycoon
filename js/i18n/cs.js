@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Krmení naživo!",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Krmení naživo! Když ošetřovatel krmí, návštěvníci se seběhnou – a dávají spropitné.",
   "{0} guests gave {1} coins in tips": "{0} návštěvníků dalo {1} mincí spropitného",
+  "All 5 mutations give a gold statue ({0}/5)": "Všech 5 mutací dá zlatou sochu ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Dinokniha: {0} druhů! +{1} jantaru",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Každý 5. druh dá {0} jantaru. Všech 5 mutací jednoho druhu dá zlatou sochu do parku.",
+  "Find all 5 mutations of a species in the Dino Book": "Najdi všech 5 mutací jednoho druhu v Dinoknize",
+  "Gold statue": "Zlatá socha",
+  "Gold statue earned – place it in Build → Guests.": "Zlatá socha získána – postav ji: Stavět → Hosté.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Zlatá socha! Našel jsi všechny mutace: {0}. Postav ji zdarma: Stavět → Hosté.",
+  "{0} species: +{1}": "{0} druhů: +{1}",
 };

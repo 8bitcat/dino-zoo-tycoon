@@ -483,6 +483,20 @@ export function dinoIcon(art, mut = null) {
     P.kontur(); return P.canvas(); });
 }
 
+// guldbysten till Dinobokens guldstaty: porträttet omfärgat i guld efter ljushet (mörkt → brun kontur, ljust → gräddvitt)
+const GULD = [[0x5a, 0x38, 0x18], [0xa8, 0x70, 0x20], [0xd8, 0xa0, 0x30], [0xf6, 0xd0, 0x50], [0xff, 0xf0, 0xa0], [0xff, 0xf8, 0xec]];
+export function dinoIconGold(art) {
+  return cached(`dinogold|${art}`, () => {
+    const src = dinoIcon(art), cv = Object.assign(document.createElement('canvas'), { width: src.width, height: src.height }), c = cv.getContext('2d');
+    c.drawImage(src, 0, 0); const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, k = l < 0.2 ? 0 : l < 0.36 ? 1 : l < 0.52 ? 2 : l < 0.7 ? 3 : l < 0.86 ? 4 : 5;
+      [d[i], d[i + 1], d[i + 2]] = GULD[k];
+    }
+    c.putImageData(im, 0, 0); return cv; });
+}
+
 /* ======================================================  ägg  ======================================================= */
 const Q_SMALL = ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'], Q_BIG = ['..####..', '.##..##.', '##....##', '.....##.', '....##..', '...##...', '...##...', '........', '...##...', '...##...'];
 const CRACKS = [

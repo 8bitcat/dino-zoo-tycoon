@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Fôringsshow!",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Fôringsshow! Gjestene samles når dyrepasseren fôrer – og gir tips.",
   "{0} guests gave {1} coins in tips": "{0} gjester ga {1} mynter i tips",
+  "All 5 mutations give a gold statue ({0}/5)": "Alle 5 mutasjoner gir en gullstatue ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Dinobok: {0} arter! +{1} rav",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Hver 5. art gir {0} rav. Alle 5 mutasjoner av en art gir en gullstatue til parken.",
+  "Find all 5 mutations of a species in the Dino Book": "Finn alle 5 mutasjoner av en art i Dinoboken",
+  "Gold statue": "Gullstatue",
+  "Gold statue earned – place it in Build → Guests.": "Gullstatuen er din – sett den ut: Bygg → Gjester.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Gullstatue! Du har funnet alle mutasjonene av {0}. Sett den ut gratis: Bygg → Gjester.",
+  "{0} species: +{1}": "{0} arter: +{1}",
 };

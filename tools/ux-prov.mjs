@@ -208,6 +208,40 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const r = await ev(() => window.__showSlut);
     console.log(W, 'show slut', JSON.stringify(r)); if (!r || r.publik < 1) { fel++; console.log('FEL: ingen publik på showen'); }
   }
+  // ---- Dinobokens belöningar (del 29) ----
+  if (want('bok')) {
+    const r0 = await ev(async () => {
+      const D = await import('/js/data.js'); const G = window.__dz.G, s = G.s;
+      const a0 = s.amber, b0 = s.bokBel || 0;
+      // arter upp till nästa femtal, och alla fem mutationer av den första
+      G.sim.bokBel(); const a1 = s.amber, b1 = s.bokBel || 0; window.__bok0 = [a0, b0, a1, b1];
+      const mal = (Math.floor(D.SPECIES_IDS.filter((k) => s.seen[k]).length / 5) + 1) * 5;
+      for (const k of D.SPECIES_IDS) { if (D.SPECIES_IDS.filter((q) => s.seen[q]).length >= mal) break; s.seen[k] ||= { n: 1 }; }
+      const sp = D.SPECIES_IDS[0]; D.MUT_IDS.forEach((m) => { s.seen[sp][m] = 1; });
+      G.sim.bokBel();
+      return { sp, amber: s.amber - a1, steg: (s.bokBel || 0) - b1, fore: window.__bok0, statyer: [...(s.statyer || [])] };
+    });
+    console.log(W, 'bok', JSON.stringify(r0));
+    if (!r0.statyer.includes(r0.sp)) { fel++; console.log('FEL: ingen guldstaty'); }
+    if (r0.amber !== r0.steg * 25 || r0.steg < 1) { fel++; console.log('FEL: bärnstenen stämmer inte'); }
+    await sleep(1500); await shot('bok-toast');
+    await show('book'); await shot('bok');
+    await show('book', r0.sp); await shot('bok-art'); await closeAll();
+    await ev(() => window.__dz.G.game.setMode('build')); await sleep(300); await tap('tab_need'); await sleep(200);
+    for (let i = 0; i < 4; i++) await tap('tools_next', 200);
+    await tap('tool_statue_gold', 300); await shot('bok-bygg');
+    const b = await ev(async () => {
+      const W = await import('/js/world.js'); const G = window.__dz.G, s = G.s, gate = s.objs.find((o) => o.k === 'gate');
+      for (let r = 2; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const x = gate.x + dx, y = gate.y + dy; if (W.canPlace(s, 'statue_gold', x, y).ok) { const q = G.sim.act('build', 'statue_gold', x, y); if (q.ok) { G.game.setMode('play'); G.game.center(x * 16 + 16, y * 16); return { sp: q.o.sp, kvar: s.statyer.length }; } }
+      }
+      return null;
+    });
+    console.log(W, 'guldstaty', JSON.stringify(b)); if (!b?.sp) { fel++; console.log('FEL: guldstatyn ställdes inte ut'); }
+    await sleep(800); await shot('bok-staty');
+    const again = await ev(() => window.__dz.G.sim.act('build', 'statue_gold', 1, 1));
+    if (again.ok) { fel++; console.log('FEL: andra guldstatyn gick att bygga'); }
+  }
   if (want('start')) {
     await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');
     await ev(() => { localStorage.setItem('dinozoo.guide', '{"done":true}'); }); 

@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Spectacle du repas !",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Spectacle du repas ! Les visiteurs se rassemblent quand le soigneur nourrit les dinos – et laissent des pourboires.",
   "{0} guests gave {1} coins in tips": "{0} visiteurs ont donné {1} pièces de pourboire",
+  "All 5 mutations give a gold statue ({0}/5)": "Les 5 mutations donnent une statue en or ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Dino-livre : {0} espèces ! +{1} ambre",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Toutes les 5 espèces : {0} ambre. Les 5 mutations d'une espèce donnent une statue en or pour ton parc.",
+  "Find all 5 mutations of a species in the Dino Book": "Trouve les 5 mutations d'une espèce dans le Dino-livre",
+  "Gold statue": "Statue en or",
+  "Gold statue earned – place it in Build → Guests.": "Statue en or gagnée – place-la : Bâtir → Visiteurs.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Statue en or ! Tu as trouvé toutes les mutations de {0}. Place-la gratuitement : Bâtir → Visiteurs.",
+  "{0} species: +{1}": "{0} espèces : +{1}",
 };

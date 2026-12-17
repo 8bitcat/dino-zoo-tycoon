@@ -148,6 +148,15 @@ const G = {
       G.st8('matningsshow');
     }
     if (ev === 'showSlut' && a.dricks > 0 && G.sceneName === 'game') G.game?.pop({ x: a.x, y: a.y - 6, t: L(['{0} guests gave {1} coins in tips', '{0} gäster gav {1} mynt i dricks'], a.publik, a.dricks), col: '#fff0a0' });
+    // Dinobokens belöningar (rapportens del 29): visas när kläckningen är stängd
+    if (ev === 'guldstaty' || ev === 'bokBarnsten') {
+      const visa = () => {
+        if (ev === 'guldstaty') { play('fanfare'); G.game?.toast(L(['Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.', 'Guldstaty! Du har hittat alla mutationer av {0}. Ställ ut den gratis: Bygg → Gäster.'], L(SPECIES[a].n)), 6); G.st8('guldstaty', { art: a }); }
+        else { play('star'); G.game?.toast(L(['Dino Book: {0} species! +{1} amber', 'Dinoboken: {0} arter! +{1} bärnsten'], a.n, a.amber), 5); G.st8('bok_barnsten', { arter: a.n }); }
+      };
+      const vanta = (n) => { if (G.sceneName === 'game' && !G.menus.open && !G.visiting) visa(); else if (n < 120) setTimeout(() => vanta(n + 1), 500); };
+      setTimeout(() => vanta(0), 600);
+    }
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
     if (ev === 'fenceUp') markBorn('e' + a.id);
     if (ev === 'escape') { G.game?.toast(L(['{0} got out! Tap it to catch it before the guests panic.', '{0} har rymt! Tryck på den och fånga den innan gästerna får panik.'], a.name), 5); G.game?.center(a.x, a.y - 10); G.st8('rymning'); }

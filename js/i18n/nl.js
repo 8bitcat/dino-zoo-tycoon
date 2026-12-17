@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Voedershow!",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Voedershow! Bezoekers verzamelen zich als de verzorger voert – en geven fooi.",
   "{0} guests gave {1} coins in tips": "{0} bezoekers gaven {1} munten fooi",
+  "All 5 mutations give a gold statue ({0}/5)": "Alle 5 mutaties geven een gouden standbeeld ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Dinoboek: {0} soorten! +{1} barnsteen",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Elke 5e soort geeft {0} barnsteen. Alle 5 mutaties van een soort geven een gouden standbeeld voor je park.",
+  "Find all 5 mutations of a species in the Dino Book": "Vind alle 5 mutaties van een soort in het Dinoboek",
+  "Gold statue": "Gouden standbeeld",
+  "Gold statue earned – place it in Build → Guests.": "Gouden standbeeld verdiend – zet het neer: Bouw → Gasten.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Gouden standbeeld! Je hebt alle mutaties van {0} gevonden. Zet het gratis neer: Bouw → Gasten.",
+  "{0} species: +{1}": "{0} soorten: +{1}",
 };

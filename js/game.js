@@ -7,6 +7,7 @@ import { TS, idx, inMap, Wof, canPlace, canEnclose, previewGate, encCost, encAt,
 import { drawWorld, markBorn } from './render.js';
 import { questDot } from './uppdrag.js';
 import { objCanvas } from './art/world.js';
+import { dinoIconGold } from './art/dinos.js';
 import { play } from './sound.js';
 
 export function makeGame(G, opts = {}) {
@@ -227,7 +228,7 @@ export function makeGame(G, opts = {}) {
     if (tool === 'enclosure') { drawSugg(c); return; }
     if (!ghost) return;
     c.globalAlpha = 0.7;
-    if (ghost.k && BUILD[ghost.k]?.cat !== 'path') { const im = objCanvas(ghost.k, { frame: 0 }); if (im) c.drawImage(im, ghost.x * TS + Math.round((ghost.w * TS - im.width) / 2), (ghost.y + ghost.h) * TS - im.height); }
+    if (ghost.k && BUILD[ghost.k]?.cat !== 'path') { const im = objCanvas(ghost.k, { frame: 0 }); if (im) c.drawImage(im, ghost.x * TS + Math.round((ghost.w * TS - im.width) / 2), (ghost.y + ghost.h) * TS - im.height); if (im && ghost.k === 'statue_gold' && s.statyer?.[0]) c.drawImage(dinoIconGold(s.statyer[0]), ghost.x * TS + Math.round((ghost.w * TS - 24) / 2), (ghost.y + ghost.h) * TS - im.height + 7); }
     c.globalAlpha = 1;
     c.fillStyle = ghost.ok ? 'rgba(134,192,74,0.4)' : 'rgba(194,62,58,0.45)';
     c.fillRect(ghost.x * TS, ghost.y * TS, ghost.w * TS, ghost.h * TS);
@@ -442,7 +443,7 @@ export function makeGame(G, opts = {}) {
     });
     const cur = tabs.find((x) => x.id === tab);
     if (kind === 'icon') text(c, L(cur.n), tx0 + 4, y - 12, { color: C.cream, shadow: C.dark, big: true });
-    let keys = cur.keys ? cur.keys.filter((k) => !BUILD[k]?.event || vinterNu()) : [];
+    let keys = cur.keys ? cur.keys.filter((k) => (!BUILD[k]?.event || vinterNu()) && (!BUILD[k]?.reward || (s.statyer || []).length)) : [];
     if (tab === 'enc') keys = ['enclosure', ...Object.keys(TERRAIN).map((k) => 'ter_' + k), ...keys.slice(1)];
     if (tab === 'land') { text(c, L(['Tap the yellow land to buy it: {0} coins', 'Tryck på den gula marken för att köpa: {0} mynt'], num(nextLandCost(s))), L0 + 8, y + 10); text(c, L(['More land = room for bigger enclosures.', 'Mer mark = plats för större inhägnader.']), L0 + 8, y + 22, { color: C.ink2 }); }
     if (tab === 'tools') { text(c, L(['Tap something to remove it (you get 40 % back).', 'Tryck på något för att riva det (du får 40 % tillbaka).']), L0 + 8, y + 10); text(c, L(['Removing a fence lets its dinosaurs out to the hatchery.', 'Rivs ett staket går dinosaurierna tillbaka till kläckeriet.']), L0 + 8, y + 22, { color: C.ink2 }); }
@@ -489,8 +490,8 @@ export function makeGame(G, opts = {}) {
       const locked = b && ((b.lvl && s.lvl < b.lvl) || (b.need && !s.research.done.includes(b.need)));
       const sel = tool === k;
       nine(c, sel ? 'btn_green' : 'slot', x, ry, sw, 30);
-      icon(c, isTer ? TERRAIN[k.slice(4)].icon : b.icon, x + 7, ry + 3);
-      const cost = k === 'enclosure' ? FENCES[fence].cost + '/' : String(toolCost(k) ?? '');
+      if (b?.reward && s.statyer?.[0]) c.drawImage(dinoIconGold(s.statyer[0]), 0, 2, 24, 18, x + 3, ry + 2, 24, 18); else icon(c, isTer ? TERRAIN[k.slice(4)].icon : b.icon, x + 7, ry + 3);
+      const cost = k === 'enclosure' ? FENCES[fence].cost + '/' : b?.reward ? '×' + (s.statyer || []).length : String(toolCost(k) ?? '');
       text(c, cost, x + sw / 2, ry + 21, { align: 'center', color: sel ? C.cream : C.ink2 });
       if (locked) { c.fillStyle = 'rgba(255,244,220,0.6)'; c.fillRect(x, ry, sw, 30); icon(c, 'lock', x + 7, ry + 5); }
       ui.named.set('tool_' + k, { x, y: ry, w: sw, h: 30 });
@@ -505,6 +506,7 @@ export function makeGame(G, opts = {}) {
     if (tool === 'enclosure') text(c, fit(L(['Drag to draw the enclosure next to a path – the gate goes by the path', 'Dra en inhägnad bredvid en väg – grinden hamnar mot vägen']), w - 16), L0 + 8, hy, { color: C.ink2 });
     else if (tool === 'path') text(c, L(['Drag along the ground to lay a path', 'Dra över marken för att lägga väg']), L0 + 8, hy, { color: C.ink2 });
     else if (tool?.startsWith('ter_')) text(c, L(['Paint the ground inside an enclosure', 'Måla marken i en inhägnad']), L0 + 8, hy, { color: C.ink2 });
+    else if (tool && BUILD[tool]?.reward) text(c, fit(`${L(BUILD[tool].n)}${s.statyer?.[0] ? ': ' + L(SPECIES[s.statyer[0]].n) : ''} · ` + L(['tap the map to place', 'tryck på kartan för att ställa ut']), w - 16), L0 + 8, hy, { color: C.ink2 });
     else if (tool && BUILD[tool]) text(c, fit(`${L(BUILD[tool].n)} · ${num(BUILD[tool].cost)} · ` + L(['tap the map to place', 'tryck på kartan för att ställa ut']), w - 16), L0 + 8, hy, { color: C.ink2 });
     // stäng
     iconButton(c, R1 - 22, y - 18, 20, 'check', () => game.setMode('play'), { color: 'green', name: 'build_done' });

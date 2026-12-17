@@ -721,6 +721,15 @@ const OBJ = {
     P.px(7, 30, GR[2]); P.px(8, 30, GR[1]); P.px(6, 33, GR[3]); P.px(24, 40, GR[2]);
     P.kontur(); skug(P, 16, 42, 14, 2);
   } },
+  // guldstatyns sockel: sten med guldkant och skylt; bysten av arten ritas ovanpå i render.js (på rad 7–30)
+  statue_gold: { w: 32, h: 44, fw: 2, fh: 2, frames: 4, draw(P, f) {
+    stoneWall(P, 6, 32, 20, 9, [ST[0], ST[1], ST[2]], 8); P.rect(6, 32, 1, 9, ST[0]); P.rect(25, 32, 1, 9, ST[3]);
+    P.rect(4, 30, 24, 1, GU[0]); P.rect(4, 31, 24, 1, GU[2]); P.rect(4, 40, 24, 1, GU[2]); P.rect(4, 41, 24, 1, GU[3]); P.px(27, 30, GU[1]);
+    P.rect(11, 34, 10, 4, GU[2]); P.rect(12, 35, 8, 2, GU[1]); P.px(12, 35, GU[0]); P.px(13, 35, GU[0]); P.rect(11, 37, 10, 1, GU[3]);
+    for (const [x, y, k] of [[3, 12, 0], [28, 18, 1], [5, 24, 2], [27, 6, 3]]) if (f === k) { P.px(x, y, 0xfff8ec); P.px(x - 1, y, GU[0]); P.px(x + 1, y, GU[0]); P.px(x, y - 1, GU[0]); P.px(x, y + 1, GU[0]); }
+    P.px(7, 30, GR[2]); P.px(8, 30, GR[1]); P.px(24, 40, GR[2]);
+    P.kontur(); skug(P, 16, 42, 14, 2);
+  } },
   // ---------- parkens kärna ----------
   gate: { w: 48, h: 50, fw: 3, fh: 2, frames: 2, draw(P, f) {
     const SR = [ST[0], ST[1], ST[2]];

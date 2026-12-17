@@ -586,4 +586,12 @@ export default {
   "Feeding show!": "Pertunjukan makan!",
   "Feeding show! Guests gather when the keeper feeds – and give tips.": "Pertunjukan makan! Pengunjung berkumpul saat penjaga memberi makan – dan memberi tip.",
   "{0} guests gave {1} coins in tips": "{0} pengunjung memberi tip {1} koin",
+  "All 5 mutations give a gold statue ({0}/5)": "Semua 5 mutasi memberi patung emas ({0}/5)",
+  "Dino Book: {0} species! +{1} amber": "Buku Dino: {0} spesies! +{1} amber",
+  "Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.": "Setiap 5 spesies memberi {0} amber. Semua 5 mutasi satu spesies memberi patung emas untuk tamanmu.",
+  "Find all 5 mutations of a species in the Dino Book": "Temukan semua 5 mutasi satu spesies di Buku Dino",
+  "Gold statue": "Patung emas",
+  "Gold statue earned – place it in Build → Guests.": "Patung emas didapat – pasang di Bangun → Tamu.",
+  "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Patung emas! Kamu menemukan semua mutasi {0}. Pasang gratis: Bangun → Tamu.",
+  "{0} species: +{1}": "{0} spesies: +{1}",
 };

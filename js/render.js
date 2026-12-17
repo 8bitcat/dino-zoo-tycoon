@@ -3,7 +3,7 @@
 import { MAP_W, MAP_H, BUILD, SPECIES } from './data.js';
 import { T, TS, idx, inMap, Wof, TER_NAME, interior, plotRect, PLOTS_W, PLOTS_H } from './world.js';
 import { groundTile, fenceTile, OBJ_META, objCanvas, vinterEntre, person, randomLook, staffLook, litter as litterImg } from './art/world.js';
-import { dinoFrame, DINO_META, ANIMS, eggCanvas } from './art/dinos.js';
+import { dinoFrame, DINO_META, ANIMS, eggCanvas, dinoIconGold } from './art/dinos.js';
 import { emote as emoteImg } from './art/ui.js';
 import { flipX, cached } from './art/kit.js';
 import { vinterNu, snoPaMarken } from './vinter.js';
@@ -99,6 +99,7 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
       if (squash) ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + 1, im.width, im.height - 1);
       else ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + drop);
       if (ob.k === 'gate' && vinter) ctx.drawImage(vinterEntre(), bx, by - im.height - 10 + drop);
+      if (ob.k === 'statue_gold' && ob.sp) ctx.drawImage(dinoIconGold(ob.sp), bx + Math.round((fw * TS - 24) / 2), by - im.height + 7 + drop);
       if ((ob.lvl || 1) > 1) for (let i = 0; i < ob.lvl - 1; i++) {   // kioskens nivå: små guldstjärnor bredvid skylten
         const sx = bx + 25 + i * 5, sy = by - im.height + 3 + drop;
         ctx.fillStyle = '#2a1c1e'; ctx.fillRect(sx - 2, sy - 1, 5, 3); ctx.fillRect(sx - 1, sy - 2, 3, 5);
