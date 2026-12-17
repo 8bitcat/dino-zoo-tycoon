@@ -3,7 +3,7 @@ import { ui, C, text, tw, fit, wrap, button, iconButton, icon, nine, bar, stars,
 import { L, num, lower } from './i18n.js';
 import { BUILD, BUILD_TABS, FENCES, TERRAIN, GOALS, SPECIES, xpFor, MAX_LEVEL, MAP_W, MAP_H } from './data.js';
 import { TS, idx, inMap, Wof, canPlace, canEnclose, previewGate, encCost, encAt, objAt, buyablePlots, nextLandCost, plotOf, plotRect, interior, plotBuyable } from './world.js';
-import { drawWorld } from './render.js';
+import { drawWorld, markBorn } from './render.js';
 import { objCanvas } from './art/world.js';
 import { play } from './sound.js';
 
@@ -38,6 +38,26 @@ export function makeGame(G, opts = {}) {
   // ---------- meddelanden ----------
   game.toast = (m, life = 2.6) => { const str = Array.isArray(m) ? L(m) : String(m); toasts = toasts.filter((x) => x.s !== str); toasts.push({ s: str, life }); if (toasts.length > 3) toasts.shift(); };
   game.pop = (p) => pops.push({ ...p, life: 1.4 });
+  // byggpuffen (rapportens del 18): dammoln vid foten och kostnaden som flyger upp
+  let puffs = [];
+  function puff(tx, ty, w, h, cost, big) {
+    puffs.push({ x: tx * TS, y: (ty + h) * TS, w: w * TS, t: 0, big });
+    if (cost > 0) game.pop({ x: (tx + w / 2) * TS, y: ty * TS, t: '-' + num(cost), col: '#ffd0c0' });
+  }
+  function built(o, x, y, w, h, cost) { if (o) markBorn('o' + o.id); puff(x, y, w, h, cost); }
+  function drawPuffs(c, dt) {
+    for (const p of puffs) {
+      p.t += dt; const f = Math.min(2, Math.floor(p.t / 0.11));   // tre bilder
+      const n = p.big ? Math.max(4, Math.round(p.w / 12)) : 3;
+      for (let i = 0; i < n; i++) {
+        const cx = p.x + (p.w * (i + 0.5)) / n, sp = (i - (n - 1) / 2) * (1 + f);
+        const r = [2, 3, 2][f], x = Math.round(cx + sp), y = Math.round(p.y - 2 - f * 2 - (i % 2));
+        c.fillStyle = f === 2 ? '#d8c09a' : '#f2e2c4'; c.fillRect(x - r, y - r + 1, r * 2, r * 2 - 2); c.fillRect(x - r + 1, y - r, r * 2 - 2, r * 2);
+        if (f < 2) { c.fillStyle = '#fff8ec'; c.fillRect(x - r + 1, y - r + 1, 2, 1); }
+      }
+    }
+    puffs = puffs.filter((p) => p.t < 0.33);
+  }
 
   // ---------- bygga ----------
   // lappar som väntar tills byggläget stängs (t.ex. «Målet nått», som annars täcker verktygen)
@@ -70,7 +90,7 @@ export function makeGame(G, opts = {}) {
     const c = canPlace(s, tool, x, y);
     if (commit) {
       const r = sim.act('build', tool, x, y);
-      if (r.ok) { G.guideEvent?.('built:' + tool); if (b.cat === 'shop' || b.cat === 'core' || tool === 'trough') { tool = null; ghost = null; } }
+      if (r.ok) { built(r.o, x, y, b.fw || 1, b.fh || 1, b.cost); G.guideEvent?.('built:' + tool); if (b.cat === 'shop' || b.cat === 'core' || tool === 'trough') { tool = null; ghost = null; } }
     }
     return { ok: c.ok, x, y, w: b.fw || 1, h: b.fh || 1, why: c.why, k: tool };
   }
@@ -117,7 +137,7 @@ export function makeGame(G, opts = {}) {
         let x = Math.min(ax, bx), y = Math.min(ay, by), w = Math.abs(bx - ax) + 1, h = Math.abs(by - ay) + 1;
         if (!d.moved) { if (sugg && tx >= sugg.x && ty >= sugg.y && tx < sugg.x + sugg.w && ty < sugg.y + sugg.h) ({ x, y, w, h } = sugg); else { x = tx - 2; y = ty - 2; w = 6; h = 6; } }
         const r = sim.act('enclose', x, y, w, h, fence);
-        if (r.ok) { G.guideEvent?.('built:enclosure'); tool = null; sugg = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
+        if (r.ok) { markBorn('e' + r.e.id); puff(x, y + h - 1, w, 1, encCost(w, h, fence), true); G.guideEvent?.('built:enclosure'); tool = null; sugg = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
         return;
       }
       if (tool === 'land') {
@@ -168,6 +188,7 @@ export function makeGame(G, opts = {}) {
     layers.world(cam, (c) => {
       drawWorld(c, s, sim, cam, vw, vh, t, { landMode, selDino: G.menus.is('dino') ? selDino : null, hint: true, extra: (visit ? visit.sprites : G.extraSprites)?.(c, t) });
       drawGhost(c);
+      drawPuffs(c, dt);
       if (!visit) drawHungry(c, t);
       for (const p of pops) {
         const y = p.y - (1.4 - p.life) * 14;
@@ -259,6 +280,24 @@ export function makeGame(G, opts = {}) {
     }
   }
 
+  // nivå upp (rapportens del 21): mätaren fylls, siffran hoppar och stjärnor faller, sedan kommer rutan
+  let lvlFx = null;
+  game.levelFx = (lvl) => { lvlFx = { t: 0, lvl, stars: Array.from({ length: 36 }, (_, i) => ({ x: ((i * 61) % 100) / 100, d: (i % 7) * 0.09, v: 70 + (i * 37) % 50, c: i % 3 })) }; };
+  function drawLvlFx(c, dt) {
+    if (!lvlFx) return;
+    lvlFx.t += dt;
+    const t = lvlFx.t;
+    for (const p of lvlFx.stars) {
+      const tt = t - 0.35 - p.d; if (tt < 0) continue;
+      const x = Math.round(ui.safeL + p.x * (ui.W - ui.safeL - ui.safeR)), y = Math.round(-6 + tt * p.v);
+      if (y > ui.H) continue;
+      c.fillStyle = ['#f6d050', '#fff0a0', '#e8a040'][p.c];
+      c.fillRect(x - 2, y, 5, 1); c.fillRect(x, y - 2, 1, 5); c.fillRect(x - 1, y - 1, 3, 3);
+      if (Math.floor(tt * 8 + p.c) % 2 === 0) { c.fillStyle = '#fff8ec'; c.fillRect(x, y, 1, 1); }
+    }
+    if (t > 1.35) { const lv = lvlFx.lvl; lvlFx = null; G.menus.show('level', lv); }
+  }
+
   // ---------- HUD ----------
   function drawHud(c, dt) {
     const L0 = ui.safeL + 4, R0 = ui.W - ui.safeR - 4;
@@ -270,8 +309,11 @@ export function makeGame(G, opts = {}) {
     // nivån med xp-mätare
     const lx = L0 + 128;
     nine(c, 'slot', lx, 6, 50, 16);
-    text(c, L(['Lv {0}', 'Nv {0}'], s.lvl), lx + 4, 9, { color: C.ink });
-    bar(c, lx + 4, 16, 42, s.lvl >= MAX_LEVEL ? 1 : s.xp / xpFor(s.lvl), '#a874d0', 4);
+    // under firandet: mätaren fylls till fullt, sedan hoppar den nya siffran
+    const fx = lvlFx && lvlFx.t < 1.35, fill = fx ? Math.min(1, lvlFx.t / 0.35) : null;
+    const hop = fx && lvlFx.t > 0.35 && lvlFx.t < 0.75 ? -Math.round(Math.sin((lvlFx.t - 0.35) / 0.4 * Math.PI) * 4) : 0;
+    text(c, L(['Lv {0}', 'Nv {0}'], fx && lvlFx.t < 0.35 ? s.lvl - 1 : s.lvl), lx + 4, 9 + hop, { color: fx && lvlFx.t >= 0.35 ? '#a04cc0' : C.ink });
+    bar(c, lx + 4, 16, 42, fx ? (lvlFx.t < 0.6 ? fill : 0) : s.lvl >= MAX_LEVEL ? 1 : s.xp / xpFor(s.lvl), '#a874d0', 4);
     ui.hit(lx, 6, 50, 16, () => G.menus.show('progress'));
     icon(c, 'guest', L0 + 182, 6); text(c, String(sim.guests.length), L0 + 199, 10, { color: '#fff8ec' });
     icon(c, 'star', L0 + 212, 6); text(c, String(s.stats.rating), L0 + 228, 10, { color: '#fff8ec' }, true);
@@ -299,6 +341,7 @@ export function makeGame(G, opts = {}) {
     if (mode !== 'build') drawGoal(c, L0);
     else drawBuild(c, L0, R0 - 2 * bs - 2 * gap);
     drawToasts(c, dt);
+    drawLvlFx(c, dt);
   }
   function drawToasts(c, dt) {
     let ty = mode === 'build' ? buildTop - 3 : ui.H - 32 - ui.safeB;

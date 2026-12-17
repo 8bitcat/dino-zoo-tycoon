@@ -41,6 +41,11 @@ export function dinoSprite(d, t) {
   return { c: left ? flipped(`${d.sp}|${baby}|${anim}|${frame}|${d.mut}`, c) : c, meta: DINO_META[d.sp], baby };
 }
 
+// nybyggt (rapportens del 18): föremål faller ner och studsar, staketet reser sig stolpe för stolpe
+const born = new Map();
+export function markBorn(key) { born.set(key, performance.now()); if (born.size > 200) born.delete(born.keys().next().value); }
+const ageOf = (key) => { const b = born.get(key); if (b == null) return 9; const a = (performance.now() - b) / 1000; if (a > 3) born.delete(key); return a; };
+
 // cam = { x, y, z } i spelpixlar (övre vänstra hörnet). vw, vh = synlig bredd/höjd i spelpixlar.
 export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   const W = Wof(s);
@@ -62,7 +67,15 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
     const e = W.encById.get(id);
     const f = (dx, dy) => inMap(x + dx, y + dy) && W.fence[idx(x + dx, y + dy)] === id;
     const gate = !!(e.gate && e.gate.x === x && e.gate.y === y);
-    list.push({ y: (y + 1) * TS - (y === e.y ? 0.5 : 0), draw: () => { const im = fenceTile(e.fence, { n: f(0, -1), s: f(0, 1), w: f(-1, 0), e: f(1, 0) }, gate); if (im) ctx.drawImage(im, x * TS, y * TS - (im.height - TS)); } });
+    const fa = ageOf('e' + id) - ((x - e.x) + (y - e.y)) * 0.025;
+    if (fa < 0) continue;
+    list.push({ y: (y + 1) * TS - (y === e.y ? 0.5 : 0), draw: () => {
+      const im = fenceTile(e.fence, { n: f(0, -1), s: f(0, 1), w: f(-1, 0), e: f(1, 0) }, gate); if (!im) return;
+      if (fa >= 0.15) { ctx.drawImage(im, x * TS, y * TS - (im.height - TS)); return; }
+      // reser sig ur marken: bara den del som syns ovanför rutans underkant
+      const sh = Math.max(1, Math.round(im.height * fa / 0.15));
+      ctx.drawImage(im, 0, 0, im.width, sh, x * TS, (y + 1) * TS - sh, im.width, sh);
+    } });
   }
   // föremål
   for (const ob of s.objs) {
@@ -74,9 +87,13 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
     else if (ob.k === 'nest') frame = ob.egg ? 1 : 0;
     else if (ob.k === 'bin') frame = (ob.fill || 0) >= 10 ? 1 : 0;
     else frame = Math.floor(t * 4);
+    const oa = ageOf('o' + ob.id);
+    // faller 8 bildpunkter på 0,12 s, trycks ihop 1 bildpunkt i 0,08 s, sedan stilla
+    const drop = oa < 0.12 ? -Math.round(8 * (1 - oa / 0.12)) : 0, squash = oa >= 0.12 && oa < 0.2 ? 1 : 0;
     list.push({ y: by - 1, draw: () => {
       const im = objCanvas(ob.k, { frame }); if (!im) return;
-      ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height);
+      if (squash) ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + 1, im.width, im.height - 1);
+      else ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + drop);
       if (ob.k === 'nest' && ob.egg && o.hint) { const e = emoteImg('egg'); if (e) ctx.drawImage(e, bx + 3, by - 26 - Math.round(Math.abs(Math.sin(t * 3)) * 3)); }
       if (ob.k === 'bin' && (ob.fill || 0) >= 10) { const e = emoteImg('trash'); if (e) ctx.drawImage(e, bx + 3, by - 30); }
     } });
@@ -102,7 +119,27 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   for (const v of o.extra || []) list.push(v);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) it.draw(ctx);
+  if (kvallNu()) drawKvall(ctx, s, cam, vw, vh, vis);
   if (sim?.regn?.styrka > 0) drawRegn(ctx, sim.regn.styrka, cam, vw, vh, t);
+}
+// Kvällsljuset 18–06 (rapportens del 19), samma klocka som kvällsljudet i sound.js (?kvall=1/0 i adressen för prov):
+// en varm, mörkare ton över parken, lyktorna lyser och kioskerna kastar ljus framför sig. Platta ytor, inga gradienter.
+export const kvallNu = () => { const q = /[?&]kvall=([01])/.exec(location.search); if (q) return q[1] === '1'; const h = new Date().getHours(); return h >= 18 || h < 6; };
+function pixEll(ctx, cx, cy, rx, ry) { for (let dy = -ry; dy <= ry; dy++) { const h = Math.round(rx * Math.sqrt(1 - (dy / (ry + 0.5)) ** 2)); ctx.fillRect(Math.round(cx - h), Math.round(cy + dy), h * 2, 1); } }
+function drawKvall(ctx, s, cam, vw, vh, vis) {
+  ctx.fillStyle = 'rgba(46,28,62,0.34)';
+  ctx.fillRect(Math.floor(cam.x) - 4, Math.floor(cam.y) - 4, Math.ceil(vw) + 24, Math.ceil(vh) + 24);
+  for (const ob of s.objs) {
+    const b = BUILD[ob.k], fw = b.fw || 1, fh = b.fh || 1, bx = ob.x * TS, by = (ob.y + fh) * TS;
+    if (!vis(bx, by, 60)) continue;
+    if (ob.k === 'lamp') {
+      ctx.fillStyle = 'rgba(255,206,110,0.16)'; pixEll(ctx, bx + 8, by - 1, 15, 6); pixEll(ctx, bx + 8, by - 1, 9, 4);
+      ctx.fillStyle = 'rgba(255,214,120,0.28)'; ctx.fillRect(bx + 3, by - 27, 10, 9);
+      ctx.fillStyle = '#fff0b0'; ctx.fillRect(bx + 5, by - 25, 6, 5); ctx.fillStyle = '#fffbe0'; ctx.fillRect(bx + 6, by - 24, 2, 2);
+    } else if (b.cat === 'shop' || ob.k === 'toilet' || ob.k === 'hatchery' || ob.k === 'lab') {
+      ctx.fillStyle = 'rgba(255,200,110,0.13)'; pixEll(ctx, bx + fw * TS / 2, by + 3, fw * 8 + 4, 5);
+    }
+  }
 }
 // Regnskuren: himlen mörknar lite (varmt lila, inte svart) och regnet faller snett från höger, 1 bildpunkt brett,
 // med små stänk på marken. Allt på hela bildpunkter, inga gradienter. k = 0..1 tonas in och ut på 3 s (sim.js).

@@ -7,7 +7,7 @@ import { L, LANG } from './i18n.js';
 import { newSave, makeSim, fixSave, incubCount } from './sim.js';
 import { makeGame } from './game.js';
 import { makeMenus, makeStart, setStartRenderer } from './menus.js';
-import { drawWorld } from './render.js';
+import { drawWorld, markBorn } from './render.js';
 import { VERSION, STATS_APP, APP_STORE_ID, BUNDLE, KEY } from './config.js';
 import { startaAppuppdatering } from './appupdate.js';
 import { happyMoment } from './rate.js';
@@ -124,13 +124,14 @@ const G = {
   onSim(ev, a) {
     if (ev === 'nope') { G.game?.toast(a.arg != null ? L(a.why, Array.isArray(a.arg) ? L(a.arg) : a.arg) : a.why); play('fel'); if (a.money && !G.menus.open) { /* kort väg till butiken */ } }
     if (ev === 'pop') G.game?.pop(a);
-    if (ev === 'level') { play('fanfare'); G.menus.show('level', a); G.st8('niva', { niva: a }); G.happy('niva'); }
+    if (ev === 'level') { play('fanfare'); if (G.game?.levelFx && G.sceneName === 'game') G.game.levelFx(a); else G.menus.show('level', a); G.st8('niva', { niva: a }); G.happy('niva'); }
     if (ev === 'nestEgg') { play('kvitter'); G.game?.toast(L(['A nest has an egg! Tap the nest to collect it.', 'Ett bo har ett ägg! Tryck på boet för att plocka det.'])); }
     if (ev === 'goal') { play('star'); G.game?.afterBuild?.(L(['Goal reached – tap the goal bar for your reward!', 'Målet nått – tryck på målraden för belöningen!'])); }
     if (ev === 'researched') { G.game?.toast(a.egg ? L(['Research done – a {0} egg is in the hatchery!', 'Forskningen klar – ett {0}-ägg ligger i kläckeriet!'], L(SPECIES[a.egg].n)) : L(['Research done: {0}', 'Forskningen klar: {0}'], L(a.n))); G.st8('forskning'); }
     if (ev === 'diet') { G.game?.toast(a.ok ? L(['Yum! {0} eats {1}.', 'Mums! {0} äter {1}.'], L(SPECIES[a.sp].n), L(FOODS[a.food].n).toLowerCase()) : L(['{0} sniffs it and walks away. Try another food!', '{0} nosar och går därifrån. Prova en annan mat!'], L(SPECIES[a.sp].n))); }
     if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
+    if (ev === 'fenceUp') markBorn('e' + a.id);
     if (ev === 'pair' && !G.visiting) {
       const n = L(SPECIES[a.sp].n);
       G.game?.toast(!a.adult ? L(['A {0} pair! When they are grown up they lay eggs in a nest.', 'Ett {0}-par! När de är vuxna lägger de ägg i ett bo.'], n)

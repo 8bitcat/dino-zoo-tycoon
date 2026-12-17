@@ -51,7 +51,9 @@ export function makeMenus(G) {
     const f = DRAW[M.open];
     if (!f) { M.closeAll(); return; }
     if (M.open !== 'hatch') dim(c);
-    f(c, M.arg);
+    // rutan studsar in (rapportens del 20): 7, 3, −1, 0 hela bildpunkter på 0,15 s. Bara när den öppnas, inte när man går tillbaka.
+    const off = M.open === 'hatch' || M.t >= 0.15 ? 0 : [7, 3, -1, 0][Math.min(3, Math.floor(M.t / 0.0375))];
+    if (off) { c.save(); c.translate(0, off); f(c, M.arg); c.restore(); } else f(c, M.arg);
   };
 
   // ---------- belöningar ----------
@@ -132,8 +134,8 @@ export function makeMenus(G) {
     const cx = W2 >> 1, cy = (H2 >> 1) + 4;
     const rar = SPECIES[res.sp].rar, col = RARITY[rar].col;
     const opened = a.taps >= 3;
-    if (opened) {
-      a.ot = (a.ot || 0) + 1 / 60;
+    if (opened) a.ot = (a.ot || 0) + 1 / 60;
+    if (opened && res.ok) {
       c.save(); c.translate(cx, cy);
       for (let k = 0; k < 14; k++) {
         c.rotate(Math.PI * 2 / 14 + (k === 0 ? a.ot * 0.25 : 0));
@@ -152,9 +154,30 @@ export function makeMenus(G) {
       text(c, L(['Tap the egg!', 'Tryck på ägget!']), cx, H2 - 22, { big: true, align: 'center', color: C.cream });
       for (let k = 0; k < 3; k++) { c.fillStyle = k < a.taps ? C.gold : '#5a3a26'; c.fillRect(cx - 7 + k * 6, H2 - 7, 3, 3); }
     } else if (!res.ok) {
-      text(c, L(['The egg was empty…', 'Ägget var tomt …']), cx, cy - 34, { big: true, align: 'center', color: C.cream });
-      para(c, L(['No dino this time. You got research points and 2 amber.', 'Ingen dino den här gången. Du fick forskningspoäng och 2 bärnsten.']), cx - 100, cy - 16, 200, { align: 'center', color: '#e0c890' });
-      btn = [cx - 30, H2 - 22, 60, 18, L(['OK', 'OK']), () => finish(), 'yellow', null];
+      // tomt ägg (rapportens del 22): skalet spricker i två halvor som glider isär och lägger sig, en dammpuff,
+      // och två bärnstenar flyger upp mot räknaren
+      const ot = a.ot, eg = eggBig(a.res.eggKind || res.sp, { crack: 3, mut: false });
+      if (eg) {
+        const hw = eg.width >> 1, ex = cx - hw, ey = cy - eg.height + 24, k = Math.min(1, ot / 0.35);
+        const sep = Math.round(k * 12), drop = Math.round(k * k * 5), lean = ot > 0.35 ? 1 : 0;
+        c.drawImage(eg, 0, 0, hw, eg.height, ex - sep, ey + drop + lean, hw, eg.height);
+        c.drawImage(eg, hw, 0, eg.width - hw, eg.height, ex + hw + sep, ey + drop, eg.width - hw, eg.height);
+        if (ot < 0.45) {
+          const f = Math.min(2, Math.floor(ot / 0.15)), by = ey + eg.height + 2;
+          for (let i = -2; i <= 2; i++) { const x = Math.round(cx + i * (6 + f * 3)), y = by - f * 2 - (i & 1), r = [2, 3, 2][f]; c.fillStyle = f === 2 ? '#a89070' : '#d8c09a'; c.fillRect(x - r, y - r, r * 2, r * 2); }
+        }
+        for (let j = 0; j < 2; j++) {
+          const p = (ot - 0.4 - j * 0.12) / 0.7; if (p < 0 || p > 1) continue;
+          const x = Math.round(cx + (8 - cx) * p + (j ? 6 : -6) * (1 - p)), y = Math.round(cy - 10 + (6 - (cy - 10)) * p - Math.sin(p * Math.PI) * 14);
+          icon(c, 'amber', x - 8, y - 8);
+        }
+        if (ot > 1.1) text(c, '+2', 20, 10, { big: true, color: '#f6c070', shadow: C.dark });
+      }
+      if (ot > 0.3) {
+        text(c, L(['The egg was empty…', 'Ägget var tomt …']), cx, 12, { big: true, align: 'center', color: C.cream });
+        para(c, L(['No dino this time. You got research points and 2 amber.', 'Ingen dino den här gången. Du fick forskningspoäng och 2 bärnsten.']), cx - 100, 25, 200, { align: 'center', color: '#e0c890' });
+      }
+      btn = [cx - 30, H2 - 22, 60, 18, L(['OK', 'OK']), () => finish(), 'yellow', 'hatch_ok'];
     } else {
       const fr = dinoFrame(res.sp, { baby: true, anim: 'happy', frame: Math.floor(a.ot * 6) % 4, mut: res.mut });
       if (fr) c.drawImage(fr, Math.round(cx - fr.width / 2), cy + 10 - fr.height);

@@ -128,9 +128,20 @@ export function makeSim(s, hooks = {}) {
   sim.dinoNeeds = dinoNeeds;
 
   // ---------- dinosaurierna ----------
-  function encRect(e) { const i = interior(e); return { x0: i.x * TS + 4, y0: i.y * TS + 6, x1: (i.x + i.w) * TS - 4, y1: (i.y + i.h) * TS - 2 }; }
+  // gångytan: dras in med halva dinons bredd (och lite mer upptill, där huvudet sticker upp), så att horn och huvud
+  // inte går genom staketet (rapportens del 16). d saknas → den gamla ytan.
+  function encRect(e, d) {
+    const i = interior(e);
+    const sz = d ? SPECIES[d.sp].size * (d.grow < 1 ? 0.6 + 0.4 * d.grow : 1) : 0;
+    const hw = 4 + sz * 4.5, top = 6 + sz * 2.5;
+    const r = { x0: i.x * TS + hw, y0: i.y * TS + top, x1: (i.x + i.w) * TS - hw, y1: (i.y + i.h) * TS - 2 };
+    if (r.x0 > r.x1) r.x0 = r.x1 = (r.x0 + r.x1) / 2;
+    if (r.y0 > r.y1) r.y0 = r.y1 = (r.y0 + r.y1) / 2;
+    return r;
+  }
+  const clampIn = (r, x, y) => [Math.max(r.x0, Math.min(r.x1, x)), Math.max(r.y0, Math.min(r.y1, y))];
   function randomSpot(e) {
-    const r = encRect(e);
+    const r = encRect(e, d0);
     for (let k = 0; k < 8; k++) {
       const x = r.x0 + rnd() * (r.x1 - r.x0), y = r.y0 + rnd() * (r.y1 - r.y0);
       const t = s.tiles[idx(Math.floor(x / TS), Math.floor(y / TS))];
@@ -175,7 +186,8 @@ export function makeSim(s, hooks = {}) {
       d0 = d;
       const tr = E?.trough;
       if (d.hunger > 0.45 && tr && tr.amt > 0 && !(d.sniffed === tr.food && d.sniffT > 0)) {
-        d.goal = 'trough'; d.st = 'walk'; d.tx = (tr.x + 0.5) * TS + (rnd() - 0.5) * 8; d.ty = (tr.y + 1) * TS + 2;
+        // vid tråget: lite olika platser, så att två dinosaurier inte ritas ovanpå varandra
+        d.goal = 'trough'; d.st = 'walk'; [d.tx, d.ty] = clampIn(encRect(e, d), (tr.x + 0.5) * TS + (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 9), (tr.y + 1) * TS + 2 + rnd() * 5);
       } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; if (rnd() < 0.4) dinoLjud(sp); }
       else if (N.fear && rnd() < 0.5) { bubble(d, 'fear'); const [x, y] = randomSpot(e); d.goal = 'flee'; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1.8; }
       else if (N.regn && rnd() < 0.3) { d.st = 'happy'; d.stT = 1.4; bubble(d, 'heart'); if (rnd() < 0.4) dinoLjud(sp); }   // plaskar glatt i regnet
@@ -220,6 +232,7 @@ export function makeSim(s, hooks = {}) {
       path: [[g0.x + 1, g0.y + 1], [g0.x + 1, g0.y]], st: 'walk', goal: null, t: 0, dir: 1,
       hunger: rnd() * 0.4, thirst: rnd() * 0.4, bladder: rnd() * 0.3, energy: 0.8 + rnd() * 0.2, happy: 0.7, money: 40 + rnd() * 60,
       trash: 0, trashT: 0, seen: new Set(), visits: 0, maxVisits: 4 + Math.floor(rnd() * 5),
+      lane: (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 3),   // två led på vägen (rapportens del 17)
     };
     guests.push(g);
     s.stats.guestsTotal++;
@@ -236,7 +249,9 @@ export function makeSim(s, hooks = {}) {
     };
     const objsOf = (k) => s.objs.filter((o) => o.k === k);
     const spotsOf = (k, f = () => true) => objsOf(k).filter(f).flatMap((o) => objSpots(s, o).map((p) => [...p, o]));
-    const go = (kind, k, f) => { const sp = spotsOf(k, f); if (!sp.length) return false; const near = sp.sort((a, b) => Math.hypot(a[0] - here[0], a[1] - here[1]) - Math.hypot(b[0] - here[0], b[1] - here[1])).slice(0, 6); return tryGo({ kind, ref: near[0][2] }, near.map((a) => [a[0], a[1]])); };
+    // högst 4 gäster vid samma kiosk (på väg dit eller i kön), de andra går vidare
+    const kon = (o) => guests.filter((x) => x !== g && !x.gone && x.goal?.ref === o && x.goal.kind === 'shop').length;
+    const go = (kind, k, f0) => { const f = kind === 'shop' ? (o) => kon(o) < 4 && (!f0 || f0(o)) : f0; const sp = spotsOf(k, f); if (!sp.length) return false; const near = sp.sort((a, b) => Math.hypot(a[0] - here[0], a[1] - here[1]) - Math.hypot(b[0] - here[0], b[1] - here[1])).slice(0, 6); return tryGo({ kind, ref: near[0][2] }, near.map((a) => [a[0], a[1]])); };
     if (g.leaving || g.visits >= g.maxVisits || g.happy < 0.18 || g.energy < 0.06) { g.leaving = true; const g0 = gate(); if (g0 && tryGo({ kind: 'exit' }, [[g0.x + 1, g0.y + 1]])) return; }
     // regn: springa under tak. Lavaläsken först (en per skur), sedan bänkar med tak, sist under de andra kioskernas tak
     if (regn.pa && !g.skydd) {
@@ -281,6 +296,9 @@ export function makeSim(s, hooks = {}) {
     }
     if (k === 'shop' && o) {
       const b = BUILD[o.k];
+      // ställ dig i kön bredvid de andra i stället för på samma punkt
+      const n = guests.filter((x) => x !== g && x.goal?.ref === o && x.st === 'eat').length;
+      g.x += ((n % 3) - 1) * 6 + (rnd() - 0.5) * 2; g.y += Math.floor(n / 3) * 5;
       if (g.money >= b.price) {
         g.money -= b.price; earn(b.price, g.x, g.y - 20);
         if (b.sell === 'food') { g.hunger = 0; g.trash = 1 + ((rnd() * 2) | 0); }
@@ -338,8 +356,12 @@ export function makeSim(s, hooks = {}) {
     if (g.st === 'walk') {
       const nxt = g.path[0];
       if (!nxt) { arrive(g); return; }
-      const tx = (nxt[0] + 0.5) * TS, ty = (nxt[1] + 0.5) * TS + 4, dx = tx - g.x, dy = ty - g.y, dist = Math.hypot(dx, dy);
-      const v = 17 * (g.leaving ? 1.2 : 1) * (regn.pa && g.goal?.kind === 'skydd' ? 1.7 : 1);   // springer under tak
+      // gå i sitt led: lodrätt på vägen förskjuts x, vågrätt förskjuts y (lite mindre)
+      const horis = nxt[1] === Math.floor(g.y / TS) && nxt[0] !== Math.floor(g.x / TS), ln = g.lane || 0;
+      const tx = (nxt[0] + 0.5) * TS + (horis ? 0 : ln), ty = (nxt[1] + 0.5) * TS + 4 + (horis ? ln * 0.6 : 0), dx = tx - g.x, dy = ty - g.y, dist = Math.hypot(dx, dy);
+      let v = 17 * (g.leaving ? 1.2 : 1) * (regn.pa && g.goal?.kind === 'skydd' ? 1.7 : 1);   // springer under tak
+      // avstånd: går någon tätt framför i samma led saktar gästen in, så att de inte går i en klump
+      if (dist > 0) for (const o of guests) { if (o === g || o.st !== 'walk') continue; const ox = o.x - g.x, oy = o.y - g.y; if (Math.abs(ox) < 5 && Math.abs(oy) < 7 && ox * dx + oy * dy > 0) { v *= 0.35; break; } }
       if (dist < 1) { g.path.shift(); if (!g.path.length) arrive(g); }
       else { g.x += dx / dist * Math.min(dist, v * dt); g.y += dy / dist * Math.min(dist, v * dt); g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
       // smutsigt omkring sig
