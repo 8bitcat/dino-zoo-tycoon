@@ -57,3 +57,4 @@
 - 2026-12-17 Del 20 Rutorna (a5): rutorna studsar in 7, 3, −1, 0 hela bildpunkter på 0,15 s i stället för att skalas (skalning hade suddat pixlarna). Inte kläckscenen och inte när man går tillbaka till en tidigare ruta.
 - 2026-12-17 Del 21 Nivå upp (a6): mätaren fylls, den nya siffran hoppar i lila och 36 stjärnor faller över skärmen i 1,35 s innan rutan Parknivå kommer. Hos en vän kommer rutan direkt.
 - 2026-12-17 Del 22 Tomt ägg (a7): inga färgade strålar. Skalet delas i två halvor som glider isär och lägger sig, en dammpuff, och två bärnstenar flyger upp till vänster med «+2». Texten kommer efter 0,3 s ovanför ägget.
+- 2026-12-17 Släppt som självuppdatering 1.0.8 (del 16–22, 5680e9e). version.json och render.js på Pages kontrollerade. Prov: anim-prov (puff, staket, tomt, ruta, niva, kvall, dinos: 0 dinosaurier utanför, högst 4 per kiosk), spel-prov, sim-prov, samspel-prov, regn-prov, ux-prov, i18n-check.

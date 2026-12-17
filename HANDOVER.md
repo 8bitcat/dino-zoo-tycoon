@@ -12,7 +12,7 @@ parker som gäst. Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](B
 | App Store Connect | «Dino Zoo Tycoon», Apple ID 6846571814, `io.eightbitcat.dinotycoon` | texter på 15 språk, 36 skärmbilder, App Privacy, gratis, inte Kina |
 | Köp i appen | `app/tools/asc-iap.mjs` | 7 köp READY_TO_SUBMIT, skickas med 1.0 |
 | Bygge | `ios-linux/` (xtool i WSL) | 1.0 (1) VALID, i TestFlight (IN_BETA_TESTING), inskickad till App Review 15 dec (reviewSubmission 83ba48cd-ecc2-44f3-8b77-a9e73b35afa9) med alla 7 köp, AFTER_APPROVAL |
-| Självuppdatering | GitHub Pages `8bitcat/dino-zoo-tycoon`, `version.json` | 1.0.7 (17 dec, rapportens spelmoment 8–15: guiden del 2 med foderbord och mat, grindtips, Visa var, paret, välkommen tillbaka). 1.0.6 samma dag: rapportens UX-delar 1–7 + byt staket |
+| Självuppdatering | GitHub Pages `8bitcat/dino-zoo-tycoon`, `version.json` | 1.0.8 (17 dec, rapportens animationer 16–22). 1.0.7 samma dag: spelmoment 8–15: guiden del 2 med foderbord och mat, grindtips, Visa var, paret, välkommen tillbaka). 1.0.6 samma dag: rapportens UX-delar 1–7 + byt staket |
 | Server | `server/` → `dinotycoon.8bitcat.io` (Cloudflare) | push (Hub) + Spela ihop (Vanner/Rum) + demovännen DNZDEMAX; test.mjs och test-vanner-live.mjs godkända |
 | Statistik | stats8 (`dino-zoo-tycoon`) | i spelet från 1.0 |
 
