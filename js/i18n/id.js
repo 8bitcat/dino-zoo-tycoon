@@ -600,4 +600,6 @@ export default {
   "Mutant parents give mutant eggs more often – often in their own colour": "Induk mutan lebih sering memberi telur mutan – sering dengan warna mereka",
   "Mutant parents – often their colour": "Induk mutan – sering warnanya",
   "Nest: {0} % chance of a mutant egg": "Sarang: {0} % peluang telur mutan",
+  "Safari jeep": "Jip safari",
+  "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Jip safari berangkat! Pengunjung melewati kandang – dan membayar tiketnya.",
 };

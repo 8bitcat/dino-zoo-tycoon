@@ -242,6 +242,29 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const again = await ev(() => window.__dz.G.sim.act('build', 'statue_gold', 1, 1));
     if (again.ok) { fel++; console.log('FEL: andra guldstatyn gick att bygga'); }
   }
+  // ---- safarijeepen (del 31) ----
+  if (want('safari')) {
+    const info = await ev(async () => {
+      const W = await import('/js/world.js'); const G = window.__dz.G, s = G.s; s.lvl = Math.max(s.lvl, 10); s.cash += 10000;
+      const gate = s.objs.find((o) => o.k === 'gate');
+      for (let r = 2; r < 16; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const x = gate.x + dx, y = gate.y + dy; if (W.canPlace(s, 'safari', x, y).ok && W.objSpots(s, { k: 'safari', x, y }).length) { const q = G.sim.act('build', 'safari', x, y); if (q.ok) { G.game.center(x * 16 + 24, y * 16 + 16); return { x, y, id: q.o.id }; } }
+      }
+      return null;
+    });
+    console.log(W, 'safari byggd', JSON.stringify(info)); if (!info) { fel++; console.log('FEL: stationen gick inte att bygga'); }
+    else {
+      await sleep(600); await shot('safari-station');
+      await ev(() => window.__dz.G.game.setMode('build')); await sleep(300); await tap('tab_shop'); await shot('safari-bygg'); await ev(() => window.__dz.G.game.setMode('play')); await sleep(300);
+      // spola fram tills jeepen kör, filma den sedan en stund
+      const r = await ev(() => { const G = window.__dz.G; let i = 0; for (; i < 6000; i++) { G.sim.update(0.1); const j = [...G.sim.jeeps.values()][0]; if (j?.st === 'kor' && j.path.length > 8) break; } const j = [...G.sim.jeeps.values()][0]; return { steg: i, st: j?.st, ombord: j?.ombord.length, rutt: j?.path.length }; });
+      console.log(W, 'jeepen', JSON.stringify(r)); if (r.st !== 'kor') { fel++; console.log('FEL: jeepen kör inte'); }
+      for (let k = 0; k < 3; k++) { await ev(() => { const G = window.__dz.G, j = [...G.sim.jeeps.values()][0]; for (let i = 0; i < 25; i++) G.sim.update(0.1); G.game.center(j.x, j.y); }); await sleep(500); await shot('safari-kor' + k); }
+      const r2 = await ev((id) => { const G = window.__dz.G, s = G.s; for (let i = 0; i < 3000; i++) G.sim.update(0.1); const o = s.objs.find((q) => q.id === id); return { turer: [...G.sim.jeeps.values()][0]?.turer, safari: s.stats.safari || 0, ink: o.ink }; }, info.id);
+      console.log(W, 'safari', JSON.stringify(r2)); if (!r2.safari) { fel++; console.log('FEL: ingen gäst åkte klart'); }
+      await show('obj', info.id); await shot('safari-ruta'); await closeAll();
+    }
+  }
   // ---- mutantavel (del 30) ----
   if (want('avel')) {
     const info = await ev(() => {

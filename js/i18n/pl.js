@@ -600,4 +600,6 @@ export default {
   "Mutant parents give mutant eggs more often – often in their own colour": "Zmutowani rodzice częściej dają zmutowane jaja – często w swoim kolorze",
   "Mutant parents – often their colour": "Zmutowani rodzice – często ich kolor",
   "Nest: {0} % chance of a mutant egg": "Gniazdo: {0} % szans na zmutowane jajo",
+  "Safari jeep": "Jeep safari",
+  "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Jeep safari rusza! Goście jadą obok wybiegów – i płacą za bilet.",
 };

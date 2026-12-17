@@ -600,4 +600,6 @@ export default {
   "Mutant parents give mutant eggs more often – often in their own colour": "Mutanttivanhemmat munivat useammin mutanttimunia – usein omassa värissään",
   "Mutant parents – often their colour": "Mutanttivanhemmat – usein heidän värinsä",
   "Nest: {0} % chance of a mutant egg": "Pesä: {0} % mahdollisuus mutanttimunaan",
+  "Safari jeep": "Safarijeeppi",
+  "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safarijeeppi lähtee! Vieraat ajavat aitausten ohi – ja maksavat lipun.",
 };

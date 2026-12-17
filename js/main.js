@@ -157,6 +157,10 @@ const G = {
       const vanta = (n) => { if (G.sceneName === 'game' && !G.menus.open && !G.visiting) visa(); else if (n < 120) setTimeout(() => vanta(n + 1), 500); };
       setTimeout(() => vanta(0), 600);
     }
+    if (ev === 'safari' && !G.visiting && G.sceneName === 'game') {   // safarijeepen (rapportens del 31)
+      if (!G.s.stats.safariSett) { G.s.stats.safariSett = 1; G.game?.toast(L(['The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.', 'Safarijeepen kör! Gästerna åker förbi inhägnaderna – och betalar biljetten.']), 5); }
+      G.st8('safari', { n: a.ombord.length });
+    }
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
     if (ev === 'fenceUp') markBorn('e' + a.id);
     if (ev === 'escape') { G.game?.toast(L(['{0} got out! Tap it to catch it before the guests panic.', '{0} har rymt! Tryck på den och fånga den innan gästerna får panik.'], a.name), 5); G.game?.center(a.x, a.y - 10); G.st8('rymning'); }

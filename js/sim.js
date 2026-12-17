@@ -350,6 +350,7 @@ export function makeSim(s, hooks = {}) {
     if (g.energy < 0.35 && (go('bench', 'bench', (o) => !o.busy) || go('bench', 'bench_roof', (o) => !o.busy && skyddLedigt(o, g)))) return;
     if (rnd() < 0.18 && g.money > 10 && goSell('fun')) return;
     if (rnd() < 0.12 && g.money > 25 && g.visits >= 2 && goSell('gift')) return;
+    if (rnd() < 0.12 && g.money > 30 && !g.safari && goSell('ride')) return;   // safarijeepen, en tur per besök
     if (rnd() < 0.08 && go('fun', 'fountain')) return;
     if (rnd() < 0.06 && go('fun', 'statue_gold')) return;
     // en inhägnad han inte sett, helst med dragningskraft
@@ -391,7 +392,9 @@ export function makeSim(s, hooks = {}) {
       const b = BUILD[o.k];
       // ställ dig i kön bredvid de andra i stället för på samma punkt
       const n = guests.filter((x) => x !== g && x.goal?.ref === o && x.st === 'eat').length;
-      g.x += ((n % 3) - 1) * 6 + (rnd() - 0.5) * 2; g.y += Math.floor(n / 3) * 5;
+      if (!g.vantaN) { g.x += ((n % 3) - 1) * 6 + (rnd() - 0.5) * 2; g.y += Math.floor(n / 3) * 5; }
+      // safarijeepen: vänta i kön tills jeepen står inne och har plats
+      if (b.sell === 'ride') { const j = jeepOf(o); if (!j || j.st !== 'vanta' || j.ombord.length >= JEEP_PLATS) { g.st = 'eat'; g.t = 2; g.vantaJeep = o; return; } }
       const pris = shopPrice(o), step = o.step || 0;
       if (step > 0 && rnd() < 0.15 * step) { bubble(g, 'money'); g.happy -= 0.03; g.st = 'idle'; g.t = 1; if (rnd() < 0.3) sound('sigh'); return; }   // för dyrt
       if (g.money >= pris) {
@@ -401,6 +404,7 @@ export function makeSim(s, hooks = {}) {
         if (b.sell === 'drink') { g.thirst = 0; g.bladder += 0.25; g.trash = 2; }
         if (b.sell === 'fun') { g.happy = clamp(g.happy + 0.12); g.hunger *= 0.6; g.trash = 3; }
         if (b.sell === 'gift') { g.happy = clamp(g.happy + 0.2); bubble(g, 'heart'); if (rnd() < 0.3) sound('laugh'); }
+        if (b.sell === 'ride') { const j = jeepOf(o); j.ombord.push(g); g.rider = j; g.safari = true; g.st = 'hide'; g.t = 9999; g.goal = null; g.vantaN = 0; if (rnd() < 0.3) sound('coin'); return; }
         g.trashT = 8 + rnd() * 10;
         g.st = 'eat'; g.t = 2.5 / (1 + 0.35 * ((o.lvl || 1) - 1));
         if (rnd() < 0.3) sound('coin');
@@ -464,6 +468,12 @@ export function makeSim(s, hooks = {}) {
       // smutsigt omkring sig
       if (rnd() < dt * 0.3) { const near = s.litter.filter((l) => Math.abs(l.x - g.x) < 40 && Math.abs(l.y - g.y) < 40).length; if (near >= 3) { g.happy -= 0.02; if (rnd() < 0.3) { bubble(g, 'trash'); if (rnd() < 0.4) sound('sigh'); } } }
       return;
+    }
+    if (g.rider) return;   // åker safari: jeepen sköter gästen
+    if (g.t <= 0 && g.vantaJeep) {   // står i kön till safarijeepen: försök igen, ge upp efter ~30 s
+      const o = g.vantaJeep; g.vantaJeep = null;
+      if (s.objs.includes(o) && (g.vantaN = (g.vantaN || 0) + 1) < 15) { arrive(g); return; }
+      g.vantaN = 0;
     }
     if (g.t <= 0) {
       if (g.bench) { g.bench.busy = 0; g.bench = null; g.y += 6; }
@@ -561,6 +571,58 @@ export function makeSim(s, hooks = {}) {
     emit('show', sh);
   }
   sim.shows = shows; sim.startShow = startShow;   // för proven
+  // safarijeepen (rapportens del 31): en jeep per station. Gästerna köper biljett i stationen och kliver på; jeepen åker när
+  // fyra sitter i eller efter 8 s, kör längs vägarna förbi upp till fem inhägnader med djur och tillbaka. Passagerarna blir
+  // gladare för varje inhägnad, och stationen tjänar biljetten (prisknapparna och nivåerna som kioskerna).
+  const jeeps = new Map(), JEEP_V = 30, JEEP_PLATS = 4;
+  function jeepOf(o) {
+    let j = jeeps.get(o.id);
+    if (!j) {
+      const sp = objSpots(s, o)[0]; if (!sp) return null;
+      j = { o, hem: sp, x: (sp[0] + 0.5) * TS, y: (sp[1] + 0.5) * TS + 4, st: 'vanta', t: 0, path: [], ombord: [], sett: new Set(), face: 'r', wow: 0, turer: 0 };
+      jeeps.set(o.id, j);
+    }
+    return j;
+  }
+  function jeepRutt(j) {
+    let [cx, cy] = j.hem; const rutt = [], kvar = s.encs.filter((e) => encDinos(s, e).length);
+    for (let n = 0; n < 5 && kvar.length && rutt.length < 140; n++) {
+      const m = new Map(); for (const e of kvar) for (const [x, y] of encSpots(s, e)) if (!m.has(x + ',' + y)) m.set(x + ',' + y, e);
+      const p = findPath(s, cx, cy, (x, y) => m.has(x + ',' + y), 6000); if (!p || !p.length) break;
+      const [ex, ey] = p[p.length - 1], e = m.get(ex + ',' + ey);
+      rutt.push(...p); kvar.splice(kvar.indexOf(e), 1); cx = ex; cy = ey;
+    }
+    const hem = findPath(s, cx, cy, (x, y) => x === j.hem[0] && y === j.hem[1], 6000); if (hem) rutt.push(...hem);
+    return rutt;
+  }
+  function avstig(g, j, nojd) {
+    g.st = 'idle'; g.t = 0.5 + rnd(); g.rider = null; g.goal = null; g.path = []; g.visits += 1;
+    g.x = j.x + (rnd() - 0.5) * 10; g.y = j.y + (rnd() - 0.5) * 4;
+    if (nojd) { g.happy = clamp(g.happy + 0.1); bubble(g, 'heart', 2); s.stats.safari = (s.stats.safari || 0) + 1; }
+  }
+  function stepJeeps(dt) {
+    for (const o of s.objs) if (o.k === 'safari') jeepOf(o);
+    for (const [id, j] of jeeps) {
+      if (!s.objs.includes(j.o)) { for (const g of j.ombord.splice(0)) avstig(g, j, false); jeeps.delete(id); continue; }
+      if (j.wow > 0) j.wow -= dt;
+      if (j.st === 'vanta') {
+        if (j.ombord.length) j.t += dt;
+        if (j.ombord.length >= JEEP_PLATS || (j.ombord.length && j.t > 8)) { j.path = jeepRutt(j); j.st = 'kor'; j.t = 0; j.sett.clear(); j.turer++; if (j.turer === 1 || rnd() < 0.3) sound('cheer'); emit('safari', j); }
+        continue;
+      }
+      const nxt = j.path[0];
+      if (!nxt) { for (const g of j.ombord.splice(0)) avstig(g, j, true); j.st = 'vanta'; j.t = 0; j.x = (j.hem[0] + 0.5) * TS; j.y = (j.hem[1] + 0.5) * TS + 4; continue; }
+      const tx = (nxt[0] + 0.5) * TS, ty = (nxt[1] + 0.5) * TS + 4, dx = tx - j.x, dy = ty - j.y, d = Math.hypot(dx, dy);
+      if (d < 1) {
+        j.path.shift();
+        for (const e of s.encs) if (!j.sett.has(e.id) && nxt[0] >= e.x - 1 && nxt[0] <= e.x + e.w && nxt[1] >= e.y - 1 && nxt[1] <= e.y + e.h) {
+          j.sett.add(e.id); const E = env.get(e.id);
+          if (E && E.n) { for (const g of j.ombord) { g.happy = clamp(g.happy + 0.05 + E.app * 0.01); g.seen.add(e.id); } j.wow = 2; addXp(0.3 * j.ombord.length); if (rnd() < 0.5) sound(E.app > 5 ? 'ooh' : 'laugh'); }
+        }
+      } else { const v = Math.min(d, JEEP_V * dt); j.x += dx / d * v; j.y += dy / d * v; j.face = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'); }
+    }
+  }
+  sim.jeeps = jeeps; sim.jeepOf = jeepOf;
   function refill(tr, food, byKeeper = false) {
     const need = tr.food === food ? TROUGH_MAX - tr.amt : TROUGH_MAX;
     const cost = need * FOODS[food].cost;
@@ -709,6 +771,7 @@ export function makeSim(s, hooks = {}) {
     }
     stepRegn(dt);
     stepEscape(dt);
+    stepJeeps(dt);
     for (let i = shows.length - 1; i >= 0; i--) if ((shows[i].t -= dt) <= 0) { emit('showSlut', shows[i]); shows.splice(i, 1); }
     s.dayT += dt;
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }

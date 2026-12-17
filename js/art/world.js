@@ -730,6 +730,29 @@ const OBJ = {
     P.px(7, 30, GR[2]); P.px(8, 30, GR[1]); P.px(24, 40, GR[2]);
     P.kontur(); skug(P, 16, 42, 14, 2);
   } },
+  // safaristationen (rapportens del 31): halmtäckt biljettkur på en trädäck, skylt med jeep och randig bom
+  safari: { w: 48, h: 40, fw: 3, fh: 2, frames: 2, draw(P, f) {
+    // däcket
+    P.rect(1, 31, 46, 6, TR[1]); P.rect(1, 31, 46, 1, TR[0]); P.rect(1, 36, 46, 1, TR[3]);
+    for (let x = 4; x < 46; x += 7) P.rect(x, 32, 1, 4, TR[2]);
+    // kuren
+    P.rect(4, 16, 20, 15, TR[1]); P.rect(4, 16, 1, 15, TR[0]); P.rect(23, 16, 1, 15, TR[3]);
+    for (let y = 19; y < 31; y += 4) P.rect(5, y, 18, 1, TR[2]);
+    P.rect(8, 19, 12, 7, DARK); P.rect(8, 26, 12, 2, TR[0]); P.rect(8, 28, 12, 1, TR[3]);   // biljettluckan med disk
+    P.px(11, 23, PAL.hud[0][0]); P.px(12, 23, PAL.hud[0][0]); P.rect(10, 21, 4, 2, SD[1]); P.rect(9, 22, 6, 1, SD[2]);   // biljettförsäljaren i safarihatt
+    P.rect(10, 24, 4, 2, GR[3]);
+    // halmtaket
+    for (let y = 7; y <= 17; y++) { const hw = Math.round((y - 7) * 1.35) + 2; for (let x = 14 - hw; x <= 14 + hw; x++) { if (x < 0 || x > 28) continue; P.px(x, y, y === 17 ? SD[3] : (x + y * 2) % 5 === 0 ? SD[2] : x < 14 - hw / 3 ? SD[0] : SD[1]); } }
+    for (let x = 1; x <= 27; x += 3) P.px(x, 18, SD[2]);
+    // skylten med en liten jeep
+    P.rect(30, 12, 1, 19, TR[3]); P.rect(36, 12, 1, 19, TR[3]);
+    P.rect(28, 8, 11, 7, GU[1]); P.rect(28, 8, 11, 1, GU[0]); P.rect(28, 14, 11, 1, GU[3]);
+    P.rect(30, 10, 7, 2, GR[3]); P.rect(32, 9, 3, 1, SD[3]); P.px(31, 12, JO[4]); P.px(35, 12, JO[4]);
+    // bommen, rött och vitt, gungar lite
+    P.rect(42, 22, 3, 9, ST[2]); P.rect(42, 22, 1, 9, ST[1]);
+    for (let x = 30; x < 44; x++) { const y = 23 - (f && x < 36 ? 1 : 0); P.px(x, y, ((x >> 1) & 1) ? RO[1] : VI[0]); P.px(x, y + 1, ((x >> 1) & 1) ? RO[2] : VI[1]); }
+    P.kontur(); skug(P, 24, 37, 23, 2);
+  } },
   // ---------- parkens kärna ----------
   gate: { w: 48, h: 50, fw: 3, fh: 2, frames: 2, draw(P, f) {
     const SR = [ST[0], ST[1], ST[2]];
@@ -1112,6 +1135,47 @@ function drawPerson(lk, dir, anim, f) {
   return P.canvas();
 }
 
+// safarijeepen (rapportens del 31): 26×18, vänd åt höger, sand med grön rand, randigt soltak och n passagerare
+const JEEP_HUD = [PAL.hud[0][0], PAL.hud[2][0], PAL.hud[4][0], PAL.hud[1][0]];
+export function jeep(n = 0, frame = 0, face = 'r') {
+  const left = face === 'l';
+  if (face === 'u' || face === 'd') return jeepFram(n, frame, face === 'd');
+  const key = `jeep:${n}:${frame & 1}:${left ? 1 : 0}`;
+  return cached(key, () => {
+    const P = Pix(26, 18), b = frame & 1 ? 1 : 0;
+    // passagerarna bakom sidan
+    for (let i = 0; i < Math.min(4, n); i++) { const x = 6 + i * 3; P.rect(x, 5 + b, 2, 2, JEEP_HUD[i]); P.rect(x, 4 + b, 2, 1, SD[2]); }
+    // soltaket och stolparna
+    P.rect(4, 3 + b, 1, 6, ST[3]); P.rect(16, 3 + b, 1, 6, ST[3]);
+    for (let x = 3; x <= 17; x++) { P.px(x, 2 + b, ((x >> 1) & 1) ? GR[2] : VI[0]); P.px(x, 3 + b, ((x >> 1) & 1) ? GR[3] : VI[1]); }
+    // karossen
+    P.rect(2, 8 + b, 21, 5, SD[1]); P.rect(2, 8 + b, 21, 1, SD[0]); P.rect(2, 12 + b, 21, 1, SD[3]);
+    P.rect(17, 7 + b, 6, 2, SD[1]); P.rect(17, 7 + b, 6, 1, SD[0]);   // motorhuven
+    P.rect(16, 5 + b, 1, 3, STAL[1]); P.px(17, 5 + b, VA[0]);   // vindrutan
+    P.rect(2, 10 + b, 21, 1, GR[3]);   // randen
+    P.px(22, 9 + b, GU[0]); P.px(2, 9 + b, RO[2]);   // lyktor
+    // hjulen
+    for (const cx of [6, 18]) { ell(P, cx, 14.5, 2.6, 2.6, JO[4]); P.px(cx, 14, ST[1]); P.px(cx + (frame & 1 ? 1 : -1), 15, ST[3]); }
+    P.kontur(); skug(P, 13, 17, 11, 1.5);
+    const c = P.canvas(); return left ? flipX(c) : c;
+  });
+}
+// jeepen framifrån (på väg nedåt) eller bakifrån (uppåt): 18×18
+function jeepFram(n, frame, fram) {
+  return cached(`jeepf:${n}:${frame & 1}:${fram ? 1 : 0}`, () => {
+    const P = Pix(18, 18), b = frame & 1 ? 1 : 0;
+    for (let i = 0; i < Math.min(4, n); i++) { const x = 3 + i * 3; P.rect(x, 5 + b, 2, 2, JEEP_HUD[i]); P.rect(x, 4 + b, 2, 1, SD[2]); }
+    P.rect(2, 3 + b, 1, 6, ST[3]); P.rect(15, 3 + b, 1, 6, ST[3]);
+    for (let x = 1; x <= 16; x++) { P.px(x, 2 + b, ((x >> 1) & 1) ? GR[2] : VI[0]); P.px(x, 3 + b, ((x >> 1) & 1) ? GR[3] : VI[1]); }
+    if (fram) { P.rect(4, 7 + b, 10, 2, VA[0]); P.rect(4, 7 + b, 10, 1, VA[1]); P.px(4, 8 + b, STAL[1]); P.px(13, 8 + b, STAL[1]); }
+    P.rect(1, 9 + b, 16, 5, SD[1]); P.rect(1, 9 + b, 16, 1, SD[0]); P.rect(1, 13 + b, 16, 1, SD[3]); P.rect(1, 12 + b, 16, 1, GR[3]);
+    if (fram) { for (let x = 6; x <= 11; x += 2) P.rect(x, 10 + b, 1, 2, SD[3]); P.px(3, 10 + b, GU[0]); P.px(14, 10 + b, GU[0]); }
+    else { ell(P, 9, 10.5 + b, 2.2, 2, JO[4]); P.px(9, 10 + b, ST[1]); P.px(2, 10 + b, RO[2]); P.px(15, 10 + b, RO[2]); }
+    P.rect(1, 14, 3, 3, JO[4]); P.rect(14, 14, 3, 3, JO[4]); P.px(2, 14 + (frame & 1), ST[3]); P.px(15, 14 + (frame & 1), ST[3]);
+    P.kontur(); skug(P, 9, 17, 8, 1.2);
+    return P.canvas();
+  });
+}
 export function person(look, dir = 0, anim = 'idle', frame = 0) {
   look = look || DEFAULT_LOOK; dir &= 3;
   if (!PERSON.anims[anim]) anim = 'idle';

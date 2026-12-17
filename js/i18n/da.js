@@ -600,4 +600,6 @@ export default {
   "Mutant parents give mutant eggs more often – often in their own colour": "Mutante forældre giver oftere mutantæg – ofte i deres egen farve",
   "Mutant parents – often their colour": "Mutante forældre – ofte deres farve",
   "Nest: {0} % chance of a mutant egg": "Rede: {0} % chance for mutantæg",
+  "Safari jeep": "Safarijeep",
+  "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safarijeepen kører! Gæsterne kører forbi indhegningerne – og betaler billetten.",
 };

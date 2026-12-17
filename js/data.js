@@ -139,6 +139,8 @@ export const BUILD = {
   park_tree: { n: ['Park tree', 'Parkträd'], cat: 'deco', cost: 40, fw: 1, fh: 1, icon: 'tree' },
   fountain: { n: ['Fountain', 'Fontän'], cat: 'deco', cost: 800, fw: 2, fh: 2, icon: 'fountain', need: 'r_fountain' },
   statue: { n: ['Dino statue', 'Dinostaty'], cat: 'deco', cost: 1500, fw: 2, fh: 2, icon: 'statue', lvl: 8 },
+  // safarijeepen (rapportens del 31): stationen säljer biljetter, jeepen kör gästerna längs vägarna förbi inhägnaderna
+  safari: { n: ['Safari jeep', 'Safarijeep'], cat: 'shop', cost: 3000, fw: 3, fh: 2, icon: 'jeep', lvl: 10, sell: 'ride', price: 20 },
   // Dinobokens belöning: alla fem mutationer av en art ger en guldstaty (byst av arten) att ställa ut gratis
   statue_gold: { n: ['Gold statue', 'Guldstaty'], cat: 'deco', cost: 0, fw: 2, fh: 2, icon: 'statue', reward: true },
   // parkens kärna (finns från början, kan inte rivas)
@@ -150,7 +152,7 @@ export const BUILD = {
 export const BUILD_TABS = [
   { id: 'path', n: ['Paths', 'Vägar'], icon: 'path', keys: ['path'] },
   { id: 'enc', n: ['Enclosures', 'Inhägnader'], icon: 'fence', keys: ['enclosure', 'trough', 'nest', 'tree_oak', 'tree_conifer', 'tree_palm', 'fern', 'bush', 'rock_small', 'rock_big', 'cactus'] },
-  { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_xmas', 'kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift'] },
+  { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_xmas', 'kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift', 'safari'] },
   { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue', 'statue_gold'] },
   { id: 'core', n: ['Park', 'Parken'], icon: 'lab', keys: ['lab', 'staff_hut'] },
 ];

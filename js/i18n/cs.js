@@ -600,4 +600,6 @@ export default {
   "Mutant parents give mutant eggs more often – often in their own colour": "Mutantní rodiče dávají častěji mutantní vejce – často ve své barvě",
   "Mutant parents – often their colour": "Mutantní rodiče – často jejich barva",
   "Nest: {0} % chance of a mutant egg": "Hnízdo: {0} % šance na mutantní vejce",
+  "Safari jeep": "Safari džíp",
+  "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safari džíp vyráží! Návštěvníci projíždějí kolem výběhů – a platí za lístek.",
 };

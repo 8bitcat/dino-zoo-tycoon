@@ -600,4 +600,6 @@ export default {
   "Mutant parents give mutant eggs more often – often in their own colour": "Mutant ebeveynler daha sık mutant yumurta verir – çoğu zaman kendi renginde",
   "Mutant parents – often their colour": "Mutant ebeveynler – çoğu zaman onların rengi",
   "Nest: {0} % chance of a mutant egg": "Yuva: %{0} mutant yumurta şansı",
+  "Safari jeep": "Safari cipi",
+  "The safari jeep is off! Guests ride past the enclosures – and pay for the ticket.": "Safari cipi yola çıktı! Ziyaretçiler alanların yanından geçer ve bileti öder.",
 };

@@ -2,7 +2,7 @@
 // som står på marken sorterat efter fotens y: staket, föremål, dinosaurier, gäster och personal. Pratbubblor överst.
 import { MAP_W, MAP_H, BUILD, SPECIES } from './data.js';
 import { T, TS, idx, inMap, Wof, TER_NAME, interior, plotRect, PLOTS_W, PLOTS_H } from './world.js';
-import { groundTile, fenceTile, OBJ_META, objCanvas, vinterEntre, person, randomLook, staffLook, litter as litterImg } from './art/world.js';
+import { groundTile, fenceTile, OBJ_META, objCanvas, vinterEntre, jeep as jeepImg, person, randomLook, staffLook, litter as litterImg } from './art/world.js';
 import { dinoFrame, DINO_META, ANIMS, eggCanvas, dinoIconGold } from './art/dinos.js';
 import { emote as emoteImg } from './art/ui.js';
 import { flipX, cached } from './art/kit.js';
@@ -127,6 +127,12 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
     list.push({ y: g.y, draw: () => drawPerson(ctx, lookOf(g.seed), g, t) });
   }
   for (const w of sim?.walkers || []) if (vis(w.x, w.y)) list.push({ y: w.y, draw: () => drawPerson(ctx, staffLook(w.role), w, t) });
+  // safarijeeparna (rapportens del 31)
+  for (const j of sim?.jeeps?.values() || []) if (vis(j.x, j.y, 40)) list.push({ y: j.y + 8, draw: () => {
+    const kor = j.st === 'kor', im = jeepImg(j.ombord.length, kor ? Math.floor(t * 6) : 0, j.face);
+    ctx.drawImage(im, Math.round(j.x - im.width / 2), Math.round(j.y - im.height + 3));
+    if (j.wow > 0) { const e = emoteImg('exclaim'); if (e) ctx.drawImage(e, Math.round(j.x - 5), Math.round(j.y - 30)); }
+  } });
   for (const v of o.extra || []) list.push(v);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) it.draw(ctx);
