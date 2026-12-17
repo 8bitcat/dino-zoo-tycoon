@@ -49,3 +49,4 @@
 - 2026-12-17 Del 13 Labbet (m6): texten i labbet är kortad så att den inte går in under «Bygg labb», och rutan Parknivå 2 har knappen «Bygg labbet».
 - 2026-12-17 Del 14 (m7) var redan gjord i 1.0.6 (del 1 och 4).
 - 2026-12-17 Del 15 Andra speltillfället (m8): «Välkommen tillbaka» visar också ägg som är klara, ägg i bona, tomma foderbord och antal gäster (gästerna efter minst 10 minuter borta). Startpaketet visas inte förrän stenmuren är forskad eller en inhägnad har stenmur, så att Triceratopsen går att flytta in.
+- 2026-12-17 Släppt som självuppdatering 1.0.7 (del 8–15, aff594b + 5d40b2f). version.json på Pages visar 1.0.7 och guide.js där har de nya stegen. Prov: spel-prov (guiden 8 steg, inga konsolfel), ux-prov alla steg i 844 och 932, i18n-check 0 saknas.
