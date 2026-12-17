@@ -4,6 +4,7 @@ import { L, num, lower } from './i18n.js';
 import { BUILD, BUILD_TABS, FENCES, TERRAIN, GOALS, SPECIES, xpFor, MAX_LEVEL, MAP_W, MAP_H } from './data.js';
 import { TS, idx, inMap, Wof, canPlace, canEnclose, previewGate, encCost, encAt, objAt, buyablePlots, nextLandCost, plotOf, plotRect, interior, plotBuyable } from './world.js';
 import { drawWorld, markBorn } from './render.js';
+import { questDot } from './uppdrag.js';
 import { objCanvas } from './art/world.js';
 import { play } from './sound.js';
 
@@ -137,7 +138,7 @@ export function makeGame(G, opts = {}) {
         let x = Math.min(ax, bx), y = Math.min(ay, by), w = Math.abs(bx - ax) + 1, h = Math.abs(by - ay) + 1;
         if (!d.moved) { if (sugg && tx >= sugg.x && ty >= sugg.y && tx < sugg.x + sugg.w && ty < sugg.y + sugg.h) ({ x, y, w, h } = sugg); else { x = tx - 2; y = ty - 2; w = 6; h = 6; } }
         const r = sim.act('enclose', x, y, w, h, fence);
-        if (r.ok) { markBorn('e' + r.e.id); puff(x, y + h - 1, w, 1, encCost(w, h, fence), true); G.guideEvent?.('built:enclosure'); tool = null; sugg = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
+        if (r.ok) { if (s.encs.length === 1) G.st8?.('inhagnad'); markBorn('e' + r.e.id); puff(x, y + h - 1, w, 1, encCost(w, h, fence), true); G.guideEvent?.('built:enclosure'); tool = null; sugg = null; if (!r.e.gate) game.toast(['Lay a path up to the fence – that is where the gate goes.', 'Lägg en väg fram till staketet – där hamnar grinden.'], 5); }
         return;
       }
       if (tool === 'land') {
@@ -156,6 +157,9 @@ export function makeGame(G, opts = {}) {
     const [wx, wy] = toWorld(ux, uy);
     if (visit) { visit.tap(wx, wy, tx, ty); return; }
     // en dinosaurie nära trycket
+    // en rymd dinosaurie fångas med ett tryck (lite större träffyta)
+    const lo = s.dinos.find((d) => d.loose && Math.abs(d.x - wx) < 22 && wy > d.y - 34 && wy < d.y + 10);
+    if (lo && !visit) { sim.act('catchDino', lo.id); return; }
     const dn = s.dinos.filter((d) => d.enc && Math.abs(d.x - wx) < 14 + SPECIES[d.sp].size * 3 && wy > d.y - 10 - SPECIES[d.sp].size * 7 && wy < d.y + 6)
       .sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0];
     const o = inMap(tx, ty) ? objAt(s, tx, ty) : null;
@@ -190,6 +194,8 @@ export function makeGame(G, opts = {}) {
       drawGhost(c);
       drawPuffs(c, dt);
       if (!visit) drawHungry(c, t);
+      // röd ring som blinkar under en rymd dinosaurie
+      for (const d of s.dinos) if (d.loose && Math.floor(t * 4) % 2 === 0) { c.strokeStyle = '#e8604c'; c.lineWidth = 1; c.strokeRect(Math.round(d.x) - 12.5, Math.round(d.y) - 2.5, 25, 6); }
       for (const p of pops) {
         const y = p.y - (1.4 - p.life) * 14;
         if (p.c === 'coin') { icon(c, 'coin', p.x - 14, y - 6); text(c, p.t, p.x + 3, y - 3, { color: '#fff0a0', shadow: '#2a1c1e' }); }
@@ -335,13 +341,26 @@ export function makeGame(G, opts = {}) {
       ['gift', () => G.menus.show('daily'), { dot: G.dailyReady?.(), name: 'btn_gift', label: L(['hud|Gift', 'Gåva']) }],
       ['friends', () => G.menus.show('friends'), { name: 'btn_friends', dot: G.friendDot?.(), label: L(['hud|Friends', 'Vänner']), labelMax: 40 }],
       [sim.speed > 1 ? 'speed' : 'play', () => { sim.speed = sim.speed > 1 ? 1 : 2; }, { name: 'btn_speed', active: sim.speed > 1, label: sim.speed > 1 ? '2×' : L(['hud|Speed', 'Fart']) }],
+      // dagens uppdrag visas efter guiden (rapportens del 24)
+      ...(G.guide?.isDone?.() ? [['trophy', () => G.menus.show('quests'), { name: 'btn_quests', dot: questDot(s), label: L(['hud|Tasks', 'Uppdrag']), labelMax: 40 }]] : []),
     ];
     row2.forEach(([ic, f, o], i) => iconButton(c, R0 - 2 * bs - gap, 3 + i * pitch, bs, ic, f, { ...o, labelAlign: 'right' }));
+    drawAlarm(c, L0);
     // nästa mål längst ner till vänster
     if (mode !== 'build') drawGoal(c, L0);
     else drawBuild(c, L0, R0 - 2 * bs - 2 * gap);
     drawToasts(c, dt);
     drawLvlFx(c, dt);
+  }
+  // rymningslarmet: en röd lampa som blinkar under toppraden, texten och «Visa»
+  function drawAlarm(c, L0) {
+    const d = s.dinos.find((q) => q.loose); if (!d) return;
+    const on = Math.floor(ui.t * 3) % 2 === 0, y = 28, msg = L(['Escape! Tap {0} to catch it', 'Rymning! Tryck på {0} för att fånga den'], d.name);
+    const w = Math.min(ui.W - L0 - 70 - ui.safeR, tw(msg) + 80);
+    nine(c, 'tooltip', L0, y, w, 20);
+    c.fillStyle = on ? '#e8604c' : '#7a2a26'; c.fillRect(L0 + 5, y + 5, 10, 10); c.fillStyle = on ? '#ffd0c0' : '#a84038'; c.fillRect(L0 + 7, y + 7, 3, 3);
+    text(c, fit(msg, w - 80), L0 + 20, y + 6, { color: C.red });
+    button(c, L0 + w - 50, y + 2, 46, 16, L(['Show', 'Visa']), () => game.center(d.x, d.y - 10), { color: 'red', name: 'alarm_show' });
   }
   function drawToasts(c, dt) {
     let ty = mode === 'build' ? buildTop - 3 : ui.H - 32 - ui.safeB;

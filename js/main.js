@@ -69,13 +69,15 @@ const G = {
   load() {
     let s = readJSON(SAVE, null);
     const fresh = !s || s.v !== 1;
-    if (fresh) { s = newSave(); G.st8('spel_start'); }
+    if (fresh) { s = newSave(); G._ny = true; }   // spel_start skickas först när Spela trycks (rapportens del 34)
     G.s = fixSave(s);
     G.sim = makeSim(G.s, {
       owns, L, sound: play,
       researchBoost: () => 1,
       // regnskuren kommer bara i ens egen park, efter guiden och från parknivå 2
       regnOk: () => G.sceneName === 'game' && !G.guide?.active && G.s.lvl >= 2,
+      // rymningslarmet: i ens egen park, efter guiden, från parknivå 3 och när ingen ruta är öppen
+      escOk: () => G.sceneName === 'game' && !G.guide?.active && G.s.lvl >= 3 && !G.menus.open,
       on: (ev, a) => G.onSim(ev, a),
     });
     bindGive((r) => G.sim.give(r));
@@ -84,6 +86,7 @@ const G = {
   },
   play() {
     if (!G.s) G.load();
+    if (G.sceneName === 'start') { if (G._ny) { G.st8('spel_start'); G._ny = false; } G.st8('spela'); }
     G.goto('game');
     if (G.pendingOffline) { G.menus.show('offline', G.pendingOffline); G.pendingOffline = null; }
     G.guide.maybeStart();
@@ -132,6 +135,8 @@ const G = {
     if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
     if (ev === 'eggReady' && !G.visiting) G.game?.toast(L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']));
     if (ev === 'fenceUp') markBorn('e' + a.id);
+    if (ev === 'escape') { G.game?.toast(L(['{0} got out! Tap it to catch it before the guests panic.', '{0} har rymt! Tryck på den och fånga den innan gästerna får panik.'], a.name), 5); G.game?.center(a.x, a.y - 10); G.st8('rymning'); }
+    if (ev === 'caught') { G.game?.toast(a.by === 'player' ? L(['Caught! {0} is back home.', 'Fångad! {0} är hemma igen.'], a.d.name) : a.by === 'keeper' ? L(['The keeper caught {0}.', 'Djurskötaren fångade {0}.'], a.d.name) : L(['{0} walked back home. A happier dino stays inside.', '{0} gick hem själv. En gladare dino stannar inne.'], a.d.name), 4); if (a.by === 'player') play('cheer'); }
     if (ev === 'pair' && !G.visiting) {
       const n = L(SPECIES[a.sp].n);
       G.game?.toast(!a.adult ? L(['A {0} pair! When they are grown up they lay eggs in a nest.', 'Ett {0}-par! När de är vuxna lägger de ägg i ett bo.'], n)

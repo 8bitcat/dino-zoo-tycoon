@@ -64,6 +64,7 @@ export function makeGuide(G) {
   function finish(done) {
     gd.active = false; st.done = true; save();
     G.st8?.(done ? 'guide_klar' : 'guide_hoppad', { steg: gd.i + 1 });
+    G.st8?.('intro_klar', { hoppad: done ? 0 : 1, steg: gd.i + 1 });   // tornets tratt läser intro_klar
     if (done) G.toast?.(L(['Well done! A green ✓ means the dino eats it. The goal bar at the bottom shows what to do next.', 'Bra jobbat! En grön ✓ betyder att dinon äter det. Målraden längst ner visar vad du ska göra härnäst.']), 6);
   }
   gd.maybeStart = () => { if (!st.done && !gd.active) { gd.active = true; gd.i = -1; next(); } };

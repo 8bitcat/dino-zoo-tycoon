@@ -71,7 +71,7 @@ export function makeSim(s, hooks = {}) {
   const regnGlad = (sp) => regn.pa && (sp.biome === 'swamp' || sp.biome === 'coast');
 
   // ---------- ekonomi ----------
-  function earn(n, x, y) { s.cash += n; s.stats.incomeDay += n; if (x != null) emit('pop', { x, y, t: '+' + Math.round(n), c: 'coin' }); }
+  function earn(n, x, y) { s.cash += n; s.stats.incomeDay += n; s.stats.earned = (s.stats.earned || 0) + n; if (x != null) emit('pop', { x, y, t: '+' + Math.round(n), c: 'coin' }); }
   function spend(n) { if (s.cash < n) return false; s.cash -= n; s.stats.costDay += n; return true; }
   function addXp(n) {
     if (s.lvl >= MAX_LEVEL) return;
@@ -168,10 +168,64 @@ export function makeSim(s, hooks = {}) {
       emit('pair', { e, sp, adult, nest: s.objs.some((o) => o.k === 'nest' && o.enc === e.id) });
     }
   }
+  // ---------- rymningslarmet (rapportens del 25) ----------
+  // En vuxen dinosaurie bakom för svagt staket, eller en olycklig köttätare eller stor art, tar sig ut genom grinden.
+  // Gästerna nära den flyr. Spelaren trycker på dinon för att fånga den; en djurskötare fångar den efter 25 s, och
+  // utan djurskötare går den tillbaka själv efter 90 s. Högst en åt gången och sedan 8 minuters paus.
+  let escT = 120 + rnd() * 120;
+  function stepEscape(dt) {
+    if (s.dinos.some((d) => d.loose) || !hooks.escOk?.()) return;
+    escT -= dt; if (escT > 0) return;
+    escT = 60 + rnd() * 90;
+    if (s.escCool && Date.now() < s.escCool) return;
+    const cand = s.dinos.filter((d) => {
+      const e = d.enc && s.encs.find((x) => x.id === d.enc), sp = SPECIES[d.sp];
+      return e && isAdult(d) && (e.fence < sp.fence || (d.happy < 0.3 && (sp.kind === 'carn' || sp.size >= 3)));
+    });
+    if (cand.length && rnd() < 0.5) escape(cand[(rnd() * cand.length) | 0]);
+  }
+  function escape(d) {
+    const e = s.encs.find((x) => x.id === d.enc); if (!e) return;
+    const gx = e.gate ? (e.gate.ox + 0.5) * TS : (e.x + e.w / 2) * TS, gy = e.gate ? (e.gate.oy + 0.5) * TS + 4 : (e.y + e.h) * TS + 8;
+    d.loose = { t: 0 }; d.x = gx; d.y = gy; d.st = 'walk'; d.tx = gx; d.ty = gy + 1; d.fast = 1.3;
+    bubble(d, 'exclaim', 3); s.escCool = Date.now() + 8 * 60 * 1000; sound('fel');
+    emit('escape', d);
+  }
+  function catchDino(d, by) {
+    const e = s.encs.find((x) => x.id === d.enc);
+    d.loose = null; d.fast = 1;
+    if (e) { d0 = d; const [x, y] = randomSpot(e); d0 = null; d.x = x; d.y = y; }
+    d.st = 'idle'; d.stT = 2; bubble(d, by === 'player' ? 'heart' : 'sad', 2);
+    if (by === 'player') addXp(5);
+    emit('caught', { d, by });
+  }
+  sim.escape = (id) => { const d = s.dinos.find((q) => q.id === id); if (d && !d.loose) escape(d); };
+  function stepLoose(d, dt, sp) {
+    d.loose.t += dt;
+    if (d.loose.t > 25 && s.staff.some((p) => p.role === 'keeper')) { catchDino(d, 'keeper'); return; }
+    if (d.loose.t > 90) { catchDino(d, 'self'); return; }
+    const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy);
+    if (dist < 2) {
+      // nytt mål en bit bort, på kartan och utanför inhägnaderna
+      for (let k = 0; k < 8; k++) {
+        const tx = d.x + (rnd() - 0.5) * 140, ty = d.y + (rnd() - 0.5) * 100, cx = Math.floor(tx / TS), cy = Math.floor(ty / TS);
+        if (inMap(cx, cy) && !encAt(s, cx, cy)) { d.tx = tx; d.ty = ty; break; }
+      }
+      d.st = 'walk';
+    } else { const v = (8 + sp.size * 2.5) * 1.3; d.x += dx / dist * v * dt; d.y += dy / dist * v * dt; if (Math.abs(dx) > 0.5) d.dir = dx > 0 ? 1 : -1; }
+    // gästerna nära flyr
+    for (const g of guests) {
+      if (Math.abs(g.x - d.x) < 40 && Math.abs(g.y - d.y) < 30 && !(g.panik > 0)) {
+        g.panik = 4; g.happy = clamp(g.happy - 0.05); bubble(g, 'fear', 2);
+        if (g.st !== 'walk' && !g.skydd) { g.t = 0; chooseGoal(g); }
+      }
+    }
+  }
   function updateDino(d, dt) {
     const e = s.encs.find((x) => x.id === d.enc);
     if (!e) return;
     const sp = SPECIES[d.sp];
+    if (d.loose) { if (d.bub) { d.bub.t -= dt; if (d.bub.t <= 0) d.bub = null; } stepLoose(d, dt, sp); return; }
     d.t = (d.t || 0) + dt;
     d.hunger = clamp(d.hunger + dt / (DAY_SEC * 0.9) * (0.6 + sp.size * 0.15));
     if (d.grow < 1) { d.grow = Math.min(1, d.grow + dt / (DAY_SEC * 2)); if (d.grow >= 1) { emit('grown', d); checkPair(e); } }
@@ -333,6 +387,7 @@ export function makeSim(s, hooks = {}) {
     g.st = 'idle'; g.t = 0.5 + rnd();
   }
   function updateGuest(g, dt) {
+    if (g.panik > 0) g.panik -= dt;
     g.hunger += dt / 140; g.thirst += dt / 120; g.bladder += dt / 170; g.energy -= dt / 260;
     if (g.bub) { g.bub.t -= dt; if (g.bub.t <= 0) g.bub = null; }
     // regnet: utan tak blir gästen blöt och sur (och suckar oftare); under tak är hon nöjd. Efteråt torkar kläderna.
@@ -359,7 +414,7 @@ export function makeSim(s, hooks = {}) {
       // gå i sitt led: lodrätt på vägen förskjuts x, vågrätt förskjuts y (lite mindre)
       const horis = nxt[1] === Math.floor(g.y / TS) && nxt[0] !== Math.floor(g.x / TS), ln = g.lane || 0;
       const tx = (nxt[0] + 0.5) * TS + (horis ? 0 : ln), ty = (nxt[1] + 0.5) * TS + 4 + (horis ? ln * 0.6 : 0), dx = tx - g.x, dy = ty - g.y, dist = Math.hypot(dx, dy);
-      let v = 17 * (g.leaving ? 1.2 : 1) * (regn.pa && g.goal?.kind === 'skydd' ? 1.7 : 1);   // springer under tak
+      let v = 17 * (g.leaving ? 1.2 : 1) * (regn.pa && g.goal?.kind === 'skydd' ? 1.7 : 1) * (g.panik > 0 ? 1.7 : 1);   // springer under tak, eller undan en rymd dinosaurie
       // avstånd: går någon tätt framför i samma led saktar gästen in, så att de inte går i en klump
       if (dist > 0) for (const o of guests) { if (o === g || o.st !== 'walk') continue; const ox = o.x - g.x, oy = o.y - g.y; if (Math.abs(ox) < 5 && Math.abs(oy) < 7 && ox * dx + oy * dy > 0) { v *= 0.35; break; } }
       if (dist < 1) { g.path.shift(); if (!g.path.length) arrive(g); }
@@ -405,7 +460,7 @@ export function makeSim(s, hooks = {}) {
         const L0 = s.litter.indexOf(w.job.ref); if (L0 >= 0) s.litter.splice(L0, 1);
         for (let i = s.litter.length - 1; i >= 0; i--) if (Math.abs(s.litter[i].x - w.x) < 18 && Math.abs(s.litter[i].y - w.y) < 18) s.litter.splice(i, 1);
       }
-      if (w.job?.kind === 'bin') w.job.ref.fill = 0;
+      if (w.job?.kind === 'bin') { if (w.job.ref.fill) s.stats.emptied = (s.stats.emptied || 0) + 1; w.job.ref.fill = 0; }
       if (w.job?.kind === 'trough') refill(w.job.ref, w.job.food, true);
       w.job = null; w.st = 'idle'; w.t = 0.5;
       return;
@@ -583,6 +638,7 @@ export function makeSim(s, hooks = {}) {
       if (G && !s.goalDone && G.test(s)) { s.goalDone = true; emit('goal', G); }
     }
     stepRegn(dt);
+    stepEscape(dt);
     s.dayT += dt;
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }
     // gäster
@@ -632,14 +688,14 @@ export function makeSim(s, hooks = {}) {
       if (b.need && !s.research.done.includes(b.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
       if ((k === 'lab' || k === 'staff_hut') && s.objs.some((o) => o.k === k)) return { ok: false, why: ['You already have one', 'Du har redan en'] };
       const c = canPlace(s, k, x, y); if (!c.ok) return c;
-      spend(b.cost); const o = addObj(s, k, x, y); sound('place');
+      spend(b.cost); const o = addObj(s, k, x, y); sound('place'); s.stats.built = (s.stats.built || 0) + 1;
       return { ok: true, o };
     },
     enclose(x, y, w, h, level) {
       const F = FENCES[level];
       if (F.need && !s.research.done.includes(F.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
       const c = canEnclose(s, x, y, w, h, level); if (!c.ok) return c;
-      spend(c.cost); const e = addEnc(s, x, y, w, h, level); sound('fence'); computeEnv(); return { ok: true, e };
+      spend(c.cost); const e = addEnc(s, x, y, w, h, level); sound('fence'); s.stats.built = (s.stats.built || 0) + 1; computeEnv(); return { ok: true, e };
     },
     // byt till starkare staket utan att riva: staketrutorna × prisskillnaden. Dinosaurierna bor kvar.
     upgradeFence(encId, level) {
@@ -683,8 +739,9 @@ export function makeSim(s, hooks = {}) {
     },
     feed(objId, food) {
       const tr = s.objs.find((o) => o.id === objId && o.k === 'trough'); if (!tr) return { ok: false };
-      const ok = refill(tr, food); if (ok) sound('place'); return { ok };
+      const ok = refill(tr, food); if (ok) { sound('place'); s.stats.feeds = (s.stats.feeds || 0) + 1; } return { ok };
     },
+    catchDino(id) { const d = s.dinos.find((q) => q.id === id); if (!d?.loose) return { ok: false }; catchDino(d, 'player'); return { ok: true }; },
     collectNest(objId) {
       const n = s.objs.find((o) => o.id === objId && o.k === 'nest'); if (!n || !n.egg) return { ok: false };
       s.eggs.push({ id: 'e' + (s.nextEgg++), kind: n.egg.kind, mut: n.egg.mut, nest: true });

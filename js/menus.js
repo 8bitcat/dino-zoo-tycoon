@@ -14,6 +14,7 @@ import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
 import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal } from './sim.js';
 import { APP_STORE_ID, VERSION } from './config.js';
+import { quests, questDef, questProg, questDone, QUEST_AMBER, QUEST_BONUS } from './uppdrag.js';
 
 const sexIcon = (d) => (d.sex === 'm' ? 'male' : 'female');
 const rarCol = (sp) => RARITY[SPECIES[sp].rar].col;
@@ -308,7 +309,7 @@ export function makeMenus(G) {
       FOOD_IDS.forEach((f, i) => {
         const x = fx + i * 42, y = r.y + 44;
         const ok = ds.some((d) => knows(s, d.sp, f)), bad = ds.length && ds.every((d) => wrongKnown(s, d.sp, f));
-        button(c, x, y, 40, 36, '', () => { const q = sim().act('feed', tr.id, f); if (q.ok) G.guideEvent?.('fed'); }, { color: tr.food === f ? 'green' : 'yellow', icon: FOODS[f].icon, sub: String(FOODS[f].cost * 12), name: 'food_' + f });
+        button(c, x, y, 40, 36, '', () => { const q = sim().act('feed', tr.id, f); if (q.ok) { G.guideEvent?.('fed'); if (!s.stats.matad) { s.stats.matad = 1; G.st8('matad', { mat: f }); } } }, { color: tr.food === f ? 'green' : 'yellow', icon: FOODS[f].icon, sub: String(FOODS[f].cost * 12), name: 'food_' + f });
         if (ok) icon(c, 'check', x + 26, y - 4); else if (bad) { c.fillStyle = C.red; text(c, '×', x + 31, y - 2, { big: true, color: C.red }); } else text(c, '?', x + 32, y - 2, { big: true, color: C.blue });
       });
       text(c, L(['✓ eats it  × not for them  ? untested', '✓ äter det  × inte för dem  ? inte provat']), fx, r.y + 84, { color: C.ink2 });
@@ -500,7 +501,7 @@ export function makeMenus(G) {
     if (p.once && owns(k)) { button(c, x, y, w, h, L(['✓ Owned', '✓ Upplåst']), null, { color: 'yellow', disabled: true }); return; }
     button(c, x, y, w, h, priceText(k), async () => {
       const r = await buy(k);
-      if (r === 'ok') { G.st8('kop'); G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
+      if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
       else if (r === 'web') G.toast(L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']));
       else if (r === 'pending') G.toast(L(['The purchase is waiting for approval', 'Köpet väntar på godkännande']));
       else if (r === 'error') G.toast(L(['Could not reach the App Store', 'Kom inte åt App Store']));
@@ -614,6 +615,29 @@ export function makeMenus(G) {
   };
 
   // ========== PROGRESSIONEN ==========
+  // ========== DAGENS UPPDRAG (rapportens del 24) ==========
+  DRAW.quests = (c) => {
+    const s = S(), Q = quests(s);
+    Q.sett = true;
+    const r = box(c, 300, 150, L(['Today\'s tasks', 'Dagens uppdrag']));
+    text(c, fit(L(['New tasks every day. Each gives {0} amber.', 'Nya uppdrag varje dag. Varje ger {0} bärnsten.'], QUEST_AMBER), r.w), r.x, r.y, { color: C.ink2 });
+    Q.list.forEach((q, i) => {
+      const d = questDef(q.id), y = r.y + 13 + i * 30, p = questProg(s, q), done = questDone(s, q);
+      slot(c, r.x, y, r.w, 27);
+      icon(c, d.icon, r.x + 3, y + 5);
+      text(c, fit(L(d.n, num(q.mal)), r.w - 110), r.x + 22, y + 4, { color: q.hamtad ? C.ink2 : C.ink });
+      bar(c, r.x + 22, y + 16, r.w - 152, p / q.mal, done ? C.green2 : C.gold, 5);
+      text(c, `${num(p)}/${num(q.mal)}`, r.x + r.w - 90, y + 15, { color: C.ink2, align: 'right' });
+      if (q.hamtad) icon(c, 'check', r.x + r.w - 26, y + 5);
+      else button(c, r.x + r.w - 84, y + 4, 80, 19, (done ? L(['Collect', 'Hämta']) : '') + ' ' + QUEST_AMBER + '◆', done ? () => { q.hamtad = true; sim().give({ amber: QUEST_AMBER }); play('cash'); G.st8('uppdrag', { id: q.id }); } : null, { color: done ? 'green' : 'yellow', disabled: !done, name: 'quest_' + i });
+    });
+    const by = r.y + 13 + 3 * 30 + 2, alla = Q.list.every((q) => q.hamtad);
+    icon(c, 'trophy', r.x + 3, by + 2);
+    text(c, fit(L(['All three: bonus {0} amber', 'Alla tre: bonus {0} bärnsten'], QUEST_BONUS), r.w - 110), r.x + 22, by + 6, { color: C.ink });
+    if (Q.bonus) icon(c, 'check', r.x + r.w - 26, by + 2);
+    else button(c, r.x + r.w - 84, by + 1, 80, 19, (alla ? L(['Collect', 'Hämta']) : '') + ' ' + QUEST_BONUS + '◆', alla ? () => { Q.bonus = true; sim().give({ amber: QUEST_BONUS }); M.hide(); G.reward({ amber: QUEST_BONUS }, L(['All tasks done!', 'Alla uppdrag klara!']), L(['New tasks tomorrow', 'Nya uppdrag i morgon'])); G.st8('uppdrag_alla'); } : null, { color: alla ? 'green' : 'yellow', disabled: !alla, name: 'quest_bonus' });
+  };
+
   DRAW.progress = (c) => {
     const s = S();
     const r = box(c, 420, 214, L(['Progress', 'Framsteg']));

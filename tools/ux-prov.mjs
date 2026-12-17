@@ -131,6 +131,23 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     });
     await sleep(700); await shot('par');
   }
+  // ---- 1.0.9: dagens uppdrag och rymningslarmet ----
+  if (want('uppdrag')) {
+    await ev(() => { const s = window.__dz.G.s; s.stats.hatched += 1; }); await sleep(300);
+    await shot('uppdrag-hud');
+    await tap('btn_quests', 500); await shot('uppdrag');
+    await tap('quest_0', 400); await shot('uppdrag-hamtad'); await closeAll();
+  }
+  if (want('rymning')) {
+    const id = await ev(() => { const G = window.__dz.G, d = G.s.dinos.find((q) => q.enc && q.grow >= 1); G.sim.escape(d.id); return d.id; });
+    await sleep(2500); await shot('rymning');
+    const p = await ev((id) => { const G = window.__dz.G, d = G.s.dinos.find((q) => q.id === id), cam = G.game.cam, u = window.__dz.ui, k = u.S / devicePixelRatio; return [(d.x - cam.x) * k, (d.y - 8 - cam.y) * k, !!d.loose]; }, id);
+    console.log(W, 'rymd', JSON.stringify(p));
+    await page.mouse.click(p[0], p[1]); await sleep(600);
+    const kvar = await ev((id) => !!window.__dz.G.s.dinos.find((q) => q.id === id).loose, id);
+    console.log(W, 'fångad', !kvar); if (kvar) { fel++; console.log('FEL: dinon fångades inte'); }
+    await shot('rymning-fangad');
+  }
   if (want('start')) {
     await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');
     await ev(() => { localStorage.setItem('dinozoo.guide', '{"done":true}'); }); 
