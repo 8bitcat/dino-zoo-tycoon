@@ -73,6 +73,12 @@ export function makeSim(s, hooks = {}) {
 
   // ---------- ekonomi ----------
   function earn(n, x, y) { s.cash += n; s.stats.incomeDay += n; s.stats.earned = (s.stats.earned || 0) + n; if (x != null) emit('pop', { x, y, t: '+' + Math.round(n), c: 'coin' }); }
+  // kioskernas nivå och pris (rapportens del 27): nivå 2–3 höjer priset 25 % per nivå utan att fler går förbi,
+  // pris −2…+2 steg om 20 %. Intäkten räknas per kiosk och speldag.
+  const shopPrice = (o) => Math.max(1, Math.round(BUILD[o.k].price * (1 + 0.25 * ((o.lvl || 1) - 1)) * (1 + 0.2 * (o.step || 0))));
+  sim.shopPrice = shopPrice;
+  function shopInk(o, n) { o.ink ||= { idag: 0, kidag: 0, igar: 0, kigar: 0 }; o.ink.idag += n; o.ink.kidag++; }
+  sim.shopUpCost = (o) => (o.lvl || 1) >= 3 ? 0 : Math.round(BUILD[o.k].cost * ((o.lvl || 1) === 1 ? 1.5 : 3));
   function spend(n) { if (s.cash < n) return false; s.cash -= n; s.stats.costDay += n; return true; }
   function addXp(n) {
     if (s.lvl >= MAX_LEVEL) return;
@@ -306,21 +312,31 @@ export function makeSim(s, hooks = {}) {
     const spotsOf = (k, f = () => true) => objsOf(k).filter(f).flatMap((o) => objSpots(s, o).map((p) => [...p, o]));
     // högst 4 gäster vid samma kiosk (på väg dit eller i kön), de andra går vidare
     const kon = (o) => guests.filter((x) => x !== g && !x.gone && x.goal?.ref === o && x.goal.kind === 'shop').length;
-    const go = (kind, k, f0) => { const f = kind === 'shop' ? (o) => kon(o) < 4 && (!f0 || f0(o)) : f0; const sp = spotsOf(k, f); if (!sp.length) return false; const near = sp.sort((a, b) => Math.hypot(a[0] - here[0], a[1] - here[1]) - Math.hypot(b[0] - here[0], b[1] - here[1])).slice(0, 6); return tryGo({ kind, ref: near[0][2] }, near.map((a) => [a[0], a[1]])); };
+    const plats = (o) => 4 + 2 * ((o.lvl || 1) - 1);   // nivå 2–3: plats för fler i kön (rapportens del 27)
+    const go = (kind, k, f0) => { const f = kind === 'shop' ? (o) => kon(o) < plats(o) && (!f0 || f0(o)) : f0; const sp = spotsOf(k, f); if (!sp.length) return false; const near = sp.sort((a, b) => Math.hypot(a[0] - here[0], a[1] - here[1]) - Math.hypot(b[0] - here[0], b[1] - here[1])).slice(0, 6); return tryGo({ kind, ref: near[0][2] }, near.map((a) => [a[0], a[1]])); };
+    // närmaste kiosk som säljer det gästen vill ha; billigare kiosker lockar mer (pris −), dyrare mindre (pris +)
+    const goSell = (sell) => {
+      const ks = Object.keys(BUILD).filter((k) => BUILD[k].sell === sell);
+      const sp = ks.flatMap((k) => spotsOf(k, (o) => kon(o) < plats(o))).map((q) => ({ q, d: Math.hypot(q[0] - here[0], q[1] - here[1]) * (1 + 0.25 * (q[2].step || 0)) }));
+      if (!sp.length) return false;
+      sp.sort((a, b) => a.d - b.d);
+      for (const { q } of sp.slice(0, 3)) if (tryGo({ kind: 'shop', ref: q[2] }, [[q[0], q[1]]])) return true;
+      return false;
+    };
     if (g.leaving || g.visits >= g.maxVisits || g.happy < 0.18 || g.energy < 0.06) { g.leaving = true; const g0 = gate(); if (g0 && tryGo({ kind: 'exit' }, [[g0.x + 1, g0.y + 1]])) return; }
     // regn: springa under tak. Lavaläsken först (en per skur), sedan bänkar med tak, sist under de andra kioskernas tak
     if (regn.pa && !g.skydd) {
       const ledig = (o) => skyddLedigt(o, g);
       if (g.money > 6 && !g.regnLask && go('skydd', 'kiosk_drink', ledig)) return;
-      for (const k of ['bench_roof', 'kiosk_snack', 'kiosk_ice', 'kiosk_gift', 'toilet']) if (go('skydd', k, ledig)) return;
+      for (const k of ['bench_roof', 'kiosk_snack', 'kiosk_xmas', 'kiosk_ice', 'kiosk_gift', 'toilet']) if (go('skydd', k, ledig)) return;
     }
     if (g.trash && go('bin', 'bin', (o) => (o.fill || 0) < 12)) return;
     if (g.bladder > 0.75 && go('toilet', 'toilet')) return;
-    if (g.hunger > 0.6 && g.money > 8 && go('shop', 'kiosk_snack')) return;
-    if (g.thirst > 0.6 && g.money > 6 && go('shop', 'kiosk_drink')) return;
+    if (g.hunger > 0.6 && g.money > 8 && goSell('food')) return;
+    if (g.thirst > 0.6 && g.money > 6 && goSell('drink')) return;
     if (g.energy < 0.35 && (go('bench', 'bench', (o) => !o.busy) || go('bench', 'bench_roof', (o) => !o.busy && skyddLedigt(o, g)))) return;
-    if (rnd() < 0.18 && g.money > 10 && go('shop', 'kiosk_ice')) return;
-    if (rnd() < 0.12 && g.money > 25 && g.visits >= 2 && go('shop', 'kiosk_gift')) return;
+    if (rnd() < 0.18 && g.money > 10 && goSell('fun')) return;
+    if (rnd() < 0.12 && g.money > 25 && g.visits >= 2 && goSell('gift')) return;
     if (rnd() < 0.08 && go('fun', 'fountain')) return;
     // en inhägnad han inte sett, helst med dragningskraft
     const encs = s.encs.filter((e) => !g.seen.has(e.id)).map((e) => ({ e, w: 0.3 + (env.get(e.id)?.app || 0) })).sort((a, b) => b.w * (0.5 + rnd()) - a.w * (0.5 + rnd()));
@@ -354,14 +370,17 @@ export function makeSim(s, hooks = {}) {
       // ställ dig i kön bredvid de andra i stället för på samma punkt
       const n = guests.filter((x) => x !== g && x.goal?.ref === o && x.st === 'eat').length;
       g.x += ((n % 3) - 1) * 6 + (rnd() - 0.5) * 2; g.y += Math.floor(n / 3) * 5;
-      if (g.money >= b.price) {
-        g.money -= b.price; earn(b.price, g.x, g.y - 20);
+      const pris = shopPrice(o), step = o.step || 0;
+      if (step > 0 && rnd() < 0.15 * step) { bubble(g, 'money'); g.happy -= 0.03; g.st = 'idle'; g.t = 1; if (rnd() < 0.3) sound('sigh'); return; }   // för dyrt
+      if (g.money >= pris) {
+        g.money -= pris; earn(pris, g.x, g.y - 20); shopInk(o, pris);
+        if (step < 0) g.happy = clamp(g.happy - 0.03 * step);   // billigt gör gästerna gladare
         if (b.sell === 'food') { g.hunger = 0; g.trash = 1 + ((rnd() * 2) | 0); }
         if (b.sell === 'drink') { g.thirst = 0; g.bladder += 0.25; g.trash = 2; }
         if (b.sell === 'fun') { g.happy = clamp(g.happy + 0.12); g.hunger *= 0.6; g.trash = 3; }
         if (b.sell === 'gift') { g.happy = clamp(g.happy + 0.2); bubble(g, 'heart'); if (rnd() < 0.3) sound('laugh'); }
         g.trashT = 8 + rnd() * 10;
-        g.st = 'eat'; g.t = 2.5;
+        g.st = 'eat'; g.t = 2.5 / (1 + 0.35 * ((o.lvl || 1) - 1));
         if (rnd() < 0.3) sound('coin');
       } else { bubble(g, 'money'); g.st = 'idle'; g.t = 1; if (rnd() < 0.3) sound('sigh'); }
       return;
@@ -369,8 +388,8 @@ export function makeSim(s, hooks = {}) {
     if (k === 'skydd' && o) {
       if (!regn.pa) { g.st = 'idle'; g.t = 0.3; return; }
       const b = BUILD[o.k];
-      if (o.k === 'kiosk_drink' && !g.regnLask && g.money >= b.price) {   // en varm Lavaläsk medan det regnar
-        g.money -= b.price; earn(b.price, g.x, g.y - 20); g.thirst = 0; g.bladder += 0.15; g.regnLask = true;
+      if (o.k === 'kiosk_drink' && !g.regnLask && g.money >= shopPrice(o)) {   // en varm Lavaläsk medan det regnar
+        const pris = shopPrice(o); g.money -= pris; earn(pris, g.x, g.y - 20); shopInk(o, pris); g.thirst = 0; g.bladder += 0.15; g.regnLask = true;
         g.trash = 2; g.trashT = 20 + rnd() * 20; regn.lask++; if (rnd() < 0.3) sound('coin');
       }
       g.skydd = o; g.t = 999;   // står kvar tills skuren är över (slutRegn)
@@ -521,6 +540,7 @@ export function makeSim(s, hooks = {}) {
     s.cash -= wages; s.stats.costDay += wages;
     s.stats.lastIncome = s.stats.incomeDay; s.stats.lastCost = s.stats.costDay;
     s.stats.incomeDay = 0; s.stats.costDay = 0;
+    for (const o of s.objs) if (o.ink) o.ink = { idag: 0, kidag: 0, igar: o.ink.idag, kigar: o.ink.kidag };
     addXp(Math.round(s.stats.rating * 4));
     // avel: hane + hona av samma art, vuxna, trivs, och ett tomt bo
     for (const e of s.encs) {
@@ -820,6 +840,16 @@ export function makeSim(s, hooks = {}) {
       s.research.rp -= r.rp; s.research.done.push(id);
       if (r.egg) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
       addXp(Math.round(r.rp / 4)); sound('research'); emit('researched', r); return { ok: true };
+    },
+    shopStep(id, d) {
+      const o = s.objs.find((q) => q.id === id); if (!o || !BUILD[o.k]?.sell) return { ok: false };
+      o.step = Math.max(-2, Math.min(2, (o.step || 0) + d)); return { ok: true, pris: shopPrice(o) };
+    },
+    shopUp(id) {
+      const o = s.objs.find((q) => q.id === id); if (!o || !BUILD[o.k]?.sell || (o.lvl || 1) >= 3) return { ok: false };
+      const c = sim.shopUpCost(o);
+      if (!spend(c)) return { ok: false, why: ['Not enough coins', 'För lite mynt'], money: true };
+      o.lvl = (o.lvl || 1) + 1; sound('place'); s.stats.built = (s.stats.built || 0) + 1; addXp(10); emit('shopUp', o); return { ok: true, lvl: o.lvl };
     },
     entry(v) { s.entry = Math.max(0, Math.min(99, Math.round(v))); return { ok: true }; },
     buyEgg(kind) {

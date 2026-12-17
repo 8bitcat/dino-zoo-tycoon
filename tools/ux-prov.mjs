@@ -156,7 +156,7 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
       const gate = s.objs.find((o) => o.k === 'gate');
       let byggd = null;
       for (let r = 2; r < 12 && !byggd; r++) for (let dy = -r; dy <= r && !byggd; dy++) for (let dx = -r; dx <= r && !byggd; dx++) {
-        const x = gate.x + dx, y = gate.y + dy; if (W.canPlace(s, 'kiosk_xmas', x, y).ok) { const q = G.sim.act('build', 'kiosk_xmas', x, y); if (q.ok) byggd = [x, y]; }
+        const x = gate.x + dx, y = gate.y + dy; if (W.canPlace(s, 'kiosk_xmas', x, y).ok && W.objSpots(s, { k: 'kiosk_xmas', x, y }).length) { const q = G.sim.act('build', 'kiosk_xmas', x, y); if (q.ok) byggd = [x, y]; }
       }
       const d = s.dinos.find((q) => q.enc && q.grow >= 1); if (d) d.mut = 'frost';
       G.game.center(gate.x * 16 + 24, gate.y * 16 + 10);
@@ -177,6 +177,19 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     // kläck ägget direkt i simuleringen och kolla att det blev frost
     const k = await ev(() => { const G = window.__dz.G, s = G.s, e = s.eggs.find((q) => q.kind === 'winter'); const res = []; for (let i = 0; i < 40; i++) { const q = G.sim.hatchRoll ? G.sim.hatchRoll(e) : null; if (q) res.push(q.mut || q.sp); } return res; });
     if (k.length) { const ok = k.every((x) => x === 'frost'); console.log(W, 'vinterägg ger', [...new Set(k)].join(',')); if (!ok) { fel++; console.log('FEL: vinterägget gav annat än frost'); } }
+  }
+  // ---- kioskernas nivå och pris (del 27) ----
+  if (want('kiosk')) {
+    const oid = await ev(() => { const s = window.__dz.G.s; s.cash += 5000; return s.objs.find((o) => o.k === 'kiosk_snack')?.id; });
+    await show('obj', oid); await shot('kiosk');
+    await tap('pris_plus', 300); await tap('kiosk_upp', 600); await shot('kiosk-niva2');
+    const r = await ev((id) => { const o = window.__dz.G.s.objs.find((q) => q.id === id); return { lvl: o.lvl, step: o.step, pris: window.__dz.G.sim.shopPrice(o) }; }, oid);
+    console.log(W, 'kiosk', JSON.stringify(r)); if (r.lvl !== 2 || r.step !== 1) { fel++; console.log('FEL: nivå/pris ändrades inte'); }
+    await closeAll();
+    // spola fram: kunderna räknas per kiosk, och Julmarknaden (om den finns) får kunder
+    const ink = await ev(() => { const G = window.__dz.G; for (let i = 0; i < 1500; i++) G.sim.update(0.1); return G.s.objs.filter((o) => o.ink).map((o) => o.k + ':' + o.ink.kidag); });
+    console.log(W, 'kunder', ink.join(' '));
+    await show('obj', oid); await shot('kiosk-dag'); await closeAll();
   }
   if (want('start')) {
     await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');

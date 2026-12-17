@@ -606,10 +606,36 @@ export function makeMenus(G) {
     const s = S(), o = s.objs.find((q) => q.id === id);
     if (!o) { close(); return; }
     const b = BUILD[o.k];
+    // kioskerna (rapportens del 27): intäkt per dag, pris −/+ och nivå 2–3
+    if (b.sell) {
+      const lvl = o.lvl || 1, pris = sim().shopPrice(o), step = o.step || 0, ink = o.ink || { idag: 0, kidag: 0, igar: 0, kigar: 0 };
+      const r = box(c, 300, 156, L(b.n) + (lvl > 1 ? ' ' + '★'.repeat(lvl - 1) : ''));
+      icon(c, b.icon, r.x, r.y);
+      text(c, L(['Level {0} of 3', 'Nivå {0} av 3'], lvl), r.x + 20, r.y + 1, { big: true });
+      text(c, fit(L(['Today: {0} coins from {1} guests', 'I dag: {0} mynt från {1} gäster'], num(ink.idag), ink.kidag), r.w - 20), r.x + 20, r.y + 14);
+      text(c, fit(L(['Yesterday: {0} coins from {1} guests', 'I går: {0} mynt från {1} gäster'], num(ink.igar), ink.kigar), r.w - 20), r.x + 20, r.y + 24, { color: C.ink2 });
+      // priset
+      const py = r.y + 40;
+      text(c, L(['Price:', 'Pris:']), r.x, py + 5);
+      const px = r.x + tw(L(['Price:', 'Pris:'])) + 6;
+      iconButton(c, px, py, 20, 'minus', () => sim().act('shopStep', o.id, -1), { color: step <= -2 ? 'yellow' : 'green', disabled: step <= -2, name: 'pris_minus' });
+      icon(c, 'coin', px + 24, py + 2); text(c, String(pris), px + 42, py + 4, { big: true });
+      iconButton(c, px + 66, py, 20, 'plus', () => sim().act('shopStep', o.id, 1), { color: step >= 2 ? 'yellow' : 'green', disabled: step >= 2, name: 'pris_plus' });
+      const tips = step < 0 ? ['Cheap: more guests come and they get happier.', 'Billigt: fler gäster kommer och blir gladare.'] : step > 0 ? ['Expensive: more coins each, but some guests walk away.', 'Dyrt: mer per köp, men en del gäster går förbi.'] : ['Normal price. Try cheaper or more expensive.', 'Vanligt pris. Prova billigare eller dyrare.'];
+      para(c, L(tips), px + 92, py, r.x + r.w - px - 92, { color: C.ink2 });
+      // nivån
+      const uy = r.y + 70;
+      if (lvl < 3) {
+        const cost = sim().shopUpCost(o);
+        para(c, L(['Next level: +25 % price without losing guests, faster service and room for more in the queue.', 'Nästa nivå: +25 % pris utan att tappa gäster, snabbare service och plats för fler i kön.']), r.x, uy, r.w, { color: C.ink });
+        button(c, r.x + r.w - 150, r.y + r.h - 22, 150, 22, L(['Level {0}: {1}', 'Nivå {0}: {1}'], lvl + 1, num(cost)), () => { const q = sim().act('shopUp', o.id); if (q.ok) { play('fanfare'); G.toast(L(['{0} is now level {1}!', '{0} har nu nivå {1}!'], L(b.n), q.lvl)); } }, { color: S().cash >= cost ? 'green' : 'yellow', icon: 'coin', name: 'kiosk_upp' });
+      } else text(c, L(['Highest level – the best kiosk in the park!', 'Högsta nivån – parkens bästa kiosk!']), r.x, uy, { color: C.green || C.ink });
+      button(c, r.x, r.y + r.h - 22, 100, 22, L(['Remove', 'Riv']), () => M.show('confirm', { title: L(['Remove {0}?', 'Riva {0}?'], L(b.n)), text: L(['You get {0} coins back.', 'Du får {0} mynt tillbaka.'], num(Math.round((b.cost || 0) * 0.4))), ok: () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); } }), { color: 'red', icon: 'bulldoze', name: 'obj_remove' });
+      return;
+    }
     const r = box(c, 260, 120, L(b.n));
     icon(c, b.icon, r.x, r.y);
-    if (b.sell) text(c, L(['Guests pay {0} coins here', 'Gästerna betalar {0} mynt här'], b.price), r.x + 20, r.y + 4);
-    else if (o.k === 'bin') { text(c, L(['Full: {0} of 12', 'Fylld: {0} av 12'], o.fill || 0), r.x + 20, r.y + 4); text(c, L(['A janitor empties it.', 'En städare tömmer den.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
+    if (o.k === 'bin') { text(c, L(['Full: {0} of 12', 'Fylld: {0} av 12'], o.fill || 0), r.x + 20, r.y + 4); text(c, L(['A janitor empties it.', 'En städare tömmer den.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
     else if (o.k === 'bench_roof') { text(c, L(['Two guests stay dry here when it rains.', 'Två gäster håller sig torra här när det regnar.']), r.x + 20, r.y + 4); text(c, L(['Dry guests give a tip after the shower.', 'Torra gäster ger dricks efter skuren.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
     else text(c, L(['Makes guests happier.', 'Gör gästerna gladare.']), r.x + 20, r.y + 4);
     if (b.cat === 'shop' && !sim().guests && false) { /* inget */ }
