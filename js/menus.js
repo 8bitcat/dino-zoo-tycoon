@@ -2,8 +2,9 @@
 // dagens belöning, parken, personalen, progressionen, inställningarna, paus, Fler spel och de små belöningsrutorna.
 // Alla ritas i spelets eget formspråk (gui.js + art/ui.js). M.show(namn, arg) öppnar, M.hide() stänger.
 import { ui, C, text, tw, fit, wrap, para, button, iconButton, icon, nine, bar, stars, panel, slot, img, emote, happyColor } from './gui.js';
-import { L, num, LANG, LANGS, langName, setLang } from './i18n.js';
+import { L, num, lower, LANG, LANGS, langName, setLang } from './i18n.js';
 import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
+import { fenceUpgradeCost } from './world.js';
 import { dinoIcon, eggCanvas, eggBig, dinoFrame, DINO_META, shellBits } from './art/dinos.js';
 import { logo } from './art/ui.js';
 import { play, setMuted, isMuted, setMusicOff, isMusicOff, setMiljoOff, isMiljoOff, hasMiljo, music } from './sound.js';
@@ -201,8 +202,18 @@ export function makeMenus(G) {
     const r = box(c, 380, 200, L(['Where should {0} live?', 'Var ska {0} bo?'], d.name));
     img(c, dinoIcon(d.sp, d.mut), r.x, r.y);
     text(c, spName(d.sp), r.x + 28, r.y + 2, { big: true, color: rarCol(d.sp) === '#b0a898' ? C.ink : C.ink });
-    text(c, L(['Needs: {0} · {1} or stronger', 'Behöver: {0} · {1} eller starkare'], L(BIOMES[sp.biome].n), L(FENCES[sp.fence].n)), r.x + 28, r.y + 15, { color: C.ink2 });
+    text(c, fit(L(['Needs: {0} · {1} or stronger', 'Behöver: {0} · {1} eller starkare'], L(BIOMES[sp.biome].n), L(FENCES[sp.fence].n)), r.w - 168), r.x + 28, r.y + 15, { color: C.ink2 });
     const encs = s.encs;
+    // en väg vidare: ny inhägnad med rätt staket (eller forska fram det först)
+    const fNeed = FENCES[sp.fence], fLocked = fNeed.need && !s.research.done.includes(fNeed.need);
+    if (encs.length) {
+      const lb = fLocked ? L(['Research {0}', 'Forska fram {0}'], lower(L(fNeed.n))) : L(['New enclosure: {0}', 'Ny inhägnad: {0}'], lower(L(fNeed.n)));
+      const bw = Math.min(164, tw(lb) + 14);
+      button(c, r.x + r.w - bw, r.y + 2, bw, 22, fit(lb, bw - 10), () => {
+        if (fLocked) { M.closeAll(); M.show('research'); return; }
+        M.closeAll(); G.game?.openFence(sp.fence); G.toast(L(['Draw the enclosure next to a path.', 'Rita inhägnaden bredvid en väg.']));
+      }, { color: 'green', big: false, name: 'go_fence' });
+    }
     if (!encs.length) {
       para(c, L(['You have no enclosure yet. Open Build and draw one!', 'Du har ingen inhägnad än. Öppna Bygg och rita en!']), r.x, r.y + 40, r.w);
       button(c, r.x + r.w / 2 - 60, r.y + 70, 120, 24, L(['Build', 'Bygg']), () => { M.closeAll(); G.game?.setMode('build'); G.game?.setTab('enc'); }, { color: 'green', icon: 'build', name: 'go_build' });
@@ -216,14 +227,24 @@ export function makeMenus(G) {
       slot(c, r.x, y, r.w, 28);
       icon(c, 'fence', r.x + 4, y + 6);
       text(c, L(['Enclosure {0}', 'Inhägnad {0}'], i + 1) + `  ${e.w - 2}×${e.h - 2}`, r.x + 24, y + 5);
-      text(c, weak ? L(['Fence too weak', 'För svagt staket']) : ds.length ? ds.map((q) => spName(q.sp).slice(0, 8)).slice(0, 4).join(', ') : L(['Empty', 'Tom']), r.x + 24, y + 16, { color: weak ? C.red : C.ink2 });
+      text(c, fit(weak ? L(['Fence too weak – needs {0}', 'För svagt staket – behöver {0}'], lower(L(fNeed.n))) : ds.length ? ds.map((q) => spName(q.sp)).slice(0, 4).join(', ') : L(['Empty', 'Tom']), r.w - 140), r.x + 24, y + 16, { color: weak ? C.red : C.ink2 });
       // varning om köttätare
       const danger = ds.some((q) => SPECIES[q.sp].kind === 'carn' && q.sp !== d.sp) && sp.kind !== 'carn';
       if (danger) emote(c, 'fear', r.x + r.w - 104, y + 8);
-      button(c, r.x + r.w - 88, y + 3, 82, 22, L(['Move in', 'Flytta in']), () => {
+      const moveIn = () => {
         const q = sim().act('place', d.id, e.id);
         if (q.ok) { M.closeAll(); G.game?.center(d.x, d.y); G.guideEvent?.('placed'); G.toast(L(['{0} moved in!', '{0} har flyttat in!'], d.name)); }
-      }, { color: weak ? 'yellow' : 'green', disabled: weak, name: 'move_in_' + i });
+      };
+      if (!weak) button(c, r.x + r.w - 88, y + 3, 82, 22, L(['Move in', 'Flytta in']), moveIn, { color: 'green', name: 'move_in_' + i });
+      else if (fLocked) button(c, r.x + r.w - 88, y + 3, 82, 22, L(['Research', 'Forska']), () => { M.closeAll(); M.show('research'); }, { color: 'yellow', big: false, name: 'move_in_' + i });
+      else {
+        // byt staket här och flytta in direkt
+        const cost = fenceUpgradeCost(e, sp.fence);
+        button(c, r.x + r.w - 112, y + 3, 106, 22, L(['Upgrade {0}', 'Byt staket {0}'], num(cost)), () => {
+          const u = sim().act('upgradeFence', e.id, sp.fence);
+          if (u.ok) moveIn();
+        }, { color: 'yellow', big: false, name: 'move_in_' + i });
+      }
     });
     ui.unclip(c);
   };
@@ -281,7 +302,18 @@ export function makeMenus(G) {
     button(c, r.x, by, 100, 22, L(['Add dino', 'Lägg till']), () => { if (waiting.length) M.show('pickDino', e.id); else { G.toast(['No dinosaurs waiting – hatch an egg!', 'Inga dinosaurier väntar – kläck ett ägg!']); } }, { color: 'green', icon: 'dino', disabled: !waiting.length, name: 'enc_add' });
     button(c, r.x + 104, by, 92, 22, L(['Decorate', 'Inred']), () => { M.closeAll(); G.game?.setMode('build'); G.game?.setTab('enc'); }, { icon: 'tree' });
     // biomtips
-    if (ds.length) { const sp = SPECIES[ds[0].sp], B = BIOMES[sp.biome]; text(c, fit(L(['{0} likes: {1}', '{0} trivs i: {1}'], spName(ds[0].sp), L(B.n)), fw), fx, by + 8, { color: C.ink2 }); }
+    const up = e.fence < 3 ? e.fence + 1 : 0;
+    if (ds.length) { const sp = SPECIES[ds[0].sp], B = BIOMES[sp.biome]; text(c, fit(L(['{0} likes: {1}', '{0} trivs i: {1}'], spName(ds[0].sp), L(B.n)), fw), fx, up ? by - 10 : by + 8, { color: C.ink2 }); }
+    // starkare staket utan att riva (dinosaurierna bor kvar)
+    if (up) {
+      const F = FENCES[up], locked = F.need && !s.research.done.includes(F.need);
+      const lb = locked ? L(['{0}: research it first', '{0}: forska fram först'], L(F.n)) : L(['Upgrade to {0} · {1}', 'Byt till {0} · {1}'], lower(L(F.n)), num(fenceUpgradeCost(e, up)));
+      button(c, fx, by, fw, 22, fit(lb, fw - 26), () => {
+        if (locked) { M.closeAll(); M.show('research'); return; }
+        const q = sim().act('upgradeFence', e.id, up);
+        if (q.ok) G.toast(L(['Now a {0}!', 'Nu en {0}!'], lower(L(F.n))));
+      }, { color: locked ? 'yellow' : 'blue', icon: locked ? 'lock' : 'fence', big: false, name: 'enc_fence' });
+    }
   };
   DRAW.pickDino = (c, encId) => {
     const s = S(), waiting = s.dinos.filter((d) => !d.enc);
@@ -311,7 +343,7 @@ export function makeMenus(G) {
     rows.forEach(([n, v], i) => { const y = r.y + 38 + i * 9; text(c, L(n), r.x + 104, y); bar(c, r.x + 160, y + 1, r.w - 166, v, happyColor(v), 4); });
     // tips: det som drar ner mest
     const worst = rows.slice().sort((a, b) => a[1] - b[1])[0];
-    const tips = { Food: ['Fill the feeder with the right food.', 'Fyll foderbordet med rätt mat.'], Home: L(['Paint {0} ground and add plants.', 'Måla mark för {0} och lägg till växter.'], L(BIOMES[sp.biome].n).toLowerCase()), Friends: [sp.social === 'herd' ? 'Herd animal: wants at least 3 of its kind.' : sp.social === 'pack' ? 'Wants at least one of its kind.' : sp.social === 'pair' ? 'Likes to live in a pair.' : 'Likes to live alone.', sp.social === 'herd' ? 'Flockdjur: vill vara minst 3 av samma art.' : sp.social === 'pack' ? 'Vill ha minst en av samma art.' : sp.social === 'pair' ? 'Vill bo i par.' : 'Vill bo ensam.'], Safety: ['Keep meat-eaters away from plant-eaters.', 'Håll köttätare borta från växtätare.'], Space: ['Make the enclosure bigger.', 'Gör inhägnaden större.'] };
+    const tips = { Food: ['Fill the feeder with the right food.', 'Fyll foderbordet med rätt mat.'], Home: L(['Paint {0} ground and add plants.', 'Måla mark för {0} och lägg till växter.'], lower(L(BIOMES[sp.biome].n))), Friends: [sp.social === 'herd' ? 'Herd animal: wants at least 3 of its kind.' : sp.social === 'pack' ? 'Wants at least one of its kind.' : sp.social === 'pair' ? 'Likes to live in a pair.' : 'Likes to live alone.', sp.social === 'herd' ? 'Flockdjur: vill vara minst 3 av samma art.' : sp.social === 'pack' ? 'Vill ha minst en av samma art.' : sp.social === 'pair' ? 'Vill bo i par.' : 'Vill bo ensam.'], Safety: ['Keep meat-eaters away from plant-eaters.', 'Håll köttätare borta från växtätare.'], Space: ['Make the enclosure bigger.', 'Gör inhägnaden större.'] };
     if (worst[1] < 0.75) para(c, '→ ' + L(tips[worst[0][0]]), r.x + 104, r.y + 86, r.w - 104, { color: C.ink2 });
     // kost
     text(c, L(['Diet', 'Kost']), r.x, r.y + 86, { big: true });
@@ -424,11 +456,16 @@ export function makeMenus(G) {
       const p = PRODUCTS[k], col = i % 2, row = Math.floor(i / 2);
       const w = (r.w >> 1) - 2, x = r.x + col * (w + 4), y = top + 42 + row * 32;
       slot(c, x, y, w, 30);
-      icon(c, p.icon, x + 4, y + 7);
-      text(c, fit(L(p.n), w - 100), x + 23, y + 5);
-      text(c, fit(L(p.d), w - 100), x + 23, y + 16, { color: C.ink2 });
-      if (p.tag) { const tg = p.tag === 'pop' ? L(['Most popular', 'Populärast']) : L(['Best value', 'Bäst värde']); nine(c, 'tooltip', x + w - 80 - tw(tg) - 6, y - 4, tw(tg) + 8, 11); text(c, tg, x + w - 80 - tw(tg) - 2, y - 2, { color: C.red }); }
-      shopBtn(c, k, x + w - 74, y + 4, 70, 22);
+      // hela texten: får den inte plats på en rad går andra raden in under ikonen
+      const tw1 = w - 90, dl = wrap(L(p.d), tw1);
+      if (dl.length > 1) {
+        icon(c, p.icon, x + 4, y + 2);
+        text(c, fit(L(p.n), tw1), x + 23, y + 3); text(c, dl[0], x + 23, y + 12, { color: C.ink2 });
+        text(c, fit(dl.slice(1).join(' '), w - 72), x + 5, y + 21, { color: C.ink2 });
+      } else { icon(c, p.icon, x + 4, y + 7); text(c, fit(L(p.n), tw1), x + 23, y + 5); text(c, dl[0] || '', x + 23, y + 16, { color: C.ink2 }); }
+      shopBtn(c, k, x + w - 64, y + 4, 60, 22);
+      // etiketten sitter i kortets hörn ovanför priset, så att namnet syns
+      if (p.tag) { const tg = p.tag === 'pop' ? L(['Most popular', 'Populärast']) : L(['Best value', 'Bäst värde']); const tx = x + w - 4 - tw(tg) - 8; nine(c, 'tooltip', tx, y - 5, tw(tg) + 8, 11); text(c, tg, tx + 4, y - 3, { color: C.red }); }
     });
     const yb = top + 42 + Math.ceil(items.length / 2) * 32 + 2;
     button(c, r.x, yb, 110, 18, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); G.toast(n === 'web' ? L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']) : n === 'error' ? L(['Could not reach the App Store', 'Kom inte åt App Store']) : L(['{0} purchases restored', '{0} köp återställda'], n)); }, { color: 'blue' });
@@ -451,7 +488,12 @@ export function makeMenus(G) {
     const p = preview(), ready = giftReady();
     const r = box(c, 420, 170, L(['Daily reward', 'Dagens belöning']));
     const st = streakNow();
-    icon(c, 'fire', r.x, r.y - 4); text(c, L(['{0} days in a row', '{0} dagar i rad'], ready ? Math.max(0, st) : st) + (p.bonus > 0 ? `  (+${Math.round(p.bonus * 100)} %)` : ''), r.x + 18, r.y, { big: true });
+    // vilken dag man är på (inte hur många dagar man redan haft), och vad i morgon ger
+    const dagLbl = (d) => [d.cash ? num(d.cash) : '', d.amber ? d.amber + '◆' : '', d.egg ? L(['egg', 'ägg']) : ''].filter(Boolean).join(' ');
+    const head = ready ? L(['Day {0} of 7', 'Dag {0} av 7'], p.ix + 1) : L(['Next: day {0} tomorrow', 'Nästa: dag {0} i morgon'], p.ix + 1);
+    icon(c, 'fire', r.x, r.y - 4); const hw = text(c, head, r.x + 18, r.y, { big: true });
+    const extra = (ready ? L(['Tomorrow: {0}', 'I morgon: {0}'], dagLbl(DAILY[(p.ix + 1) % 7])) : '') + (st >= 2 ? (ready ? '  ·  ' : '') + L(['{0} days in a row', '{0} dagar i rad'], st) + (p.bonus > 0 ? ` (+${Math.round(p.bonus * 100)} %)` : '') : '');
+    if (extra) text(c, fit(extra, r.w - hw - 50), r.x + 26 + hw, r.y + 3, { color: C.ink2 });
     const cw = Math.floor((r.w - 6 * 4) / 7);
     DAILY.forEach((d, i) => {
       const x = r.x + i * (cw + 4), y = r.y + 16, cur = i === p.ix, past = i < p.ix;
@@ -465,7 +507,7 @@ export function makeMenus(G) {
     });
     if (ready) button(c, r.x + r.w / 2 - 70, r.y + r.h - 26, 140, 24, L(['Collect', 'Ta emot']), () => {
       const got = claim((rw) => sim().give(rw));
-      if (got) { play('gift'); M.hide(); G.reward({ cash: got.cash, amber: got.amber, egg: got.egg }, L(['Daily reward', 'Dagens belöning']), L(['{0} days in a row', '{0} dagar i rad'], got.streak)); G.st8('gava'); }
+      if (got) { play('gift'); M.hide(); G.reward({ cash: got.cash, amber: got.amber, egg: got.egg }, L(['Daily reward', 'Dagens belöning']), got.streak >= 2 ? L(['Day {0} of 7 · {1} days in a row', 'Dag {0} av 7 · {1} dagar i rad'], got.ix + 1, got.streak) : L(['Day {0} of 7', 'Dag {0} av 7'], got.ix + 1)); G.st8('gava'); }
     }, { color: 'green', icon: 'gift', name: 'daily_claim' });
     else text(c, L(['Come back tomorrow for the next card!', 'Kom tillbaka i morgon för nästa kort!']), r.x + r.w / 2, r.y + r.h - 18, { align: 'center', color: C.ink2 });
   };
@@ -511,9 +553,10 @@ export function makeMenus(G) {
     });
     text(c, hut ? L(['Your staff', 'Din personal']) : L(['Without a staff hut you can hire 2. Build one for more.', 'Utan personalstuga kan du anställa 2. Bygg en för fler.']), r.x, r.y + 84, { color: hut ? C.ink : C.ink2 });
     s.staff.forEach((p, i) => {
-      const x = r.x + (i % 4) * 92, y = r.y + 96 + Math.floor(i / 4) * 22;
-      slot(c, x, y, 90, 20); icon(c, STAFF[p.role].icon, x + 2, y + 2); text(c, fit(p.name, 40), x + 20, y + 6);
-      iconButton(c, x + 70, y + 1, 18, 'close', () => sim().act('fire', p.id), { color: 'red' });
+      const x = r.x + (i % 4) * 92, y = r.y + 96 + Math.floor(i / 4) * 27;
+      slot(c, x, y, 90, 25); icon(c, STAFF[p.role].icon, x + 2, y + 4); text(c, fit(p.name, 42), x + 20, y + 9);
+      // säg upp först efter en fråga (krysset satt tätt och sade upp direkt)
+      iconButton(c, x + 66, y + 1, 23, 'close', () => M.show('confirm', { title: L(['Fire {0}?', 'Säga upp {0}?'], p.name), text: L(['{0} ({1}) stops working in your park.', '{0} ({1}) slutar arbeta i din park.'], p.name, lower(L(STAFF[p.role].n))), ok: () => sim().act('fire', p.id) }), { color: 'red', name: 'fire_' + i });
     });
   };
 
@@ -529,7 +572,7 @@ export function makeMenus(G) {
     else if (o.k === 'bench_roof') { text(c, L(['Two guests stay dry here when it rains.', 'Två gäster håller sig torra här när det regnar.']), r.x + 20, r.y + 4); text(c, L(['Dry guests give a tip after the shower.', 'Torra gäster ger dricks efter skuren.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
     else text(c, L(['Makes guests happier.', 'Gör gästerna gladare.']), r.x + 20, r.y + 4);
     if (b.cat === 'shop' && !sim().guests && false) { /* inget */ }
-    button(c, r.x, r.y + r.h - 22, 110, 22, L(['Remove', 'Riv']), () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); }, { color: 'red', icon: 'bulldoze' });
+    button(c, r.x, r.y + r.h - 22, 110, 22, L(['Remove', 'Riv']), () => M.show('confirm', { title: L(['Remove {0}?', 'Riva {0}?'], L(b.n)), text: L(['You get {0} coins back.', 'Du får {0} mynt tillbaka.'], num(Math.round((b.cost || 0) * 0.4))), ok: () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); } }), { color: 'red', icon: 'bulldoze', name: 'obj_remove' });
   };
   DRAW.guest = (c, id) => {
     const g = sim().guests.find((q) => q.id === id);
@@ -628,8 +671,8 @@ export function makeMenus(G) {
   // ========== SMÅ RUTOR ==========
   DRAW.reward = (c, a) => {
     const lines = rewardLines(a.r);
-    const r = box(c, 240, 76 + lines.length * 20, a.title || L(['Reward', 'Belöning']), null);
-    if (a.sub) text(c, a.sub, r.x + r.w / 2, r.y, { align: 'center', color: C.ink2 });
+    const r = box(c, 240, 76 + lines.length * 20, a.title ? L(a.title) : L(['Reward', 'Belöning']), null);
+    if (a.sub) text(c, fit(L(a.sub), r.w), r.x + r.w / 2, r.y, { align: 'center', color: C.ink2 });
     lines.forEach(([ic, t], i) => { const y = r.y + 14 + i * 20; if (ic === 'egg') img(c, eggCanvas(a.r.egg, {}), r.x + r.w / 2 - 50, y - 4); else icon(c, ic, r.x + r.w / 2 - 50, y); text(c, t, r.x + r.w / 2 - 28, y + 4, { big: true }); });
     a.conf ||= Array.from({ length: 24 }, () => ({ x: Math.random() * ui.W, y: -Math.random() * 60, v: 30 + Math.random() * 40, c: [C.gold, '#e8604c', '#86c04a', '#5a90dc'][(Math.random() * 4) | 0] }));
     for (const p of a.conf) { p.y += p.v / 60; c.fillStyle = p.c; c.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }

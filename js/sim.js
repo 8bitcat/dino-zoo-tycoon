@@ -7,7 +7,7 @@ import {
 } from './data.js';
 import {
   T, TS, idx, inMap, newMap, rebuild, Wof, findPath, objSpots, encSpots, canPlace, addObj, removeObj, canEnclose, addEnc,
-  removeEnc, interior, encAt, objAt, buyablePlots, nextLandCost, plotRect, plotOf, plotBuyable, TER_CODE, isWalk,
+  removeEnc, interior, encAt, objAt, buyablePlots, nextLandCost, plotRect, plotOf, plotBuyable, TER_CODE, isWalk, fenceUpgradeCost,
 } from './world.js';
 
 export const DAY_SEC = 150;          // en parkdag i sekunder
@@ -602,6 +602,15 @@ export function makeSim(s, hooks = {}) {
       if (F.need && !s.research.done.includes(F.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
       const c = canEnclose(s, x, y, w, h, level); if (!c.ok) return c;
       spend(c.cost); const e = addEnc(s, x, y, w, h, level); sound('fence'); computeEnv(); return { ok: true, e };
+    },
+    // byt till starkare staket utan att riva: staketrutorna × prisskillnaden. Dinosaurierna bor kvar.
+    upgradeFence(encId, level) {
+      const e = s.encs.find((q) => q.id === encId), F = FENCES[level];
+      if (!e || !F || level <= e.fence) return { ok: false };
+      if (F.need && !s.research.done.includes(F.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
+      const cost = fenceUpgradeCost(e, level);
+      if (!spend(cost)) return { ok: false, why: ['Not enough coins', 'För lite mynt'], money: true };
+      e.fence = level; rebuild(s); sound('fence'); computeEnv(); emit('fenceUp', e); return { ok: true, e, cost };
     },
     terrain(encId, x, y, ter) {
       const e = s.encs.find((q) => q.id === encId), i = e && interior(e);

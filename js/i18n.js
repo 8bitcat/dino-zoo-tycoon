@@ -41,9 +41,13 @@ export function L(p, ...a) {
     if (LANG === 'sv') s = p[1] ?? p[0];
     else if (LANG === 'en') s = p[0];
     else { s = TX[p[0]]; if (s == null) { s = p[0]; MISS.add(p[0]); } }
+    // «hud|Build»: samma engelska ord med en egen översättning (kort ord under en knapp). Prefixet visas aldrig.
+    s = s.replace(/^[a-z]+\|/, '');
   } else s = String(p ?? '');
   a.forEach((v, i) => { s = s.split(`{${i}}`).join(String(v)); });
   return s;
 }
+// liten bokstav mitt i en mening (tyskans substantiv behåller stor bokstav)
+export const lower = (s) => (LANG === 'de' ? String(s) : String(s).toLowerCase());
 // tal med tusentalsavgränsare
 export const num = (n) => { const s = Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, LANG === 'en' ? ',' : ' '); return (n < 0 ? '-' : '') + s; };

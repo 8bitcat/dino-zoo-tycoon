@@ -150,6 +150,8 @@ export function removeObj(s, o) { s.objs = s.objs.filter((x) => x !== o); rebuil
 // inhägnad: rektangel x,y,w,h inklusive staketet
 export const ENC_MIN = 4, ENC_MAX = 16;
 export function encCost(w, h, level) { return (2 * (w + h) - 4) * FENCES[level].cost; }
+// starkare staket på en inhägnad som redan står: staketrutorna × prisskillnaden
+export function fenceUpgradeCost(e, level) { return (2 * (e.w + e.h) - 4) * Math.max(0, FENCES[level].cost - FENCES[e.fence].cost); }
 export function canEnclose(s, x, y, w, h, level) {
   const W = Wof(s);
   if (w < ENC_MIN || h < ENC_MIN) return { ok: false, why: ['Too small (at least 4×4)', 'För liten (minst 4×4)'] };

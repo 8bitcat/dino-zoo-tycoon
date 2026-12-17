@@ -35,6 +35,12 @@ function safeInset() {
   if (!m && native && window.innerWidth / window.innerHeight > 1.9) m = 50;
   return m;
 }
+// hemlinjen nederst (21 pt i liggande läge på iPhone med Face ID): byggpanelen och målraden läggs ovanför den
+function safeBottom() {
+  let b = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  if (!b && window.Capacitor?.isNativePlatform?.() && window.innerWidth / window.innerHeight > 1.9) b = 21;
+  return b;
+}
 function resize() {
   dpr = window.devicePixelRatio || 1;
   const cw = Math.round(window.innerWidth * dpr), ch = Math.round(window.innerHeight * dpr);
@@ -42,10 +48,11 @@ function resize() {
   canvas.style.width = window.innerWidth + 'px'; canvas.style.height = window.innerHeight + 'px';
   S = Math.max(1, Math.floor(Math.min(ch / 225, cw / 470)));
   ui.S = S; ui.W = Math.floor(cw / S); ui.H = Math.floor(ch / S);
-  const m = safeInset(); lastSafe = m;
+  const m = safeInset(), b = safeBottom(); lastSafe = m + b * 1000;
   ui.safeL = ui.safeR = Math.ceil(m * dpr / S);
+  ui.safeB = Math.ceil(b * dpr / S);
 }
-setInterval(() => { if (safeInset() !== lastSafe) resize(); }, 500);
+setInterval(() => { if (safeInset() + safeBottom() * 1000 !== lastSafe) resize(); }, 500);
 
 // ---------- sparningen ----------
 const SAVE = KEY + '.save', PROG = KEY + '.prog';

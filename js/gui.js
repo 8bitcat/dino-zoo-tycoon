@@ -77,7 +77,7 @@ export function img(ctx, c, x, y, z = 1) { if (c) ctx.drawImage(c, Math.round(x)
 // ---------- träffytor ----------
 let regions = [], down = null, scrolls = new Map(), clipStack = [];
 export const ui = {
-  W: 480, H: 240, S: 4, safeL: 0, safeR: 0, t: 0,
+  W: 480, H: 240, S: 4, safeL: 0, safeR: 0, safeB: 0, t: 0,
   begin() { regions = []; clipStack = []; },
   hit(x, y, w, h, f, opt = {}) {
     const cl = clipStack[clipStack.length - 1];
@@ -138,8 +138,16 @@ export function iconButton(ctx, x, y, size, name, onTap, o = {}) {
   if (o.dot) { ctx.fillStyle = C.dark; ctx.fillRect(x + size - 7, y - 1, 7, 7); ctx.fillStyle = C.red; ctx.fillRect(x + size - 6, y, 5, 5); }
   if (o.badge != null) { const s = String(o.badge), bw = tw(s) + 5; ctx.fillStyle = C.dark; ctx.fillRect(x + size - bw + 2, y + size - 8, bw, 9); text(ctx, s, x + size - bw + 5, y + size - 6, { color: C.gold }); }
   if (o.active) { ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, size + 1, size + 1); }
-  if (o.name) ui.named.set(o.name, { x, y, w: size, h: size });
-  if (onTap) ui.hit(x, y, size, size, onTap, { sound: o.sound });
+  // ett ord under knappen (spelvyn), så att ikonerna går att förstå
+  const lh = o.label ? 9 : 0;
+  if (o.label) {
+    const lb = fit(o.label, o.labelMax || size + 6), lw = tw(lb);
+    // vänsterkolumnens långa ord växer åt vänster, så att de inte går ihop med grannen till höger
+    if (o.labelAlign === 'right' && lw > size + 1) text(ctx, lb, x + size, y + size + 1, { align: 'right', color: C.cream, shadow: C.dark });
+    else text(ctx, lb, x + (size >> 1), y + size + 1, { align: 'center', color: C.cream, shadow: C.dark });
+  }
+  if (o.name) ui.named.set(o.name, { x, y, w: size, h: size + lh });
+  if (onTap) ui.hit(x, y, size, size + lh, onTap, { sound: o.sound });
 }
 // panel med rubrik på ett träband → inre rektangel
 export function panel(ctx, x, y, w, h, title, onClose) {
