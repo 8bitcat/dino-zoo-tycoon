@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Zlatá socha získána – postav ji: Stavět → Hosté.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Zlatá socha! Našel jsi všechny mutace: {0}. Postav ji zdarma: Stavět → Hosté.",
   "{0} species: +{1}": "{0} druhů: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Mutantní vejce v hnízdě! Klepni na hnízdo a seber ho.",
+  "More with Mutant breeding in the lab": "Víc s Chovem mutantů v laboratoři",
+  "Mutant breeding": "Chov mutantů",
+  "Mutant parents give mutant eggs more often – often in their own colour": "Mutantní rodiče dávají častěji mutantní vejce – často ve své barvě",
+  "Mutant parents – often their colour": "Mutantní rodiče – často jejich barva",
+  "Nest: {0} % chance of a mutant egg": "Hnízdo: {0} % šance na mutantní vejce",
 };

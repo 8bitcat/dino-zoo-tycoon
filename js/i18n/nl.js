@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Gouden standbeeld verdiend – zet het neer: Bouw → Gasten.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Gouden standbeeld! Je hebt alle mutaties van {0} gevonden. Zet het gratis neer: Bouw → Gasten.",
   "{0} species: +{1}": "{0} soorten: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Een mutantei in het nest! Tik op het nest om het te pakken.",
+  "More with Mutant breeding in the lab": "Meer met Mutantenfok in het lab",
+  "Mutant breeding": "Mutantenfok",
+  "Mutant parents give mutant eggs more often – often in their own colour": "Mutante ouders leggen vaker mutanteieren – vaak in hun eigen kleur",
+  "Mutant parents – often their colour": "Mutante ouders – vaak hun kleur",
+  "Nest: {0} % chance of a mutant egg": "Nest: {0} % kans op een mutantei",
 };

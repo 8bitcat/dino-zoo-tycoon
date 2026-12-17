@@ -46,6 +46,17 @@ export const incubCount = (s, owns) => 1 + (s.research.done.includes('r_incub') 
 export const dinoAppeal = (d) => RARITY[SPECIES[d.sp].rar].appeal * (d.mut ? MUTATIONS[d.mut].appeal : 1) * (d.grow < 1 ? 1.2 : 1);
 export const encDinos = (s, e) => s.dinos.filter((d) => d.enc === e.id);
 export const isAdult = (d) => d.grow >= 1;
+// avelsparet i boet: en hane och en hona av arten, helst mutanter (rapportens del 30)
+export function breedPair(list) {
+  const best = (sex) => list.filter((d) => d.sex === sex).sort((a, b) => (b.mut ? 1 : 0) - (a.mut ? 1 : 0))[0];
+  const m = best('m'), f = best('f'); return m && f ? [m, f] : null;
+}
+// chansen till mutantägg: 10 % med Mutationslabbet; med Mutantavel 25 % om en förälder är mutant och 50 % om båda är
+export function nestMut(s, pair) {
+  if (!s.research.done.includes('r_mutant') || !pair) return 0;
+  const n = pair.filter((d) => d.mut).length;
+  return !s.research.done.includes('r_mutavel') || !n ? 0.1 : n >= 2 ? 0.5 : 0.25;
+}
 export const knows = (s, sp, food) => (s.dietKnown[sp] || []).includes(food);
 export const wrongKnown = (s, sp, food) => (s.dietWrong[sp] || []).includes(food);
 export function dinoName(sp) {
@@ -580,8 +591,10 @@ export function makeSim(s, hooks = {}) {
         e.breed[sp] = (e.breed[sp] || 0) + 1;
         if (e.breed[sp] >= SPECIES[sp].eggDays && rnd() < 0.8) {
           e.breed[sp] = 0;
-          nest.egg = { kind: sp, mut: s.research.done.includes('r_mutant') && rnd() < 0.1 };
-          emit('nestEgg', { e, nest, sp });
+          const pair = breedPair(list), mut = rnd() < nestMut(s, pair);
+          const arv = mut && s.research.done.includes('r_mutavel') ? pair.map((d) => d.mut).filter((m) => MUT_IDS.includes(m)) : [];
+          nest.egg = { kind: sp, mut, ...(arv.length ? { arv } : {}) };
+          emit('nestEgg', { e, nest, sp, mut });
           break;
         }
       }
@@ -731,11 +744,12 @@ export function makeSim(s, hooks = {}) {
     if (egg.kind === 'mutant') { sp = rollSpecies(); mut = rollMut(); }
     // vinterägget: snöraptor (bara med stålstängsel, så att den har någonstans att bo), annars en art med frost
     if (egg.kind === 'winter') { if (s.research.done.includes('r_steel') && rnd() < WINTER_RAPTOR) sp = 'frost'; else { sp = rollSpecies(); mut = 'frost'; } }
-    if (egg.mut) mut = rollMut();
+    if (egg.mut) mut = egg.arv?.length && rnd() < 0.7 ? egg.arv[Math.floor(rnd() * egg.arv.length)] : rollMut();   // ärver ofta förälderns färg
     const ok = egg.sure || rnd() < RARITY[SPECIES[sp].rar].hatch;
     return { ok, sp, mut, sex: egg.sex || (rnd() < 0.5 ? 'm' : 'f') };
   }
   sim.hatchRoll = hatchRoll;   // för proven
+  sim.newDay = () => newDay();
 
   // ---------- handlingarna ----------
   const A = {
@@ -808,7 +822,7 @@ export function makeSim(s, hooks = {}) {
     catchDino(id) { const d = s.dinos.find((q) => q.id === id); if (!d?.loose) return { ok: false }; catchDino(d, 'player'); return { ok: true }; },
     collectNest(objId) {
       const n = s.objs.find((o) => o.id === objId && o.k === 'nest'); if (!n || !n.egg) return { ok: false };
-      s.eggs.push({ id: 'e' + (s.nextEgg++), kind: n.egg.kind, mut: n.egg.mut, nest: true });
+      s.eggs.push({ id: 'e' + (s.nextEgg++), kind: n.egg.kind, mut: n.egg.mut, nest: true, ...(n.egg.arv ? { arv: n.egg.arv } : {}) });
       n.egg = null; s.stats.nestEggs++; sound('crack'); addXp(8); return { ok: true };
     },
     incubate(eggId) {

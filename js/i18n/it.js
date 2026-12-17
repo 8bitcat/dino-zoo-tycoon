@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Statua d'oro ottenuta: mettila in Crea → Ospiti.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Statua d'oro! Hai trovato tutte le mutazioni di {0}. Mettila gratis: Crea → Ospiti.",
   "{0} species: +{1}": "{0} specie: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Un uovo mutante nel nido! Tocca il nido per raccoglierlo.",
+  "More with Mutant breeding in the lab": "Di più con Allevamento mutante nel laboratorio",
+  "Mutant breeding": "Allevamento mutante",
+  "Mutant parents give mutant eggs more often – often in their own colour": "I genitori mutanti danno più spesso uova mutanti, spesso del loro colore",
+  "Mutant parents – often their colour": "Genitori mutanti – spesso il loro colore",
+  "Nest: {0} % chance of a mutant egg": "Nido: {0} % di probabilità di uovo mutante",
 };

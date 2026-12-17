@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Patung emas didapat – pasang di Bangun → Tamu.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Patung emas! Kamu menemukan semua mutasi {0}. Pasang gratis: Bangun → Tamu.",
   "{0} species: +{1}": "{0} spesies: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Telur mutan di sarang! Ketuk sarang untuk mengambilnya.",
+  "More with Mutant breeding in the lab": "Lebih banyak dengan Pembiakan mutan di lab",
+  "Mutant breeding": "Pembiakan mutan",
+  "Mutant parents give mutant eggs more often – often in their own colour": "Induk mutan lebih sering memberi telur mutan – sering dengan warna mereka",
+  "Mutant parents – often their colour": "Induk mutan – sering warnanya",
+  "Nest: {0} % chance of a mutant egg": "Sarang: {0} % peluang telur mutan",
 };

@@ -242,6 +242,39 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const again = await ev(() => window.__dz.G.sim.act('build', 'statue_gold', 1, 1));
     if (again.ok) { fel++; console.log('FEL: andra guldstatyn gick att bygga'); }
   }
+  // ---- mutantavel (del 30) ----
+  if (want('avel')) {
+    const info = await ev(() => {
+      const G = window.__dz.G, s = G.s;
+      const e = s.encs.find((q) => s.objs.some((o) => o.k === 'nest' && o.enc === q.id) && ['m', 'f'].every((x) => s.dinos.some((d) => d.enc === q.id && d.sex === x && d.grow >= 1)));
+      if (!e) return null;
+      const ds = s.dinos.filter((d) => d.enc === e.id && d.grow >= 1), m = ds.find((d) => d.sex === 'm'), f = ds.find((d) => d.sex === 'f');
+      for (const d of ds) d.mut = null;
+      for (const r of ['r_mutant', 'r_mutavel']) if (!s.research.done.includes(r)) s.research.done.push(r);
+      window.__avel = { e: e.id, m: m.id, f: f.id, sp: m.sp };
+      return window.__avel;
+    });
+    console.log(W, 'avel', JSON.stringify(info)); if (!info) { fel++; console.log('FEL: inget par med bo'); }
+    else {
+      const prov = (mm, mf) => ev(([mm, mf]) => {
+        const G = window.__dz.G, s = G.s, A = window.__avel, e = s.encs.find((q) => q.id === A.e), nest = s.objs.find((o) => o.k === 'nest' && o.enc === e.id);
+        const m = s.dinos.find((d) => d.id === A.m), f = s.dinos.find((d) => d.id === A.f); m.mut = mm; f.mut = mf;
+        let agg = 0, mut = 0, arvd = 0;
+        for (let i = 0; i < 400; i++) {
+          nest.egg = null; e.breed = { [A.sp]: 99 }; for (const d of s.dinos) if (d.enc === e.id) { d.happy = 1; }
+          G.sim.newDay();
+          if (nest.egg) { agg++; if (nest.egg.mut) { mut++; const r = G.sim.hatchRoll({ kind: A.sp, mut: true, arv: nest.egg.arv, sure: true }); if (r.mut === mm || r.mut === mf) arvd++; } }
+        }
+        nest.egg = null; return { agg, mutAndel: +(mut / agg).toFixed(2), arvAndel: mut ? +(arvd / mut).toFixed(2) : 0 };
+      }, [mm, mf]);
+      const r0 = await prov(null, null), r1 = await prov('neon', null), r2 = await prov('shadow', 'shadow');
+      console.log(W, 'avel 0 mutanter', JSON.stringify(r0), '1 mutant', JSON.stringify(r1), '2 mutanter', JSON.stringify(r2));
+      if (!(r0.mutAndel < 0.18 && r1.mutAndel > 0.17 && r2.mutAndel > 0.4 && r2.arvAndel > 0.55)) { fel++; console.log('FEL: avelschansen stämmer inte'); }
+      await ev(() => { const G = window.__dz.G, A = window.__avel; const e = G.s.encs.find((q) => q.id === A.e); G.game.center((e.x + e.w / 2) * 16, (e.y + e.h / 2) * 16); });
+      await show('enc', info.e); await shot('avel-inhagnad'); await closeAll();
+      await show('research'); await shot('avel-labb'); await closeAll();
+    }
+  }
   if (want('start')) {
     await ev(() => { window.__dz.G.guide.reset(); window.__dz.G.goto('start'); }); await sleep(700); await shot('start-ny');
     await ev(() => { localStorage.setItem('dinozoo.guide', '{"done":true}'); }); 

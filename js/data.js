@@ -182,6 +182,7 @@ export const RESEARCH = [
   { id: 'd_raptor', n: ['Velociraptor DNA', 'DNA: Velociraptor'], rp: 420, lvl: 11, egg: 'raptor', need: 'r_steel' },
   { id: 'd_ptera', n: ['Pteranodon DNA', 'DNA: Pteranodon'], rp: 440, lvl: 11, egg: 'ptera', need: 'r_steel' },
   { id: 'r_fountain', n: ['Fountains', 'Fontäner'], rp: 300, lvl: 10, unlock: ['The fountain makes guests happy', 'Fontänen gör gästerna glada'] },
+  { id: 'r_mutavel', n: ['Mutant breeding', 'Mutantavel'], rp: 500, lvl: 12, need: 'r_mutant', unlock: ['Mutant parents give mutant eggs more often – often in their own colour', 'Mutanta föräldrar ger oftare mutantägg – ofta i sin egen färg'] },
   { id: 'r_incub2', n: ['Third incubator', 'Tredje kläckaren'], rp: 600, lvl: 12, unlock: ['+1 incubator in the hatchery', '+1 kläckare i kläckeriet'], need: 'r_incub' },
   { id: 'd_brachio', n: ['Brachiosaurus DNA', 'DNA: Brachiosaurus'], rp: 800, lvl: 14, egg: 'brachio', need: 'r_steel' },
   { id: 'd_allo', n: ['Allosaurus DNA', 'DNA: Allosaurus'], rp: 850, lvl: 15, egg: 'allo', need: 'r_steel' },

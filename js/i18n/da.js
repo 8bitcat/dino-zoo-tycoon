@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Guldstatuen er din – stil den op: Byg → Gæster.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Guldstatue! Du har fundet alle mutationer af {0}. Stil den op gratis: Byg → Gæster.",
   "{0} species: +{1}": "{0} arter: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Et mutantæg i reden! Tryk på reden for at samle det.",
+  "More with Mutant breeding in the lab": "Mere med Mutantavl i laboratoriet",
+  "Mutant breeding": "Mutantavl",
+  "Mutant parents give mutant eggs more often – often in their own colour": "Mutante forældre giver oftere mutantæg – ofte i deres egen farve",
+  "Mutant parents – often their colour": "Mutante forældre – ofte deres farve",
+  "Nest: {0} % chance of a mutant egg": "Rede: {0} % chance for mutantæg",
 };

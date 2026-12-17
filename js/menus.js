@@ -13,7 +13,7 @@ import { PRODUCTS, ORDER, owns } from './kop.js';
 import { buy, restore, priceText, canBuy } from './shop.js';
 import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
-import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal } from './sim.js';
+import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
 import { APP_STORE_ID, VERSION } from './config.js';
 import { quests, questDef, questProg, questDone, QUEST_AMBER, QUEST_BONUS } from './uppdrag.js';
 
@@ -295,6 +295,17 @@ export function makeMenus(G) {
       ui.hit(r.x, y, 196, 20, () => M.show('dino', d.id));
     });
     if (ds.length > 6) text(c, '+' + (ds.length - 6), r.x, r.y + 12 + 6 * 22);
+    // boets mutationschans (rapportens del 30), när det finns ett par och plats under listan
+    if (ds.length <= 5 && s.research.done.includes('r_mutant') && s.objs.some((o) => o.k === 'nest' && o.enc === e.id)) {
+      const bySp = {}; for (const d of ds) (bySp[d.sp] ||= []).push(d);
+      const par = Object.values(bySp).map(breedPair).filter(Boolean).sort((a, b) => nestMut(s, b) - nestMut(s, a))[0];
+      if (par) {
+        const y = r.y + 14 + ds.length * 22, pct = Math.round(nestMut(s, par) * 100);
+        icon(c, 'egg', r.x, y - 3); text(c, L(['Nest: {0} % chance of a mutant egg', 'Boet: {0} % chans till mutantägg'], pct), r.x + 18, y, { color: C.ink });
+        if (!s.research.done.includes('r_mutavel') && par.some((d) => d.mut)) text(c, fit(L(['More with Mutant breeding in the lab', 'Mer med Mutantavel i labbet']), 176), r.x + 18, y + 11, { color: C.ink2 });
+        else if (s.research.done.includes('r_mutavel') && par.some((d) => d.mut)) text(c, fit(L(['Mutant parents – often their colour', 'Mutanta föräldrar – ofta deras färg']), 176), r.x + 18, y + 11, { color: C.ink2 });
+      }
+    }
     // foderbordet
     const fx = r.x + 206, fw = r.w - 206;
     const tr = s.objs.find((o) => o.k === 'trough' && o.enc === e.id);

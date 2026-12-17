@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Kultapatsas ansaittu – aseta se: Luo → Vieraat.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Kultapatsas! Löysit kaikki lajin {0} mutaatiot. Aseta se ilmaiseksi: Luo → Vieraat.",
   "{0} species: +{1}": "{0} lajia: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Mutanttimuna pesässä! Napauta pesää ja kerää se.",
+  "More with Mutant breeding in the lab": "Enemmän Mutanttijalostuksella labrassa",
+  "Mutant breeding": "Mutanttijalostus",
+  "Mutant parents give mutant eggs more often – often in their own colour": "Mutanttivanhemmat munivat useammin mutanttimunia – usein omassa värissään",
+  "Mutant parents – often their colour": "Mutanttivanhemmat – usein heidän värinsä",
+  "Nest: {0} % chance of a mutant egg": "Pesä: {0} % mahdollisuus mutanttimunaan",
 };

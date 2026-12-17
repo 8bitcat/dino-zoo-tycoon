@@ -594,4 +594,10 @@ export default {
   "Gold statue earned – place it in Build → Guests.": "Altın heykel kazanıldı – yerleştir: İnşa → Ziyaretçiler.",
   "Gold statue! You found all mutations of {0}. Place it for free: Build → Guests.": "Altın heykel! {0} türünün tüm mutasyonlarını buldun. Ücretsiz yerleştir: İnşa → Ziyaretçiler.",
   "{0} species: +{1}": "{0} tür: +{1}",
+  "A mutant egg in the nest! Tap the nest to collect it.": "Yuvada mutant yumurta! Toplamak için yuvaya dokun.",
+  "More with Mutant breeding in the lab": "Laboratuvarda Mutant üretimiyle daha fazla",
+  "Mutant breeding": "Mutant üretimi",
+  "Mutant parents give mutant eggs more often – often in their own colour": "Mutant ebeveynler daha sık mutant yumurta verir – çoğu zaman kendi renginde",
+  "Mutant parents – often their colour": "Mutant ebeveynler – çoğu zaman onların rengi",
+  "Nest: {0} % chance of a mutant egg": "Yuva: %{0} mutant yumurta şansı",
 };
