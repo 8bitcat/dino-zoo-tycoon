@@ -689,4 +689,5 @@ export default {
   "Plesiosaurus DNA": "Plesiosaurus-DNA",
   "Mosasaurus DNA": "Mosasaurus-DNA",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Napauta lajia. Kuoriuta kaikki {0} – ja löydä kunkin 5 mutaatiota!",
+  "Leaderboards": "Tulostaulukot",
 };

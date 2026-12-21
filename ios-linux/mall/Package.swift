@@ -1,6 +1,6 @@
 // swift-tools-version: 5.9
 // Mall: appen som SwiftPM-app (forbered.sh fyller i namnet efter varianten, variant.sh) för xtool (bygge utan Mac, i WSL).
-// Samma beroenden som app/ios/App/CapApp-SPM/Package.swift (Capacitor 8.7.1 + Dino Zoo Tycoons sex plugins); plugins/
+// Samma beroenden som app/ios/App/CapApp-SPM/Package.swift (Capacitor 8.7.1 + Dino Zoo Tycoons sex plugins + vår Game Center-plugin); plugins/
 // fylls av ios-linux/forbered.sh med kopior ur app/node_modules.
 import PackageDescription
 
@@ -18,6 +18,7 @@ let package = Package(
         .package(name: "CapacitorPushNotifications", path: "plugins/push-notifications"),
         .package(name: "CapgoCapacitorUpdater", path: "plugins/capacitor-updater"),
         .package(name: "CapgoNativePurchases", path: "plugins/native-purchases"),
+        .package(name: "EightbitGameCenter", path: "plugins/game-center"),   // r2s6: app/plugins/game-center (från mobilfabriken)
     ],
     targets: [
         .target(
@@ -31,6 +32,7 @@ let package = Package(
                 .product(name: "CapacitorPushNotifications", package: "CapacitorPushNotifications"),
                 .product(name: "CapgoCapacitorUpdater", package: "CapgoCapacitorUpdater"),
                 .product(name: "CapgoNativePurchases", package: "CapgoNativePurchases"),
+                .product(name: "EightbitGameCenter", package: "EightbitGameCenter"),
             ]
         ),
     ]

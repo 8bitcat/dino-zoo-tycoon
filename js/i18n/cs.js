@@ -689,4 +689,5 @@ export default {
   "Plesiosaurus DNA": "DNA Plesiosaurus",
   "Mosasaurus DNA": "DNA Mosasaurus",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Klepni na druh. Vylíhni všech {0} – a najdi všech 5 mutací každého!",
+  "Leaderboards": "Žebříčky",
 };

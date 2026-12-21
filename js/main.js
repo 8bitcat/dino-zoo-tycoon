@@ -20,6 +20,7 @@ import { startSamspel } from './samspel.js';
 import { SPECIES, RARITY, FOODS, FENCES } from './data.js';
 import { vinterNu, vinterAr } from './vinter.js';
 import { addEnc, addObj, interior } from './world.js';
+import { kolla as gcKolla } from './gamecenter.js';
 
 startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
 
@@ -252,6 +253,7 @@ const layers = {
 };
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  gcKolla(G);   // topplistorna (r2s6): bara i appen från bygge 1.1, högst var 15:e s
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#2a1c1e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ui.begin(); ui.markScrolls(); ui.named.clear();

@@ -11,6 +11,7 @@ import { dinoIcon, dinoIconGold, eggCanvas, eggBig, dinoFrame, DINO_META, shellB
 import { logo } from './art/ui.js';
 import { play, setMuted, isMuted, setMusicOff, isMusicOff, setMiljoOff, isMiljoOff, hasMiljo, music } from './sound.js';
 import { PRODUCTS, ORDER, owns } from './kop.js';
+import { gcFinns, visaTopplistor } from './gamecenter.js';
 import { buy, restore, priceText, canBuy, finns } from './shop.js';
 import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
@@ -825,14 +826,17 @@ export function makeMenus(G) {
 
   // ========== PAUS OCH INSTÄLLNINGAR ==========
   DRAW.pause = (c) => {
-    const r = box(c, 220, 200, L(['Paused', 'Paus']));
-    const b = (i, lbl, f, o = {}) => button(c, r.x, r.y + i * 26, r.w, 22, lbl, f, o);
-    b(0, L(['Continue', 'Fortsätt']), () => M.closeAll(), { color: 'green', icon: 'play' });
-    b(1, L(['Settings', 'Inställningar']), () => M.show('settings'), { icon: 'settings' });
-    b(2, L(['Park photo', 'Parkbild']), () => { foto = null; M.show('foto'); G.st8('parkfoto'); }, { icon: 'camera', name: 'pause_foto' });
-    b(3, L(['Tell a friend', 'Tipsa en vän']), () => G.share(), { icon: 'share' });
-    b(4, L(['More games', 'Fler spel']), () => M.show('more'), { icon: 'more' });
-    b(5, L(['Main menu', 'Till start']), () => { M.closeAll(); G.goto('start'); }, { icon: 'back' });
+    const gc = gcFinns();   // Topplistor (r2s6) bara i appen från bygge 1.1, där Game Center-pluginen finns
+    const r = box(c, 220, gc ? 226 : 200, L(['Paused', 'Paus']));
+    let i = 0;
+    const b = (lbl, f, o = {}) => button(c, r.x, r.y + (i++) * 26, r.w, 22, lbl, f, o);
+    b(L(['Continue', 'Fortsätt']), () => M.closeAll(), { color: 'green', icon: 'play' });
+    b(L(['Settings', 'Inställningar']), () => M.show('settings'), { icon: 'settings' });
+    if (gc) b(L(['Leaderboards', 'Topplistor']), () => { visaTopplistor(); }, { icon: 'trophy', name: 'pause_topp' });
+    b(L(['Park photo', 'Parkbild']), () => { foto = null; M.show('foto'); G.st8('parkfoto'); }, { icon: 'camera', name: 'pause_foto' });
+    b(L(['Tell a friend', 'Tipsa en vän']), () => G.share(), { icon: 'share' });
+    b(L(['More games', 'Fler spel']), () => M.show('more'), { icon: 'more' });
+    b(L(['Main menu', 'Till start']), () => { M.closeAll(); G.goto('start'); }, { icon: 'back' });
   };
   // ========== PARKBILDEN (rapportens del 32) ==========
   let foto = null, fotoDelar = false;

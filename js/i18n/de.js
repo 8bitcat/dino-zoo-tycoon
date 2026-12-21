@@ -689,4 +689,5 @@ export default {
   "Plesiosaurus DNA": "Plesiosaurus-DNA",
   "Mosasaurus DNA": "Mosasaurus-DNA",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Tippe auf eine Art. Brüte alle {0} aus – und finde alle 5 Mutationen jeder Art!",
+  "Leaderboards": "Bestenlisten",
 };
