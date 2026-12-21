@@ -530,13 +530,17 @@ export function makeMenus(G) {
     shopBtn(c, 'allt', r.x + r.w - 92, top + 8, 86, 22);
     const items = ORDER.filter((k) => k !== 'allt' && finns(k));
     // fler köp än som får plats: listan rullar (rapportens del 39), och en pil visar att det finns mer
+    // Rapport 2 (r2u5): bara hela rader visas, så att ingen rad skärs av. Listan bläddras en rad i taget och
+    // «▼ 2 köp till» visar att den fortsätter.
     const gTop = top + 42, gBot = r.y + r.h - 22, rows = Math.ceil(items.length / 2);
-    const sc = ui.scroll('shop', r.x, gTop - 3, r.w, gBot - gTop + 3, rows * 32 + 4);
+    const vis = Math.max(1, Math.floor((gBot - gTop + 2) / 32)), extra = Math.max(0, rows - vis);
+    const sc = ui.scroll('shop', r.x, gTop - 3, r.w, gBot - gTop + 3, gBot - gTop + 3 + extra * 32);
+    const first = Math.min(extra, Math.round(sc.y / 32));
     ui.clip(c, r.x, gTop - 3, r.w, gBot - gTop + 3);
     items.forEach((k, i) => {
-      const p = PRODUCTS[k], col = i % 2, row = Math.floor(i / 2);
-      const w = (r.w >> 1) - 2, x = r.x + col * (w + 4), y = gTop + row * 32 - sc.y;
-      if (y > gBot || y < gTop - 40) return;
+      const p = PRODUCTS[k], col = i % 2, row = Math.floor(i / 2) - first;
+      const w = (r.w >> 1) - 2, x = r.x + col * (w + 4), y = gTop + row * 32;
+      if (row < 0 || row >= vis) return;
       slot(c, x, y, w, 30);
       // hela texten: får den inte plats på en rad går andra raden in under ikonen
       const tw1 = w - 90, dl = wrap(L(p.d), tw1);
@@ -550,7 +554,16 @@ export function makeMenus(G) {
       if (p.tag) { const tg = p.tag === 'pop' ? L(['Most popular', 'Populärast']) : L(['Best value', 'Bäst värde']); const tx = x + w - 4 - tw(tg) - 8; nine(c, 'tooltip', tx, y - 5, tw(tg) + 8, 11); text(c, tg, tx + 4, y - 3, { color: C.red }); }
     });
     ui.unclip(c);
-    if (sc.max > 0 && sc.y < sc.max - 2) { const ax = r.x + (r.w >> 1), ay = gBot - 6 + Math.round(Math.abs(Math.sin(M.t * 4)) * 2); c.fillStyle = C.ink; for (let k = 0; k < 4; k++) c.fillRect(ax - 3 + k, ay + k, 7 - 2 * k, 1); }
+    const kvar = items.length - Math.min(items.length, (first + vis) * 2);
+    if (kvar > 0) {
+      // typsnittet saknar ▼, så pilen ritas
+      const lb = L(['{0} more – drag up', '{0} köp till – dra uppåt'], kvar), lw = tw(lb) + 22, lx = r.x + ((r.w - lw) >> 1), ly = gTop + vis * 32 - 1 + Math.round(Math.abs(Math.sin(M.t * 3)));
+      nine(c, 'tooltip', lx, ly, lw, 11); text(c, lb, lx + 16, ly + 2, { color: C.ink });
+      c.fillStyle = C.ink; for (let k = 0; k < 4; k++) c.fillRect(lx + 5 + k, ly + 3 + k, 7 - 2 * k, 1);
+    } else if (first > 0) {
+      const lb = L(['drag down for more', 'dra nedåt för fler']), lx = r.x + ((r.w - tw(lb) - 10) >> 1), ly = gTop + vis * 32 + 1;
+      text(c, lb, lx + 10, ly, { color: C.ink2 }); c.fillStyle = C.ink2; for (let k = 0; k < 4; k++) c.fillRect(lx + 3 - k, ly + 1 + k, 1 + 2 * k, 1);
+    }
     const yb = Math.min(gBot + 2, top + 42 + rows * 32 + 2);
     button(c, r.x, yb, 110, 18, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); G.toast(n === 'web' ? L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']) : n === 'error' ? L(['Could not reach the App Store', 'Kom inte åt App Store']) : L(['{0} purchases restored', '{0} köp återställda'], n)); }, { color: 'blue' });
     text(c, fit(L(['One-time purchases – no subscriptions. Purchases follow your Apple account.', 'Engångsköp – inga prenumerationer. Köpen följer ditt Apple-konto.']), r.w - 116), r.x + 116, yb + 5, { color: C.ink2 });
