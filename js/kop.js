@@ -7,7 +7,7 @@ export const KOP_KEY = 'dinozoo.kop';
 // usd = reservpriset som visas tills StoreKit har svarat (StoreKit visar spelarens egen valuta)
 export const PRODUCTS = {
   allt: { once: true, usd: '$4.99', amber: 300, gives: ['klackare'], n: ['Everything', 'Allt'], d: ['+1 incubator, eggs hatch twice as fast and 300 amber', '+1 kläckare, äggen kläcks dubbelt så fort och 300 bärnsten'], icon: 'crown' },
-  starter: { once: true, usd: '$1.99', cash: 20000, amber: 50, egg: 'trike', n: ['Starter Pack', 'Startpaketet'], d: ['20,000 coins, a Triceratops egg and 50 amber', '20 000 mynt, ett Triceratopsägg och 50 bärnsten'], icon: 'egg' },
+  starter: { once: true, usd: '$1.99', cash: 20000, amber: 50, egg: 'trike', research: ['r_stone'], n: ['Starter Pack', 'Startpaketet'], d: ['20,000 coins, a Triceratops egg, stone walls and 50 amber', '20 000 mynt, ett Triceratopsägg, stenmurar och 50 bärnsten'], icon: 'egg' },
   // rapportens del 39: kioskerna (även safarijeepen) och entrén tjänar dubbelt, för alltid
   dubbel: { once: true, usd: '$2.99', n: ['Double Income', 'Dubbel intäkt'], d: ['Kiosks and the entrance earn twice as much – forever', 'Kioskerna och entrén tjänar dubbelt – för alltid'], icon: 'coin' },
   klackare: { once: true, usd: '$1.99', n: ['Extra Incubator', 'Extra kläckare'], d: ['Hatch one more egg at the same time', 'Kläck ett ägg till samtidigt'], icon: 'hatchery' },
@@ -37,8 +37,8 @@ export function grantProduct(k) {
   if (!p) return false;
   if (p.once && kop.own[k]) return false;
   if (p.once) kop.own[k] = true;
-  const r = { cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, eggN: p.eggN || 0, gratis: p.gratis || null, k };
-  if (r.cash || r.amber || r.egg || r.gratis) { if (giveNow) giveNow(r); else kop.pend.push(r); }
+  const r = { cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, eggN: p.eggN || 0, gratis: p.gratis || null, research: p.research || null, k };
+  if (r.cash || r.amber || r.egg || r.gratis || r.research) { if (giveNow) giveNow(r); else kop.pend.push(r); }
   persistKop();
   return true;
 }

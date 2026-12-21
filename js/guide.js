@@ -74,6 +74,7 @@ export function makeGuide(G) {
   }
   function finish(done) {
     gd.active = false; st.done = true; save();
+    G.guideKlar?.();
     G.st8?.(done ? 'guide_klar' : 'guide_hoppad', { steg: gd.i + 1 });
     G.st8?.('intro_klar', { hoppad: done ? 0 : 1, steg: gd.i + 1 });   // tornets tratt läser intro_klar
     if (done) G.toast?.(L(['Well done! Your park is open. Hatch more eggs and build kiosks for the guests.', 'Bra jobbat! Parken är öppen. Kläck fler ägg och bygg kiosker åt gästerna.']), 6);

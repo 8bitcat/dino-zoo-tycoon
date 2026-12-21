@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 vinteræg · julemarked · 150 rav",
   "{0} free": "{0} gratis",
   "Free": "Gratis",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20.000 mønter, et Triceratops-æg, stenmure og 50 rav",
 };

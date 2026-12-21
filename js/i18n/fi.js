@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 talvimunaa · joulutori · 150 meripihkaa",
   "{0} free": "{0} ilmaiseksi",
   "Free": "Ilmainen",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20 000 kolikkoa, Triceratops-muna, kivimuurit ja 50 meripihkaa",
 };

@@ -1097,6 +1097,8 @@ export function makeSim(s, hooks = {}) {
     if (r.amber) s.amber += r.amber;
     if (r.egg) for (let i = 0; i < (r.eggN || 1); i++) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
     // gratis bygglappar (Frostpaketets julmarknad): byggs utan kostnad, och även efter vintern
+    // forskning som ingår i ett köp (startpaketets stenmurar, r2p3): klar direkt, utan forskningspoäng
+    if (r.research) for (const id of r.research) if (!s.research.done.includes(id)) { s.research.done.push(id); const q = RESEARCH.find((x) => x.id === id); if (q) emit('researched', q); }
     if (r.gratis) { s.gratis ||= {}; for (const [k, n] of Object.entries(r.gratis)) s.gratis[k] = (s.gratis[k] || 0) + n; }
   }
   sim.give = give;

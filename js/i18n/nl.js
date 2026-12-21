@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 wintereieren · wintermarkt · 150 barnsteen",
   "{0} free": "{0} gratis",
   "Free": "Gratis",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20.000 munten, een Triceratops-ei, stenen muren en 50 barnsteen",
 };

@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 œufs d'hiver · Marché d'hiver · 150 ambre",
   "{0} free": "{0} gratuit",
   "Free": "Gratuit",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20 000 pièces, un œuf de Triceratops, les murs de pierre et 50 ambre",
 };

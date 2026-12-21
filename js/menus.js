@@ -65,7 +65,7 @@ export function makeMenus(G) {
 
   // ---------- belöningar ----------
   G.reward = (r, title, sub, go) => M.show('reward', { r, title, sub, go });
-  const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.rp ? ['research', '+' + num(r.rp)] : null, r.egg ? ['egg', eggName(r.egg) + (r.eggN > 1 ? ' ×' + r.eggN : '')] : null, ...Object.entries(r.gratis || {}).map(([k, n]) => [BUILD[k]?.icon || 'build', L(['{0} free', '{0} gratis'], L(BUILD[k]?.n || ['', ''])) + (n > 1 ? ' ×' + n : '')])].filter(Boolean);
+  const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.rp ? ['research', '+' + num(r.rp)] : null, r.egg ? ['egg', eggName(r.egg) + (r.eggN > 1 ? ' ×' + r.eggN : '')] : null, ...(r.research || []).map((id) => ['research', L(RESEARCH.find((q) => q.id === id)?.n || ['', ''])]), ...Object.entries(r.gratis || {}).map(([k, n]) => [BUILD[k]?.icon || 'build', L(['{0} free', '{0} gratis'], L(BUILD[k]?.n || ['', ''])) + (n > 1 ? ' ×' + n : '')])].filter(Boolean);
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
   const DRAW = {};
@@ -638,7 +638,7 @@ export function makeMenus(G) {
     if (p.once && owns(k)) { const ol = L(['✓ Owned', '✓ Upplåst']), ob = tw(ol, true) <= w - 8; button(c, x, y, w, h, ob ? ol : fit(ol, w - 6), null, { color: 'yellow', disabled: true, big: ob }); return; }
     button(c, x, y, w, h, priceText(k), async () => {
       const r = await buy(k, plats);
-      if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, eggN: p.eggN || 0, gratis: p.gratis || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
+      if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, eggN: p.eggN || 0, gratis: p.gratis || null, research: p.research || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
       else if (r === 'web') G.toast(L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']));
       else if (r === 'pending') G.toast(L(['The purchase is waiting for approval', 'Köpet väntar på godkännande']));
       else if (r === 'error') G.toast(L(['Could not reach the App Store', 'Kom inte åt App Store']));

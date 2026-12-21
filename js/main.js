@@ -17,7 +17,7 @@ import { startShop } from './shop.js';
 import { startNotify, canAsk } from './notify.js';
 import { makeGuide } from './guide.js';
 import { startSamspel } from './samspel.js';
-import { SPECIES, RARITY, FOODS, FENCES } from './data.js';
+import { SPECIES, RARITY, FOODS } from './data.js';
 import { vinterNu, vinterAr } from './vinter.js';
 import { addEnc, addObj, interior } from './world.js';
 import { kolla as gcKolla } from './gamecenter.js';
@@ -132,14 +132,13 @@ const G = {
   moreGames() { return G._more || []; },
   // efter första kläckningen: notisfrågan (spelets egen ruta först)
   afterFirstWin() { if (canAsk()) setTimeout(() => { if (!G.menus.open) G.menus.show('notis'); else G.notisLater = true; }, 1500); },
-  // startpaketet (G2): en gång, efter första framgången, från session 3, i 72 timmar
-  // rapportens del 36: efter första ägget från ett bo (då är spelaren fast i spelet), annars från femte starten
+  // startpaketet (G2): en gång, i 72 timmar. Rapport 2 (r2p3): från andra speltillfället efter guiden (förut efter
+  // första boägget eller femte starten). Stenmuren ingår nu, så Triceratopsen kan alltid flytta in.
+  guideKlar() { if (prog.guideSess == null) { prog.guideSess = prog.sessions; writeJSON(PROG, prog); } },
   maybeStarter() {
-    if (owns('starter') || prog.starterShown || !(G.s?.stats.hatched >= 1)) return;
-    if (!(G.s.stats.nestEggs >= 1) && prog.sessions < 5) return;
-    // Triceratopsen i paketet behöver stenmur: sälj inte paketet förrän den går att flytta in (rapportens del 15)
-    const fv = FENCES[SPECIES.trike.fence];
-    if (fv?.need && !G.s.research.done.includes(fv.need) && !G.s.encs.some((e) => e.fence >= SPECIES.trike.fence)) return;
+    if (owns('starter') || prog.starterShown || !(G.s?.stats.hatched >= 1) || !G.guide.isDone()) return;
+    if (prog.guideSess == null) { prog.guideSess = 0; writeJSON(PROG, prog); }   // guiden klar före den här versionen
+    if (prog.sessions <= prog.guideSess) return;
     prog.starterShown = Date.now(); writeJSON(PROG, prog);
     const visa = (n) => { if (!G.menus.open && G.sceneName === 'game' && !G.visiting) { G.menus.show('starter'); G.st8('erbjudande_visat'); } else if (n < 120) setTimeout(() => visa(n + 1), 1000); };
     setTimeout(() => visa(0), 2500);

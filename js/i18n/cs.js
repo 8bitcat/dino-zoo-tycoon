@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 zimní vejce · zimní trh · 150 jantaru",
   "{0} free": "{0} zdarma",
   "Free": "Zdarma",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20 000 mincí, vejce Triceratops, kamenné zdi a 50 jantaru",
 };

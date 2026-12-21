@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 kış yumurtası · Kış Pazarı · 150 kehribar",
   "{0} free": "{0} ücretsiz",
   "Free": "Ücretsiz",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20.000 altın, bir Triceratops yumurtası, taş duvarlar ve 50 kehribar",
 };

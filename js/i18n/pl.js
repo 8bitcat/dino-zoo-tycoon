@@ -695,4 +695,5 @@ export default {
   "3 Winter Eggs · Winter Market · 150 amber": "3 zimowe jaja · jarmark · 150 bursztynu",
   "{0} free": "{0} za darmo",
   "Free": "Za darmo",
+  "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20 000 monet, jajo Triceratops, kamienne mury i 50 bursztynu",
 };
