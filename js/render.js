@@ -167,17 +167,22 @@ function drawSno(ctx, k, cam, vw, vh, t) {
 export const kvallNu = () => { const q = /[?&]kvall=([01])/.exec(location.search); if (q) return q[1] === '1'; const h = new Date().getHours(); return h >= 18 || h < 6; };
 function pixEll(ctx, cx, cy, rx, ry) { for (let dy = -ry; dy <= ry; dy++) { const h = Math.round(rx * Math.sqrt(1 - (dy / (ry + 0.5)) ** 2)); ctx.fillRect(Math.round(cx - h), Math.round(cy + dy), h * 2, 1); } }
 function drawKvall(ctx, s, cam, vw, vh, vis) {
-  ctx.fillStyle = 'rgba(46,28,62,0.34)';
+  // i snön blir kvällen blåare och ljuset varmare och starkare, annars syns ljuspölarna inte mot den ljusa marken
+  // (rapport 2, r2a5)
+  const sno = vinterNu();
+  ctx.fillStyle = sno ? 'rgba(40,32,78,0.42)' : 'rgba(46,28,62,0.34)';
   ctx.fillRect(Math.floor(cam.x) - 4, Math.floor(cam.y) - 4, Math.ceil(vw) + 24, Math.ceil(vh) + 24);
   for (const ob of s.objs) {
     const b = BUILD[ob.k], fw = b.fw || 1, fh = b.fh || 1, bx = ob.x * TS, by = (ob.y + fh) * TS;
     if (!vis(bx, by, 60)) continue;
     if (ob.k === 'lamp') {
-      ctx.fillStyle = 'rgba(255,206,110,0.16)'; pixEll(ctx, bx + 8, by - 1, 15, 6); pixEll(ctx, bx + 8, by - 1, 9, 4);
-      ctx.fillStyle = 'rgba(255,214,120,0.28)'; ctx.fillRect(bx + 3, by - 27, 10, 9);
+      ctx.fillStyle = sno ? 'rgba(255,170,70,0.26)' : 'rgba(255,206,110,0.16)'; pixEll(ctx, bx + 8, by - 1, sno ? 18 : 15, sno ? 7 : 6); pixEll(ctx, bx + 8, by - 1, sno ? 11 : 9, sno ? 5 : 4);
+      if (sno) { ctx.fillStyle = 'rgba(255,190,90,0.3)'; pixEll(ctx, bx + 8, by - 1, 5, 2); }
+      ctx.fillStyle = sno ? 'rgba(255,190,90,0.38)' : 'rgba(255,214,120,0.28)'; ctx.fillRect(bx + 3, by - 27, 10, 9);
       ctx.fillStyle = '#fff0b0'; ctx.fillRect(bx + 5, by - 25, 6, 5); ctx.fillStyle = '#fffbe0'; ctx.fillRect(bx + 6, by - 24, 2, 2);
     } else if (b.cat === 'shop' || ob.k === 'toilet' || ob.k === 'hatchery' || ob.k === 'lab') {
-      ctx.fillStyle = 'rgba(255,200,110,0.13)'; pixEll(ctx, bx + fw * TS / 2, by + 3, fw * 8 + 4, 5);
+      ctx.fillStyle = sno ? 'rgba(255,165,70,0.26)' : 'rgba(255,200,110,0.13)'; pixEll(ctx, bx + fw * TS / 2, by + 3, fw * 8 + (sno ? 7 : 4), sno ? 6 : 5);
+      if (sno) { ctx.fillStyle = 'rgba(255,200,110,0.22)'; ctx.fillRect(bx + 2, by - TS + 4, fw * TS - 4, 6); }
     }
   }
 }
