@@ -1,5 +1,5 @@
 // Spelversionen (webben och självuppdateringen i appen läser den här). Släpp: node tools/slapp.mjs X.Y.Z "…"
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 export const WEB = 'https://8bitcat.github.io/dino-zoo-tycoon/';
 export const APP_STORE_ID = '6846571814';
 export const BUNDLE = 'io.eightbitcat.dinotycoon';
