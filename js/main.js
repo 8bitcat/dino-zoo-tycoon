@@ -184,7 +184,9 @@ const G = {
     if (ev === 'regn' && a.pa) {
       regn(true);
       const tak = G.s.objs.some((o) => o.k === 'bench_roof');
-      G.game?.toast(tak ? L(['A rain shower! The guests run for cover.', 'En regnskur! Gästerna springer under tak.']) : L(['A rain shower! The guests run for cover. Covered benches keep them dry.', 'En regnskur! Gästerna springer under tak. Bänkar med tak håller dem torra.']), 5);
+      // under vinterparken faller snö, så lappen säger snöfall (rapport 2, r2u8)
+      if (vinterNu()) G.game?.toast(tak ? L(['Snowfall! The guests look for shelter.', 'Snöfall! Gästerna söker skydd.']) : L(['Snowfall! The guests look for shelter. Covered benches keep them warm.', 'Snöfall! Gästerna söker skydd. Bänkar med tak håller dem varma.']), 5);
+      else G.game?.toast(tak ? L(['A rain shower! The guests run for cover.', 'En regnskur! Gästerna springer under tak.']) : L(['A rain shower! The guests run for cover. Covered benches keep them dry.', 'En regnskur! Gästerna springer under tak. Bänkar med tak håller dem torra.']), 5);
       G.st8('regnskur');
     }
     if (ev === 'regn' && !a.pa) {

@@ -28,7 +28,7 @@ const STEPS = [
     skip: (s, G) => s.encs.length > 0 || G.game?.mode === 'build',
   },
   { // 5. rita inhägnaden
-    t: ['Pick the fence, then drag a box on the grass next to the path.', 'Välj staketet och dra sedan en ruta på gräset bredvid vägen.'],
+    t: ['Pick the fence, then drag a box on the ground next to the path.', 'Välj staketet och dra sedan en ruta på marken bredvid vägen.'],
     to: ['tool_enclosure', 'tab_enc', 'btn_build'], ev: ['built:enclosure'], free: ['tool:enclosure'],
     skip: (s) => s.encs.length > 0,
   },
