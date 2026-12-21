@@ -91,3 +91,4 @@
 - 2026-12-21 Rapport 2, r2u8: «Snöfall! Gästerna söker skydd» under vinterparken (vinterNu), och guiden säger «marken» i stället för «gräset».
 - 2026-12-21 Rapport 2, r2m1: inhägnaden visar knappen «Hemmet: måla sand · Öken» när hemmet är under hälften. Den öppnar byggläget med rätt mark och flyttar kameran dit. Rött ! på kartan tills hemmet är halvfullt (efter guiden). Prov: ux-prov hem.
 - 2026-12-21 Rapport 2, r2m2: målraden blinkar två gånger när ett mål nås, och lappen «Målet nått» har en pil ned mot målraden. Prov: ux-prov malpil.
+- 2026-12-21 Släppt som självuppdatering 1.1.9 (r2u1–r2u8, r2m1–r2m2, b7cc37e). version.json kontrollerad. Prov: guide2-prov (sv, de, 932), ux-prov butik/hem/klack/malpil/personal/rymning/bygg (sv, de), spel-prov, sim-prov, samspel-prov, regn-prov (ett slumpfel, sedan 2 av 2 godkända), i18n-check.
