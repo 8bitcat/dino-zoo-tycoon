@@ -307,7 +307,7 @@ export function makeSim(s, hooks = {}) {
       path: [[g0.x + 1, g0.y + 1], [g0.x + 1, g0.y]], st: 'walk', goal: null, t: 0, dir: 1,
       hunger: rnd() * 0.4, thirst: rnd() * 0.4, bladder: rnd() * 0.3, energy: 0.8 + rnd() * 0.2, happy: 0.7, money: 40 + rnd() * 60,
       trash: 0, trashT: 0, seen: new Set(), visits: 0, maxVisits: 4 + Math.floor(rnd() * 5),
-      lane: (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 3),   // två led på vägen (rapportens del 17)
+      lane: (rnd() < 0.5 ? -1 : 1) * (2 + rnd() * 5),   // led på vägen (rapportens del 17), bredare i rapport 2 (r2a3)
     };
     guests.push(g);
     s.stats.guestsTotal++;
@@ -460,11 +460,18 @@ export function makeSim(s, hooks = {}) {
       const nxt = g.path[0];
       if (!nxt) { arrive(g); return; }
       // gå i sitt led: lodrätt på vägen förskjuts x, vågrätt förskjuts y (lite mindre)
-      const horis = nxt[1] === Math.floor(g.y / TS) && nxt[0] !== Math.floor(g.x / TS), ln = g.lane || 0;
+      const horis = nxt[1] === Math.floor(g.y / TS) && nxt[0] !== Math.floor(g.x / TS);
+      // safarijeepen: gästen kliver åt sidan när en jeep kör förbi (rapport 2, r2a3)
+      let dodge = 0;
+      for (const j of jeeps.values()) { if (j.st !== 'kor') continue; const ox = g.x - j.x, oy = g.y - j.y; if (Math.abs(ox) < 20 && Math.abs(oy) < 14) { dodge = (horis ? (oy >= 0 ? 1 : -1) : (ox >= 0 ? 1 : -1)) * 9; break; } }
+      g.dg = (g.dg || 0) + (dodge - (g.dg || 0)) * Math.min(1, dt * 6);
+      if (g.byt > 0) g.byt -= dt;
+      const ln = Math.max(-9, Math.min(9, (g.lane || 0) + g.dg));
       const tx = (nxt[0] + 0.5) * TS + (horis ? 0 : ln), ty = (nxt[1] + 0.5) * TS + 4 + (horis ? ln * 0.6 : 0), dx = tx - g.x, dy = ty - g.y, dist = Math.hypot(dx, dy);
       let v = 17 * (g.leaving ? 1.2 : 1) * (regn.pa && g.goal?.kind === 'skydd' ? 1.7 : 1) * (g.panik > 0 ? 1.7 : 1);   // springer under tak, eller undan en rymd dinosaurie
       // avstånd: går någon tätt framför i samma led saktar gästen in, så att de inte går i en klump
-      if (dist > 0) for (const o of guests) { if (o === g || o.st !== 'walk') continue; const ox = o.x - g.x, oy = o.y - g.y; if (Math.abs(ox) < 5 && Math.abs(oy) < 7 && ox * dx + oy * dy > 0) { v *= 0.35; break; } }
+      // och byter led för att gå om, i stället för att alla blir stående i en kolumn (rapport 2, r2a3)
+      if (dist > 0) for (const o of guests) { if (o === g || o.st !== 'walk') continue; const ox = o.x - g.x, oy = o.y - g.y; if (Math.abs(ox) < 5 && Math.abs(oy) < 7 && ox * dx + oy * dy > 0) { v *= 0.35; if (!(g.byt > 0)) { g.lane = (Math.abs(o.lane || 0) < 4.5 ? (rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 2) : (rnd() < 0.5 ? -1 : 1) * (1 + rnd() * 3)); g.byt = 2; } break; } }
       if (dist < 1) { g.path.shift(); if (!g.path.length) arrive(g); }
       else { g.x += dx / dist * Math.min(dist, v * dt); g.y += dy / dist * Math.min(dist, v * dt); g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 2) : (dy > 0 ? 0 : 1); }
       // smutsigt omkring sig

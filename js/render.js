@@ -131,6 +131,12 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   for (const j of sim?.jeeps?.values() || []) if (vis(j.x, j.y, 40)) list.push({ y: j.y + 8, draw: () => {
     const kor = j.st === 'kor', im = jeepImg(j.ombord.length, kor ? Math.floor(t * 6) : 0, j.face);
     ctx.drawImage(im, Math.round(j.x - im.width / 2), Math.round(j.y - im.height + 3));
+    // safariflaggan på en hög stång, så att jeepen syns över gästerna (rapport 2, r2a3)
+    const top = Math.round(j.y - im.height + 3), px = Math.round(j.x + (j.face === 'l' ? 6 : j.face === 'r' ? -6 : -7)), wv = kor ? Math.floor(t * 6) & 1 : 0;
+    ctx.fillStyle = '#2a1c1e'; ctx.fillRect(px - 1, top - 10, 3, 13); ctx.fillStyle = '#8a6a4a'; ctx.fillRect(px, top - 9, 1, 12);
+    const fl = j.face === 'l' ? 1 : -1, fx = fl > 0 ? px + 1 : px - 1;
+    ctx.fillStyle = '#2a1c1e'; for (let r = 0; r < 5; r++) { const w0 = [5, 6, 5, 3, 1][r] + (r === 2 ? wv : 0); ctx.fillRect(fl > 0 ? fx : fx - w0 + 1, top - 11 + r, w0, 1); }
+    for (let r = 1; r < 4; r++) { const w0 = [0, 4, 3, 1][r] + (r === 2 ? wv : 0); ctx.fillStyle = r === 1 ? '#f6a040' : '#e8604c'; ctx.fillRect(fl > 0 ? fx : fx - w0 + 1, top - 11 + r, w0, 1); }
     if (j.wow > 0) { const e = emoteImg('exclaim'); if (e) ctx.drawImage(e, Math.round(j.x - 5), Math.round(j.y - 30)); }
   } });
   for (const v of o.extra || []) list.push(v);
