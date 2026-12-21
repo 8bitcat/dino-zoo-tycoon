@@ -359,10 +359,10 @@ export function makeGame(G, opts = {}) {
     const d = s.dinos.find((q) => q.loose); if (!d) return;
     const on = Math.floor(ui.t * 3) % 2 === 0, y = 28, msg = L(['Escape! Tap {0} to catch it', 'Rymning! Tryck på {0} för att fånga den'], d.name);
     const w = Math.min(ui.W - L0 - 70 - ui.safeR, tw(msg) + 80);
-    nine(c, 'tooltip', L0, y, w, 20);
-    c.fillStyle = on ? '#e8604c' : '#7a2a26'; c.fillRect(L0 + 5, y + 5, 10, 10); c.fillStyle = on ? '#ffd0c0' : '#a84038'; c.fillRect(L0 + 7, y + 7, 3, 3);
-    text(c, fit(msg, w - 80), L0 + 20, y + 6, { color: C.red });
-    button(c, L0 + w - 50, y + 2, 46, 16, L(['Show', 'Visa']), () => game.center(d.x, d.y - 10), { color: 'red', name: 'alarm_show' });
+    nine(c, 'tooltip', L0, y, w, 26);
+    c.fillStyle = on ? '#e8604c' : '#7a2a26'; c.fillRect(L0 + 5, y + 8, 10, 10); c.fillStyle = on ? '#ffd0c0' : '#a84038'; c.fillRect(L0 + 7, y + 10, 3, 3);
+    text(c, fit(msg, w - 80), L0 + 20, y + 9, { color: C.red });
+    button(c, L0 + w - 52, y + 2, 48, 22, L(['Show', 'Visa']), () => game.center(d.x, d.y - 10), { color: 'red', name: 'alarm_show' });
   }
   function drawToasts(c, dt) {
     let ty = mode === 'build' ? buildTop - 3 : ui.H - 32 - ui.safeB;
@@ -457,7 +457,7 @@ export function makeGame(G, opts = {}) {
       for (const lv of [1, 2, 3]) {
         const F = FENCES[lv], locked = F.need && !s.research.done.includes(F.need);
         const lb = `${L(short[lv])} ${F.cost}`, bw = Math.max(44, tw(lb) + (locked ? 26 : 12));
-        button(c, fx, ry, bw, 18, lb, () => {
+        button(c, fx, ry, bw, 20, lb, () => {
           if (locked) { game.toast(['Research it in the lab first', 'Forska fram den i labbet först']); play('fel'); return; }
           fence = lv; if (tool !== 'enclosure') game.setTool('enclosure');
         }, { color: fence === lv ? 'green' : 'yellow', icon: locked ? 'lock' : null, big: false, name: 'fence_' + lv });
@@ -468,18 +468,19 @@ export function makeGame(G, opts = {}) {
       const info = need ? L(['{0} needs a {1}', '{0} behöver {1}'], L(SPECIES[need.sp].n), lower(L(FENCES[SPECIES[need.sp].fence].n)))
         : L(fence === 1 ? ['For small dinosaurs', 'För små dinosaurier'] : fence === 2 ? ['For medium dinosaurs', 'För mellanstora dinosaurier'] : ['For big and dangerous dinosaurs', 'För stora och farliga dinosaurier']);
       if (R1 - fx - 10 > 30) text(c, fit(info, R1 - fx - 10), fx + 4, ry + 6, { color: need ? C.red : C.ink2 });
-      ry += 21;
+      ry += 23;
     }
     // verktygsraden
     const sw = 30, step = sw + 3, rowX = L0 + 6, rowW = w - 12;
     const full = keys.length * step - 3, over = full > rowW;
-    const inX = over ? rowX + 17 : rowX, inW = over ? rowW - 34 : rowW;
+    // bläddringspilarna är 26 bildpunkter breda (44 pt), rapport 2 r2u6
+    const inX = over ? rowX + 28 : rowX, inW = over ? rowW - 56 : rowW;
     const maxOff = Math.max(0, full - inW);
     let off = Math.max(0, Math.min(maxOff, toolOff[tab] || 0)); toolOff[tab] = off;
     if (over && keys.length) {
       const page = Math.max(step, Math.floor(inW / step) * step - step);
-      button(c, rowX, ry, 15, 30, '<', () => { toolOff[tab] = Math.max(0, off - page); }, { disabled: off <= 0, name: 'tools_prev' });
-      button(c, rowX + rowW - 15, ry, 15, 30, '>', () => { toolOff[tab] = Math.min(maxOff, off + page); }, { disabled: off >= maxOff, name: 'tools_next' });
+      button(c, rowX, ry, 26, 30, '<', () => { toolOff[tab] = Math.max(0, off - page); }, { disabled: off <= 0, name: 'tools_prev' });
+      button(c, rowX + rowW - 26, ry, 26, 30, '>', () => { toolOff[tab] = Math.min(maxOff, off + page); }, { disabled: off >= maxOff, name: 'tools_next' });
     }
     ui.clip(c, inX, ry - 1, inW, 32);
     let x = inX - off;
@@ -509,7 +510,7 @@ export function makeGame(G, opts = {}) {
     else if (tool && BUILD[tool]?.reward) text(c, fit(`${L(BUILD[tool].n)}${s.statyer?.[0] ? ': ' + L(SPECIES[s.statyer[0]].n) : ''} · ` + L(['tap the map to place', 'tryck på kartan för att ställa ut']), w - 16), L0 + 8, hy, { color: C.ink2 });
     else if (tool && BUILD[tool]) text(c, fit(`${L(BUILD[tool].n)} · ${num(BUILD[tool].cost)} · ` + L(['tap the map to place', 'tryck på kartan för att ställa ut']), w - 16), L0 + 8, hy, { color: C.ink2 });
     // stäng
-    iconButton(c, R1 - 22, y - 18, 20, 'check', () => game.setMode('play'), { color: 'green', name: 'build_done' });
+    iconButton(c, R1 - 24, y - 21, 23, 'check', () => game.setMode('play'), { color: 'green', name: 'build_done' });
   }
   return game;
 }

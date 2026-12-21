@@ -136,7 +136,7 @@ export function makeGuide(G) {
       : step.ev.includes('diet_ok') && freeDrag ? L(['Close the box and watch your dino walk to the feeder. Does it eat?', 'Stäng rutan och titta när dinon går till foderbordet. Äter den?'])
       : L(step.t);
     const bw = Math.min(220, ui.W - 120), lines = wrap(msg, bw - 12);
-    const bh = lines.length * LH.s + 30;
+    const bh = lines.length * LH.s + 34;
     let bx, by;
     if (tgt && !freeDrag) {
       const below = tgt.y < ui.H / 2;
@@ -148,8 +148,8 @@ export function makeGuide(G) {
     } else { bx = (ui.W - bw) >> 1; by = 30; }
     nine(c, 'tooltip', bx, by, bw, bh);
     para(c, msg, bx + 6, by + 5, bw - 12, { color: C.ink });
-    text(c, `${gd.i + 1}/${STEPS.length}`, bx + 6, by + bh - 13, { color: C.ink2 });
-    button(c, bx + bw - 78, by + bh - 19, 74, 16, L(['Skip guide', 'Hoppa över']), () => finish(false), { color: 'yellow', big: false, name: 'guide_skip' });
+    text(c, `${gd.i + 1}/${STEPS.length}`, bx + 6, by + bh - 15, { color: C.ink2 });
+    button(c, bx + bw - 78, by + bh - 23, 74, 21, L(['Skip guide', 'Hoppa över']), () => finish(false), { color: 'yellow', big: false, name: 'guide_skip' });
   };
   return gd;
 }

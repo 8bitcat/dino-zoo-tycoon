@@ -645,8 +645,8 @@ export function makeMenus(G) {
       icon(c, st.icon, x + 4, y + 4);
       text(c, L(st.n), x + 24, y + 6, { big: true });
       para(c, L(st.desc), x + 4, y + 22, w - 8, { color: C.ink2 });
-      text(c, L(['{0} / day', '{0} / dag'], st.wage), x + 4, y + 48, { color: C.ink2 });
-      button(c, x + 4, y + 54, w - 8, 18, L(['Hire', 'Anställ']) + ' ' + num(st.wage * 3), () => { const q = sim().act('hire', k); if (q.ok) G.guideEvent?.('hired'); }, { color: 'green', name: 'hire_' + k });
+      text(c, L(['{0} / day', '{0} / dag'], st.wage), x + 4, y + 44, { color: C.ink2 });
+      button(c, x + 4, y + 52, w - 8, 22, L(['Hire', 'Anställ']) + ' ' + num(st.wage * 3), () => { const q = sim().act('hire', k); if (q.ok) G.guideEvent?.('hired'); }, { color: 'green', name: 'hire_' + k });
     });
     text(c, hut ? L(['Your staff', 'Din personal']) : L(['Without a staff hut you can hire 2. Build one for more.', 'Utan personalstuga kan du anställa 2. Bygg en för fler.']), r.x, r.y + 84, { color: hut ? C.ink : C.ink2 });
     s.staff.forEach((p, i) => {
