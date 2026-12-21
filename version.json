@@ -1,6 +1,6 @@
 {
-  "version": "1.1.8",
-  "title": "Dubbel intäkt",
-  "zip": "app-paket/dinozoo-1.1.8.zip",
-  "sha256": "21834f500f9be55947e2090c8240febe3985c5eb0a86f3e006d024be9b8f97b3"
+  "version": "1.1.9",
+  "title": "Tydligare guide och knappar",
+  "zip": "app-paket/dinozoo-1.1.9.zip",
+  "sha256": "fec1251eab0fd0f695a197d89c1021fa4ef8b54706a675a66365ddc37a9626ab"
 }
