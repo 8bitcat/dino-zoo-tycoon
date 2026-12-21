@@ -146,6 +146,9 @@ const G = {
   onSim(ev, a) {
     if (ev === 'nope') { G.game?.toast(a.arg != null ? L(a.why, Array.isArray(a.arg) ? L(a.arg) : a.arg) : a.why); play('fel'); if (a.money && !G.menus.open) { /* kort väg till butiken */ } }
     if (ev === 'pop') G.game?.pop(a);
+    // VIP-gästen (rapport 2, r2s4)
+    if (ev === 'vipKom') { G.game?.toast(L(['A VIP guest has arrived! They want to see a {0} today. See Tasks.', 'En VIP-gäst har kommit! Hen vill se en {0} i dag. Se Uppdrag.'], L(SPECIES[a].n)), 6); G.st8('vip_kom'); }
+    if (ev === 'vipKlar') { play('fanfare'); G.game?.toast(L(['The VIP guest saw the {0}! Collect your reward in Tasks.', 'VIP-gästen fick se {0}! Hämta belöningen i Uppdrag.'], L(SPECIES[a].n)), 6); G.st8('vip_klar'); }
     if (ev === 'level') { play('fanfare'); if (G.game?.levelFx && G.sceneName === 'game') G.game.levelFx(a); else G.menus.show('level', a); G.st8('niva', { niva: a }); G.happy('niva'); }
     if (ev === 'nestEgg') { play('kvitter'); G.game?.toast(a.mut ? L(['A mutant egg in the nest! Tap the nest to collect it.', 'Ett mutantägg i boet! Tryck på boet för att plocka det.']) : L(['A nest has an egg! Tap the nest to collect it.', 'Ett bo har ett ägg! Tryck på boet för att plocka det.'])); if (a.mut) G.st8('mutantagg_bo'); }
     if (ev === 'goal') { play('star'); (G.game?.goalReached || G.game?.afterBuild)?.(L(['Goal reached – tap the goal bar for your reward!', 'Målet nått – tryck på målraden för belöningen!'])); }

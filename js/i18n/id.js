@@ -666,4 +666,10 @@ export default {
   "Night guard": "Satpam malam",
   "Now: {0} h away": "Sekarang: {0} jam pergi",
   "The park earns for 4 h while you are away, 8 h with two.": "Taman mendapat 4 jam saat kamu pergi, 8 jam dengan dua.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "Tamu VIP datang! Dia ingin melihat {0} hari ini. Lihat Tugas.",
+  "Seen! Higher rating today": "Terlihat! Rating lebih tinggi hari ini",
+  "Tasks": "Tugas",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "Tamu VIP sudah melihat {0}! Ambil hadiahmu di Tugas.",
+  "VIP guest: wants to see a {0}": "Tamu VIP: ingin melihat {0}",
+  "{0} left · {1} amber + rating": "sisa {0} · {1} amber + rating",
 };

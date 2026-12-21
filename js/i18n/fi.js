@@ -666,4 +666,10 @@ export default {
   "Night guard": "Yövartija",
   "Now: {0} h away": "Nyt: {0} h poissa",
   "The park earns for 4 h while you are away, 8 h with two.": "Puisto tienaa 4 h poissa ollessasi, kahdella 8 h.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "VIP-vieras saapui! Hän haluaa nähdä tänään: {0}. Katso Tehtävät.",
+  "Seen! Higher rating today": "Nähty! Parempi arvio tänään",
+  "Tasks": "Tehtävät",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "VIP-vieras näki: {0}! Hae palkinto Tehtävistä.",
+  "VIP guest: wants to see a {0}": "VIP-vieras haluaa nähdä: {0}",
+  "{0} left · {1} amber + rating": "{0} jäljellä · {1} meripihkaa + arvio",
 };

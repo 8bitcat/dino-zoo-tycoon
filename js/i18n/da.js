@@ -666,4 +666,10 @@ export default {
   "Night guard": "Nattevagt",
   "Now: {0} h away": "Nu: {0} t væk",
   "The park earns for 4 h while you are away, 8 h with two.": "Parken tjener i 4 t, mens du er væk, 8 t med to.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "En VIP-gæst er kommet! Gæsten vil se en {0} i dag. Se Opgaver.",
+  "Seen! Higher rating today": "Set! Højere bedømmelse i dag",
+  "Tasks": "Opgaver",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "VIP-gæsten så {0}! Hent belønningen i Opgaver.",
+  "VIP guest: wants to see a {0}": "VIP-gæst: vil se en {0}",
+  "{0} left · {1} amber + rating": "{0} tilbage · {1} rav + bedømmelse",
 };

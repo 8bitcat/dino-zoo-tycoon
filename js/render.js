@@ -283,6 +283,15 @@ function drawVral(ctx, d, c, fy, t) {
   }
   ctx.globalAlpha = 1;
 }
+// VIP-gästens höga hatt (rapport 2, r2s4): mörklila med rött band, kontur i en mörkare ton, och en guldstjärna som blinkar
+function drawHatt(ctx, x, top, t, g) {
+  const y = top + 1;
+  ctx.fillStyle = '#2a1c1e'; ctx.fillRect(x - 5, y + 1, 11, 2); ctx.fillRect(x - 3, y - 6, 7, 8);
+  ctx.fillStyle = '#52307c'; ctx.fillRect(x - 4, y + 1, 9, 1); ctx.fillRect(x - 2, y - 5, 5, 6);
+  ctx.fillStyle = '#7a4ca8'; ctx.fillRect(x - 2, y - 5, 1, 6);
+  ctx.fillStyle = '#c8503e'; ctx.fillRect(x - 2, y - 1, 5, 1);
+  if ((Math.floor(t * 2 + (g.id || 0)) & 3) === 0) { ctx.fillStyle = '#f6d050'; ctx.fillRect(x + 4, y - 8, 1, 3); ctx.fillRect(x + 3, y - 7, 3, 1); }
+}
 function drawPerson(ctx, look, g, t) {
   const anim = g.st === 'walk' ? 'walk' : g.st === 'sit' ? 'sit' : g.st === 'eat' ? 'eat' : g.st === 'watch' && g.bub ? 'cheer' : 'idle';
   let dir = g.dir ?? 0;
@@ -296,6 +305,7 @@ function drawPerson(ctx, look, g, t) {
     ctx.fillStyle = 'rgba(168,228,240,' + Math.min(1, g.wet).toFixed(2) + ')';
     for (const [dx, o] of [[-4, 0], [3, 0.5]]) { const p = (t * 1.6 + (g.id || 0) * 0.37 + o) % 1; ctx.fillRect(Math.round(g.x + dx), Math.round(g.y - 14 + p * 13), 1, p < 0.85 ? 2 : 1); }
   }
-  if (g.bub) { const e = emoteImg(g.bub.e); if (e) ctx.drawImage(e, Math.round(g.x - 5), Math.round(g.y - im.height - 12)); }
+  if (g.vip) drawHatt(ctx, Math.round(g.x), Math.round(g.y - 23 - hy), t, g);
+  if (g.bub) { const e = emoteImg(g.bub.e); if (e) ctx.drawImage(e, Math.round(g.x - 5), Math.round(g.y - im.height - 12 - (g.vip ? 6 : 0))); }
   if (g.tag) g.tag(ctx, g.x, g.y - im.height - 2);
 }

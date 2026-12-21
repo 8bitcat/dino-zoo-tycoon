@@ -666,4 +666,10 @@ export default {
   "Night guard": "Vigilante nocturno",
   "Now: {0} h away": "Ahora: {0} h fuera",
   "The park earns for 4 h while you are away, 8 h with two.": "El parque gana durante 4 h mientras no estás, 8 h con dos.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "¡Ha llegado un visitante VIP! Quiere ver un {0} hoy. Mira Tareas.",
+  "Seen! Higher rating today": "¡Visto! Mejor valoración hoy",
+  "Tasks": "Tareas",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "¡El visitante VIP vio el {0}! Recoge tu premio en Tareas.",
+  "VIP guest: wants to see a {0}": "Visitante VIP: quiere ver un {0}",
+  "{0} left · {1} amber + rating": "quedan {0} · {1} ámbar + valoración",
 };

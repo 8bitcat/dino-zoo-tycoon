@@ -666,4 +666,10 @@ export default {
   "Night guard": "Gece bekçisi",
   "Now: {0} h away": "Şimdi: {0} sa uzakta",
   "The park earns for 4 h while you are away, 8 h with two.": "Sen yokken park 4 sa kazanır, iki bekçiyle 8 sa.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "Bir VIP ziyaretçi geldi! Bugün bir {0} görmek istiyor. Görevler'e bak.",
+  "Seen! Higher rating today": "Görüldü! Bugün puan daha yüksek",
+  "Tasks": "Görevler",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "VIP ziyaretçi {0} gördü! Ödülünü Görevler'den al.",
+  "VIP guest: wants to see a {0}": "VIP ziyaretçi: bir {0} görmek istiyor",
+  "{0} left · {1} amber + rating": "{0} kaldı · {1} kehribar + puan",
 };

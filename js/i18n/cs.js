@@ -666,4 +666,10 @@ export default {
   "Night guard": "Noční hlídač",
   "Now: {0} h away": "Teď: {0} h pryč",
   "The park earns for 4 h while you are away, 8 h with two.": "Park vydělává 4 h, když jsi pryč, se dvěma 8 h.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "Přišel VIP host! Chce dnes vidět: {0}. Viz Úkoly.",
+  "Seen! Higher rating today": "Viděno! Dnes vyšší hodnocení",
+  "Tasks": "Úkoly",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "VIP host viděl: {0}! Vyzvedni si odměnu v Úkolech.",
+  "VIP guest: wants to see a {0}": "VIP host chce vidět: {0}",
+  "{0} left · {1} amber + rating": "zbývá {0} · {1} jantaru + hodnocení",
 };

@@ -1,0 +1,19 @@
+# Nya texter i 1.3.2 (rapport 2, r2s4 VIP-gästen): de, fr, es, it, pt, nl, nb, da, fi, pl, tr, id, cs
+import json
+L = ['de','fr','es','it','pt','nl','nb','da','fi','pl','tr','id','cs']
+T = {
+"A VIP guest has arrived! They want to see a {0} today. See Tasks.": ["Ein VIP-Gast ist da! Er möchte heute einen {0} sehen. Siehe Aufgaben.","Un visiteur VIP est arrivé ! Il veut voir un {0} aujourd'hui. Voir Tâches.","¡Ha llegado un visitante VIP! Quiere ver un {0} hoy. Mira Tareas.","È arrivato un ospite VIP! Vuole vedere un {0} oggi. Vedi Compiti.","Chegou um visitante VIP! Quer ver um {0} hoje. Vê Tarefas.","Er is een VIP-gast! Die wil vandaag een {0} zien. Zie Taken.","En VIP-gjest har kommet! Hen vil se en {0} i dag. Se Oppdrag.","En VIP-gæst er kommet! Gæsten vil se en {0} i dag. Se Opgaver.","VIP-vieras saapui! Hän haluaa nähdä tänään: {0}. Katso Tehtävät.","Przyszedł gość VIP! Chce dziś zobaczyć: {0}. Zobacz Zadania.","Bir VIP ziyaretçi geldi! Bugün bir {0} görmek istiyor. Görevler'e bak.","Tamu VIP datang! Dia ingin melihat {0} hari ini. Lihat Tugas.","Přišel VIP host! Chce dnes vidět: {0}. Viz Úkoly."],
+"Seen! Higher rating today": ["Gesehen! Heute bessere Bewertung","Vu ! Meilleure note aujourd'hui","¡Visto! Mejor valoración hoy","Visto! Valutazione più alta oggi","Visto! Avaliação maior hoje","Gezien! Hogere score vandaag","Sett! Høyere vurdering i dag","Set! Højere bedømmelse i dag","Nähty! Parempi arvio tänään","Widziany! Wyższa ocena dziś","Görüldü! Bugün puan daha yüksek","Terlihat! Rating lebih tinggi hari ini","Viděno! Dnes vyšší hodnocení"],
+"Tasks": ["Aufgaben","Tâches","Tareas","Compiti","Tarefas","Taken","Oppdrag","Opgaver","Tehtävät","Zadania","Görevler","Tugas","Úkoly"],
+"The VIP guest saw the {0}! Collect your reward in Tasks.": ["Der VIP-Gast hat den {0} gesehen! Hol dir die Belohnung bei Aufgaben.","Le visiteur VIP a vu le {0} ! Récupère ta récompense dans Tâches.","¡El visitante VIP vio el {0}! Recoge tu premio en Tareas.","L'ospite VIP ha visto il {0}! Ritira il premio in Compiti.","O visitante VIP viu o {0}! Recolhe o prémio em Tarefas.","De VIP-gast zag de {0}! Haal je beloning bij Taken.","VIP-gjesten fikk se {0}! Hent belønningen i Oppdrag.","VIP-gæsten så {0}! Hent belønningen i Opgaver.","VIP-vieras näki: {0}! Hae palkinto Tehtävistä.","Gość VIP zobaczył: {0}! Odbierz nagrodę w Zadaniach.","VIP ziyaretçi {0} gördü! Ödülünü Görevler'den al.","Tamu VIP sudah melihat {0}! Ambil hadiahmu di Tugas.","VIP host viděl: {0}! Vyzvedni si odměnu v Úkolech."],
+"VIP guest: wants to see a {0}": ["VIP-Gast: möchte einen {0} sehen","Visiteur VIP : veut voir un {0}","Visitante VIP: quiere ver un {0}","Ospite VIP: vuole vedere un {0}","Visitante VIP: quer ver um {0}","VIP-gast: wil een {0} zien","VIP-gjest: vil se en {0}","VIP-gæst: vil se en {0}","VIP-vieras haluaa nähdä: {0}","Gość VIP chce zobaczyć: {0}","VIP ziyaretçi: bir {0} görmek istiyor","Tamu VIP: ingin melihat {0}","VIP host chce vidět: {0}"],
+"{0} left · {1} amber + rating": ["noch {0} · {1} Bernstein + Bewertung","{0} restant · {1} ambre + note","quedan {0} · {1} ámbar + valoración","mancano {0} · {1} ambra + valutazione","faltam {0} · {1} âmbar + avaliação","nog {0} · {1} barnsteen + score","{0} igjen · {1} rav + vurdering","{0} tilbage · {1} rav + bedømmelse","{0} jäljellä · {1} meripihkaa + arvio","zostało {0} · {1} bursztynu + ocena","{0} kaldı · {1} kehribar + puan","sisa {0} · {1} amber + rating","zbývá {0} · {1} jantaru + hodnocení"],
+
+}
+for i, lang in enumerate(L):
+    p = f'js/i18n/{lang}.js'; s = open(p, encoding='utf8').read()
+    add = ''.join(f'\n  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v[i], ensure_ascii=False)},' for k, v in T.items() if json.dumps(k, ensure_ascii=False) + ':' not in s)
+    s = s.rstrip(); assert s.endswith('};'), p
+    s = s[:-2].rstrip() + add + '\n};\n'
+    open(p, 'w', encoding='utf8').write(s)
+print('ok', len(T))

@@ -18,7 +18,7 @@ import { offlineCapH, encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppe
 import { APP_STORE_ID, VERSION } from './config.js';
 import { parkFoto, delaFoto } from './foto.js';
 import { SITES, SITE_IDS, digLeft, digReady, hemNuCost } from './utgravning.js';
-import { quests, questDef, questProg, questDone, QUEST_AMBER, QUEST_BONUS } from './uppdrag.js';
+import { quests, questDef, questProg, questDone, QUEST_AMBER, QUEST_BONUS, vip, vipKvar, VIP_AMBER } from './uppdrag.js';
 
 const sexIcon = (d) => (d.sex === 'm' ? 'male' : 'female');
 const rarCol = (sp) => RARITY[SPECIES[sp].rar].col;
@@ -753,7 +753,7 @@ export function makeMenus(G) {
   DRAW.guest = (c, id) => {
     const g = sim().guests.find((q) => q.id === id);
     if (!g) { close(); return; }
-    const r = box(c, 240, 130, L(['Guest', 'Gäst']));
+    const r = box(c, 240, g.vip ? 152 : 130, L(['Guest', 'Gäst']));
     const rows = [[['Happy', 'Glad'], g.happy], [['Full', 'Mätt'], 1 - g.hunger], [['Not thirsty', 'Inte törstig'], 1 - g.thirst], [['Energy', 'Ork'], g.energy], [['Toilet', 'Toalett'], 1 - g.bladder]];
     rows.forEach(([n, v], i) => { const y = r.y + i * 12; text(c, L(n), r.x, y); bar(c, r.x + 80, y + 1, r.w - 84, v, happyColor(v), 6); });
     const regnar = sim().regn?.pa;
@@ -763,17 +763,28 @@ export function makeMenus(G) {
       : g.wet > 0.3 ? ['Brr, my clothes are still wet.', 'Brr, kläderna är fortfarande blöta.']
       : g.trash ? ['Where is a bin?', 'Var finns en soptunna?'] : g.hunger > 0.7 ? ['I am hungry!', 'Jag är hungrig!'] : g.thirst > 0.7 ? ['I am thirsty!', 'Jag är törstig!'] : g.bladder > 0.7 ? ['I need a toilet!', 'Jag måste på toa!'] : g.energy < 0.3 ? ['I need to sit down.', 'Jag måste sätta mig.'] : g.happy > 0.7 ? ['What a great park!', 'Vilken härlig park!'] : ['I want to see more dinosaurs.', 'Jag vill se fler dinosaurier.'];
     text(c, '«' + L(think) + '»', r.x, r.y + 66, { color: C.ink2 });
+    if (g.vip) { text(c, fit(L(['VIP guest: wants to see a {0}', 'VIP-gäst: vill se en {0}'], spName(g.vip)), r.w), r.x, r.y + 80, { color: C.ink }); button(c, r.x, r.y + r.h - 22, r.w, 20, L(['Tasks', 'Uppdrag']), () => M.show('quests'), { color: 'blue', icon: 'trophy', name: 'vip_uppdrag' }); }
   };
 
   // ========== PROGRESSIONEN ==========
   // ========== DAGENS UPPDRAG (rapportens del 24) ==========
   DRAW.quests = (c) => {
-    const s = S(), Q = quests(s);
+    const s = S(), Q = quests(s), V = vip(s), vy = V ? 40 : 0;
     Q.sett = true;
-    const r = box(c, 300, 150, L(['Today\'s tasks', 'Dagens uppdrag']));
-    text(c, fit(L(['New tasks every day. Each gives {0} amber.', 'Nya uppdrag varje dag. Varje ger {0} bärnsten.'], QUEST_AMBER), r.w), r.x, r.y, { color: C.ink2 });
+    const r = box(c, 300, 150 + vy, L(['Today\'s tasks', 'Dagens uppdrag']));
+    // VIP-gästens önskemål överst (rapport 2, r2s4)
+    if (V) {
+      nine(c, V.klar ? 'slot' : 'btn_yellow', r.x, r.y, r.w, 36);
+      img(c, dinoIcon(V.sp, null), r.x + 3, r.y + 4);
+      text(c, fit(L(['VIP guest: wants to see a {0}', 'VIP-gäst: vill se en {0}'], spName(V.sp)), r.w - 120), r.x + 32, r.y + 6, { color: C.ink });
+      text(c, fit(V.klar ? L(['Seen! Higher rating today', 'Sedd! Högre betyg i dag']) : L(['{0} left · {1} amber + rating', '{0} kvar · {1} bärnsten + betyg'], timeLeft(vipKvar()).replace(/ \d+s$/, ''), VIP_AMBER), r.w - 120), r.x + 32, r.y + 20, { color: C.ink2 });
+      if (V.hamtad) icon(c, 'check', r.x + r.w - 26, r.y + 10);
+      else if (V.klar) button(c, r.x + r.w - 84, r.y + 8, 80, 20, L(['Collect', 'Hämta']) + ' ' + VIP_AMBER + '◆', () => { V.hamtad = true; sim().give({ amber: VIP_AMBER }); play('cash'); G.st8('vip_hamtad'); }, { color: 'green', name: 'vip_hamta' });
+      else button(c, r.x + r.w - 84, r.y + 8, 80, 20, L(['Dino Book', 'Dinoboken']), () => M.show('book', V.sp), { color: 'blue', name: 'vip_bok' });
+    }
+    text(c, fit(L(['New tasks every day. Each gives {0} amber.', 'Nya uppdrag varje dag. Varje ger {0} bärnsten.'], QUEST_AMBER), r.w), r.x, r.y + vy, { color: C.ink2 });
     Q.list.forEach((q, i) => {
-      const d = questDef(q.id), y = r.y + 13 + i * 30, p = questProg(s, q), done = questDone(s, q);
+      const d = questDef(q.id), y = r.y + vy + 13 + i * 30, p = questProg(s, q), done = questDone(s, q);
       slot(c, r.x, y, r.w, 27);
       icon(c, d.icon, r.x + 3, y + 5);
       text(c, fit(L(d.n, num(q.mal)), r.w - 110), r.x + 22, y + 4, { color: q.hamtad ? C.ink2 : C.ink });
@@ -782,7 +793,7 @@ export function makeMenus(G) {
       if (q.hamtad) icon(c, 'check', r.x + r.w - 26, y + 5);
       else button(c, r.x + r.w - 84, y + 4, 80, 19, (done ? L(['Collect', 'Hämta']) : '') + ' ' + QUEST_AMBER + '◆', done ? () => { q.hamtad = true; sim().give({ amber: QUEST_AMBER }); play('cash'); G.st8('uppdrag', { id: q.id }); } : null, { color: done ? 'green' : 'yellow', disabled: !done, name: 'quest_' + i });
     });
-    const by = r.y + 13 + 3 * 30 + 2, alla = Q.list.every((q) => q.hamtad);
+    const by = r.y + vy + 13 + 3 * 30 + 2, alla = Q.list.every((q) => q.hamtad);
     icon(c, 'trophy', r.x + 3, by + 2);
     text(c, fit(L(['All three: bonus {0} amber', 'Alla tre: bonus {0} bärnsten'], QUEST_BONUS), r.w - 110), r.x + 22, by + 6, { color: C.ink });
     if (Q.bonus) icon(c, 'check', r.x + r.w - 26, by + 2);

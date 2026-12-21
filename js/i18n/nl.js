@@ -666,4 +666,10 @@ export default {
   "Night guard": "Nachtwaker",
   "Now: {0} h away": "Nu: {0} u weg",
   "The park earns for 4 h while you are away, 8 h with two.": "Het park verdient 4 u terwijl je weg bent, 8 u met twee.",
+  "A VIP guest has arrived! They want to see a {0} today. See Tasks.": "Er is een VIP-gast! Die wil vandaag een {0} zien. Zie Taken.",
+  "Seen! Higher rating today": "Gezien! Hogere score vandaag",
+  "Tasks": "Taken",
+  "The VIP guest saw the {0}! Collect your reward in Tasks.": "De VIP-gast zag de {0}! Haal je beloning bij Taken.",
+  "VIP guest: wants to see a {0}": "VIP-gast: wil een {0} zien",
+  "{0} left · {1} amber + rating": "nog {0} · {1} barnsteen + score",
 };

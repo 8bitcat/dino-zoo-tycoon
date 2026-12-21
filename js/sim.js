@@ -2,6 +2,7 @@
 // Allt som spelaren gör går genom sim.act(namn, ...args), så att en vän i samspelet kan skicka samma handlingar.
 // Sparfilen (s) innehåller bara det som ska sparas. Gäster och vandrare finns bara i minnet.
 import { makeDig } from './utgravning.js';
+import { vip, vipBonus } from './uppdrag.js';
 import {
   SPECIES, RARITY, RARITIES, NORMAL_SPECIES, FOODS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS,
   EGG_SHOP, WINTER_RAPTOR, EMBER_CHANCE, BOK_BARNSTEN, SPECIES_IDS, xpFor, MAX_LEVEL, START_LAND, DAILY,
@@ -84,7 +85,7 @@ export function makeSim(s, hooks = {}) {
   const L2 = (p, ...a) => (hooks.L ? hooks.L(p, ...a) : p[0]);
   const guests = [], walkers = [], shows = [];
   let showId = 1;
-  let gid = 1, spawnT = 0, envT = 0, secT = 0, rateT = 0;
+  let gid = 1, spawnT = 0, envT = 0, secT = 0, rateT = 0, vipT = 2;
   const env = new Map();       // inhägnadens id → { app, stats per art }
   // regnskuren (Carl 16 dec): bara i ens egen park (hooks.regnOk), inte på startskärmen eller hos en vän. Finns bara i minnet.
   const REGN_SEK = 45, REGN_FORST = 90, REGN_MELLAN = [240, 480];
@@ -714,7 +715,7 @@ export function makeSim(s, hooks = {}) {
     const clean = 1 - clamp(s.litter.length / (6 + guests.length * 0.25));
     const cnt = (k) => s.objs.filter((o) => o.k === k).length;
     const amen = clamp((cnt('kiosk_snack') * 14 + cnt('kiosk_drink') * 12 + cnt('kiosk_ice') * 10 + cnt('kiosk_gift') * 8 + cnt('bin') * 5 + cnt('bench') * 3 + cnt('bench_roof') * 4 + cnt('toilet') * 18 + cnt('fountain') * 6 + cnt('statue') * 6 + cnt('statue_gold') * 10) / Math.max(25, guests.length * 2.2));
-    const r = 1 + 4 * (0.32 * dinoScore + 0.18 * dinoHappy + 0.2 * gH + 0.15 * clean + 0.15 * amen);
+    const r = 1 + 4 * (0.32 * dinoScore + 0.18 * dinoHappy + 0.2 * gH + 0.15 * clean + 0.15 * amen) + vipBonus(s);   // VIP-önskemålet uppfyllt: en halv stjärna till i dag (r2s4)
     s.stats.rating = Math.round(clamp(r, 1, 5) * 2) / 2;
     s.stats.parts = { dinoScore, dinoHappy, gH, clean, amen };
     s.stats.guestsNow = guests.length;
@@ -844,6 +845,15 @@ export function makeSim(s, hooks = {}) {
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }
     // gäster
     spawnT -= dt;
+    // VIP-gästen (rapport 2, r2s4): kommer en gång om dagen och stannar tills önskemålet är uppfyllt eller dagen är slut
+    if ((vipT -= dt) <= 0) {
+      vipT = 3;
+      const V = vip(s), har = guests.find((g) => g.vip);
+      // (kommer också tillbaka efter en omstart, men säger bara till första gången)
+      if (V && !V.klar && !har && s.objs.some((o) => o.k === 'gate')) { spawnGuest(); const g = guests[guests.length - 1]; if (g) { g.vip = V.sp; g.maxVisits = 99; g.money += 100; if (!V.kom) { V.kom = true; emit('vipKom', V.sp); } } }
+      if (V?.klar && !V.sagt) { V.sagt = true; computeRating(); emit('vipKlar', V.sp); if (har) { har.happy = 1; har.maxVisits = har.visits + 2; bubble(har, 'heart', 4); } }
+      if (har && (!V || V.sp !== har.vip)) har.maxVisits = har.visits;   // ny dag: gästen går hem
+    }
     if (spawnT <= 0) { spawnT = 1.2 + rnd() * 1.6; if (guests.length < targetGuests() && s.objs.some((o) => o.k === 'gate')) spawnGuest(); }
     for (const g of guests) updateGuest(g, dt);
     for (let i = guests.length - 1; i >= 0; i--) if (guests[i].gone) guests.splice(i, 1);
