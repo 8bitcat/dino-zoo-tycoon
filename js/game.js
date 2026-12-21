@@ -389,7 +389,7 @@ export function makeGame(G, opts = {}) {
     text(c, fit(L(G0.n), w - rww - 32), L0 + 22, y + 8, { color: s.goalDone ? C.cream : C.ink });
     text(c, rw, L0 + w - 6, y + 8, { align: 'right', color: s.goalDone ? '#fff0a0' : C.ink2 });
     ui.named.set('goal', { x: L0, y, w, h: 22 });
-    ui.hit(L0, y, w, 22, () => { if (s.goalDone) { const r = sim.act('claimGoal'); if (r.ok) { const nx = GOALS[s.goalIdx]; G.reward(r.reward, L(['Goal reached!', 'Målet nått!']), nx ? L(['Next: {0}', 'Nästa: {0}'], L(nx.n)) : null, nx ? () => game.showGoal(nx) : null); } } else G.menus.show('progress'); });
+    ui.hit(L0, y, w, 22, () => { if (s.goalDone) { const r = sim.act('claimGoal'); if (r.ok) { G.guideEvent?.('goal_claim'); const nx = GOALS[s.goalIdx]; G.reward(r.reward, L(['Goal reached!', 'Målet nått!']), nx ? L(['Next: {0}', 'Nästa: {0}'], L(nx.n)) : null, nx ? () => game.showGoal(nx) : null); } } else G.menus.show('progress'); });
   }
   const rewardText = (r) => [r.cash ? '+' + num(r.cash) + '¤' : '', r.amber ? '+' + r.amber + '◆' : '', r.egg ? '+🥚' : ''].filter(Boolean).join(' ').replace('🥚', L(['egg', 'ägg']));
   game.rewardText = rewardText;

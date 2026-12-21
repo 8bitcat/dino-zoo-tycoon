@@ -142,6 +142,7 @@ const G = {
     if (ev === 'nestEgg') { play('kvitter'); G.game?.toast(a.mut ? L(['A mutant egg in the nest! Tap the nest to collect it.', 'Ett mutantägg i boet! Tryck på boet för att plocka det.']) : L(['A nest has an egg! Tap the nest to collect it.', 'Ett bo har ett ägg! Tryck på boet för att plocka det.'])); if (a.mut) G.st8('mutantagg_bo'); }
     if (ev === 'goal') { play('star'); G.game?.afterBuild?.(L(['Goal reached – tap the goal bar for your reward!', 'Målet nått – tryck på målraden för belöningen!'])); }
     if (ev === 'researched') { G.game?.toast(a.egg ? L(['Research done – a {0} egg is in the hatchery!', 'Forskningen klar – ett {0}-ägg ligger i kläckeriet!'], L(SPECIES[a.egg].n)) : L(['Research done: {0}', 'Forskningen klar: {0}'], L(a.n))); G.st8('forskning'); }
+    if (ev === 'diet') G.guideEvent?.(a.ok ? 'diet_ok' : 'diet_no:' + L(SPECIES[a.sp].n));
     if (ev === 'diet') { G.game?.toast(a.ok ? L(['Yum! {0} eats {1}.', 'Mums! {0} äter {1}.'], L(SPECIES[a.sp].n), L(FOODS[a.food].n).toLowerCase()) : L(['{0} sniffs it and walks away. Try another food!', '{0} nosar och går därifrån. Prova en annan mat!'], L(SPECIES[a.sp].n))); }
     if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
     // matningsshowen (rapportens del 28)
