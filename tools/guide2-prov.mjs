@@ -8,6 +8,7 @@ import { startServer } from './serve.mjs';
 const LANG = process.argv[2] || 'sv';
 const [VW, VH] = (process.argv[3] || '844x390').split('x').map(Number);
 const OUT = 'tools/prov/ux'; fs.mkdirSync(OUT, { recursive: true });
+for (const f of fs.readdirSync(OUT)) if (f.startsWith(`guide2-${process.argv[2] || 'sv'}-`)) fs.rmSync(`${OUT}/${f}`);
 const PORT = 9600 + Math.floor(Math.random() * 90);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = await startServer(PORT);
@@ -38,7 +39,7 @@ for (; varv < 140; varv++) {
   const g = await ev(() => { const gd = window.__dz.guide, G = window.__dz.G; return { a: gd.active, i: gd.i, free: gd.free, wrong: gd.wrong, open: G.menus.open, mode: G.game?.mode }; });
   if (!g.a) break;
   steg[g.i + 1] = (steg[g.i + 1] || 0) + 1;
-  if (steg[g.i + 1] > 30) { console.log('FASTNADE i steg', g.i + 1, JSON.stringify(g)); break; }
+  if (steg[g.i + 1] > 50) { console.log('FASTNADE i steg', g.i + 1, JSON.stringify(g)); break; }
   if (['notis', 'reward', 'level', 'offline'].includes(g.open)) { await ev(() => window.__dz.G.menus.closeAll()); await sleep(300); continue; }
   if (g.open === 'hatch') { for (let k = 0; k < 3; k++) { await page.mouse.click(VW / 2, VH / 2); await sleep(380); } await sleep(1400); if (!(await tap('hatch_home', 700))) await ev(() => window.__dz.G.menus.closeAll()); continue; }
   let tgt = null;

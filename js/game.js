@@ -39,7 +39,10 @@ export function makeGame(G, opts = {}) {
   game.wheel = (dy) => game.zoom(dy < 0 ? 1 : -1);
 
   // ---------- meddelanden ----------
-  game.toast = (m, life = 2.6) => { const str = Array.isArray(m) ? L(m) : String(m); toasts = toasts.filter((x) => x.s !== str); toasts.push({ s: str, life }); if (toasts.length > 3) toasts.shift(); };
+  game.toast = (m, life = 2.6, o = {}) => { const str = Array.isArray(m) ? L(m) : String(m); toasts = toasts.filter((x) => x.s !== str); toasts.push({ s: str, life, ...o }); if (toasts.length > 3) toasts.shift(); };
+  // målraden blinkar när ett mål är nått, och lappen pekar på den (rapport 2, r2m2)
+  let goalFlash = 0, goalMsg = null;
+  game.goalReached = (m) => { goalFlash = -1; goalMsg = m; if (mode === 'build') { if (!later.includes(m)) later.push(m); } else game.toast(m, 4, { pil: 'goal' }); };
   game.pop = (p) => pops.push({ ...p, life: 1.4 });
   // byggpuffen (rapportens del 18): dammoln vid foten och kostnaden som flyger upp
   let puffs = [];
@@ -66,7 +69,7 @@ export function makeGame(G, opts = {}) {
   // lappar som väntar tills byggläget stängs (t.ex. «Målet nått», som annars täcker verktygen)
   let later = [];
   game.afterBuild = (m) => { if (mode === 'build') { if (!later.includes(m)) later.push(m); } else game.toast(m); };
-  game.setMode = (m) => { mode = m; tool = null; ghost = null; drag = null; sugg = null; if (m === 'build') G.guideEvent?.('build_open'); else { later.forEach((x) => game.toast(x, 4)); later = []; } };
+  game.setMode = (m) => { mode = m; tool = null; ghost = null; drag = null; sugg = null; if (m === 'build') G.guideEvent?.('build_open'); else { later.forEach((x) => game.toast(x, 4, x === goalMsg ? { pil: 'goal' } : {})); later = []; } };
   game.setTool = (k) => { tool = tool === k ? null : k; ghost = null; G.guideEvent?.('tool:' + k); };
   game.setTab = (t) => { tab = t; tool = null; };
   function toolCost(k) { return k === 'enclosure' ? null : k?.startsWith('ter_') ? 5 : BUILD[k]?.cost; }
@@ -373,6 +376,12 @@ export function makeGame(G, opts = {}) {
       const lines = wrap(m.s, ui.W - 110).slice(0, 3), w0 = Math.min(ui.W - 90, Math.max(...lines.map((l) => tw(l))) + 16), h0 = lines.length * 10 + 5;
       nine(c, 'tooltip', (ui.W - w0) >> 1, ty - h0 + 1, w0, h0);
       lines.forEach((l, k) => text(c, l, ui.W >> 1, ty - h0 + 5 + k * 10, { align: 'center', color: C.ink }));
+      // pil ned mot målraden från den nedersta lappen
+      if (m.pil === 'goal' && i === toasts.length - 1 && mode !== 'build') {
+        const tx0 = (ui.W - w0) >> 1, gx = Math.max(tx0 + 8, Math.min(tx0 + w0 - 8, ui.safeL + 4 + 60)), bob = Math.round(Math.abs(Math.sin(ui.t * 5)));
+        c.fillStyle = '#2a1c1e'; for (let k = 0; k < 4; k++) c.fillRect(gx - 4 + k, ty + 1 + k + bob, 9 - 2 * k, 1);
+        c.fillStyle = '#f6d050'; for (let k = 0; k < 3; k++) c.fillRect(gx - 3 + k, ty + 1 + k + bob, 7 - 2 * k, 1);
+      }
       ty -= h0 + 2;
     }
     toasts = toasts.filter((m) => m.life > 0);
@@ -383,6 +392,9 @@ export function makeGame(G, opts = {}) {
     const y = ui.H - 26 - ui.safeB;
     if (!G0) { nine(c, 'panel', L0, y, w, 22); text(c, fit(L(['Every goal done! Hatch them all.', 'Alla mål klara! Kläck alla arter.']), w - 12), L0 + 6, y + 8); return; }
     nine(c, s.goalDone ? 'btn_green' : 'panel', L0, y, w, 22);
+    // blinkar en gång (två korta blixtar) första gången målraden syns efter att målet nåtts
+    if (goalFlash === -1) goalFlash = ui.t;
+    if (goalFlash > 0 && s.goalDone) { const ft = ui.t - goalFlash; if (ft < 1.2 && Math.floor(ft * 5) % 2 === 0) { c.fillStyle = 'rgba(255,248,236,0.55)'; c.fillRect(L0 + 2, y + 2, w - 4, 18); } else if (ft >= 1.2) goalFlash = 0; }
     icon(c, s.goalDone ? 'trophy' : 'flag', L0 + 4, y + 3);
     // hur långt man kommit (t.ex. 2/3 soptunnor), när målet har en räknare
     const pr = !s.goalDone && G0.prog ? G0.prog(s) : null;

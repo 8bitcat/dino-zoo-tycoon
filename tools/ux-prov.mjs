@@ -95,6 +95,11 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     console.log(W, 'hemmet-knappen:', JSON.stringify(r)); if (r.mode !== 'build' || r.tool !== 'ter_sand') { fel++; console.log('FEL: fel verktyg'); }
     await shot('hem-bygg'); await ev(() => window.__dz.G.game.setMode('play'));
   }
+  // ---- målet nått (rapport 2, r2m2): lappen pekar på målraden och målraden blinkar ----
+  if (want('malpil')) {
+    await closeAll(); await ev(() => { const G = window.__dz.G; G.game.setMode('play'); G.s.goalDone = true; G.game.goalReached('Målet nått – tryck på målraden för belöningen!'); });
+    await sleep(150); await shot('malpil-1'); await sleep(250); await shot('malpil-2');
+  }
   // ---- kläckscenen (rapport 2, r2u7): knappen ska ligga ovanför hemlinjen ----
   if (want('klack')) {
     await closeAll();
