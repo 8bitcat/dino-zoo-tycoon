@@ -1,0 +1,20 @@
+// Prov (r2p1): stats8 v2 skickar till stats.8bitcat.io med händelser och fält. ?stats8=1 slår på det lokalt.
+import { chromium } from 'playwright';
+import { startServer } from '../serve.mjs';
+import { bygg } from '../visningspark.mjs';
+const PORT = 9700 + Math.floor(Math.random() * 90), fanga = [];
+const srv = await startServer(PORT); const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 844, height: 390 } });
+await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); localStorage.setItem('dinozoo.guide', '{"done":true}'); });
+await p.route('https://stats.8bitcat.io/**', (r) => { try { fanga.push(JSON.parse(r.request().postData() || '{}')); } catch { fanga.push(r.request().url()); } r.fulfill({ status: 204, body: '' }); });
+await p.route(/^https?:\/\/(?!127\.0\.0\.1|stats\.8bitcat)/, (r) => r.abort());
+await p.goto(`http://127.0.0.1:${PORT}/index.html?stats8=1&vinter=0&eld=0`);
+await p.waitForFunction(() => window.__dz?.scene === 'start');
+await p.evaluate(bygg); await p.evaluate(() => window.__dz.G.play());
+await p.evaluate(() => window.__dz.G.openShop());
+await p.waitForTimeout(4000);
+const h = fanga.flatMap((x) => x?.h || []);
+console.log('anrop', fanga.length, 'kanal', fanga[0]?.k ?? fanga[0]?.c, JSON.stringify(h).slice(0, 400));
+const ok = h.some((e) => e?.n === 'butik_oppnad' && e.plats === 'park');
+console.log(ok ? '✓ v2 skickar butik_oppnad med plats' : '✗ ingen butik_oppnad med plats');
+await b.close(); srv.close(); process.exit(ok ? 0 : 1);

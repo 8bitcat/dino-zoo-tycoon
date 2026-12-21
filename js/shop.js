@@ -9,8 +9,8 @@ const consumable = (k) => !PRODUCTS[k]?.once;
 const TEST = (() => { try { return new URLSearchParams(location.search).has('testkop'); } catch { return false; } })();
 const plug = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.NativePurchases || null : null; } catch { return null; } };
 export const canBuy = () => !!plug() || TEST;
-const prices = {};
-const st8 = (h, x) => { try { window.stats8?.h(h, x); } catch { /* ingen statistik */ } };
+const prices = {}, belopp = {};                         // priset som text och som tal + valuta (till statistiken)
+const S8 = (f, ...a) => { try { window.stats8?.[f]?.(...a); } catch { /* ingen statistik */ } };
 let kopPagar = false;                                    // ett köp via buy() pågår (statistiken räknar det där)
 export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
 // ett nytt köp som App Store inte har gett ut än (t.ex. under granskning) visas inte i appen, så att ingen trycker
@@ -32,23 +32,27 @@ function book(tx) {
 }
 
 // → 'ok' | 'cancel' | 'pending' | 'error' | 'web' | 'owned'
-export async function buy(k) {
+// plats = var köpknappen satt (erbjudande_start, klackeri …); utan plats räknas platsen från senaste stats8.butik()
+const kopt = (k, plats) => S8('kop', k, belopp[k]?.[0], belopp[k]?.[1], plats);
+export async function buy(k, plats) {
   const p = PRODUCTS[k];
   if (!p) return 'error';
   if (p.once && kop.own[k]) return 'owned';
   const NP = plug();
-  if (!NP) { if (TEST) { grantProduct(k); st8('kop', { produkt: k }); return 'ok'; } return 'web'; }
+  if (!NP) { if (TEST) { S8('kopStart', k, plats); grantProduct(k); kopt(k, plats); return 'ok'; } return 'web'; }
   kopPagar = true;
-  st8('kop_paborjat', { produkt: k });
+  S8('kopStart', k, plats);
   try {
     const tx = await NP.purchaseProduct({ productIdentifier: PFX + k, productType: 'inapp', quantity: 1, isConsumable: consumable(k) });
     if (!book(tx) && !tx?.transactionId) grantProduct(k);
-    st8('kop', { produkt: k });
+    kopt(k, plats);
     return 'ok';
   } catch (e) {
     const m = String(e?.message || e || '');
     const r = /pending|deferred/i.test(m) ? 'pending' : /cancel/i.test(m) ? 'cancel' : 'error';
-    st8(r === 'cancel' ? 'kop_avbrutet' : r === 'pending' ? 'kop_vantar' : 'kop_fel', { produkt: k });
+    if (r === 'cancel') S8('kopAvbrutet', k, plats, 'avbrot');
+    else if (r === 'pending') S8('kopVantar', k, plats);
+    else S8('kopFel', k, plats, m.slice(0, 80));
     return r;
   } finally { kopPagar = false; }
 }
@@ -61,6 +65,7 @@ export async function restore(quiet = false) {
     const r = await NP.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true });
     let n = 0;
     for (const tx of r?.purchases || []) if (!consumable(String(tx.productIdentifier || '').slice(PFX.length)) && book(tx)) n++;
+    if (!quiet) S8('aterstall', n);
     return n;
   } catch { return 'error'; }
 }
@@ -68,9 +73,9 @@ export async function restore(quiet = false) {
 export function startShop(onBought) {
   const NP = plug();
   if (!NP) return;
-  try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) st8('kop', { produkt: k }); onBought?.(k); } }); } catch { /* ok */ }
+  try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) kopt(k, 'senare'); onBought?.(k); } }); } catch { /* ok */ }
   NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp' })
-    .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (PRODUCTS[k] && pr.priceString) prices[k] = pr.priceString; } prisKlar = Object.keys(prices).length > 0; onBought?.(null); })
+    .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (PRODUCTS[k] && pr.priceString) { prices[k] = pr.priceString; if (typeof pr.price === 'number') belopp[k] = [pr.price, pr.currencyCode]; } } prisKlar = Object.keys(prices).length > 0; onBought?.(null); })
     .catch(() => {});
   setTimeout(() => { restore(true).then((n) => { if (n > 0) onBought?.(null); }).catch(() => {}); }, 3000);
 }

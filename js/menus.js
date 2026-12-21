@@ -33,11 +33,12 @@ export function makeMenus(G) {
   M.lets = () => LIVE.has(M.open);
   M.is = (n) => M.open === n;
   M.show = (name, arg = null) => {
+    // butiken: varifrån den öppnades (park, hatchery_eggs, book_eggs, pause …) – till köpstatistiken
+    if (name === 'shop' && M.open !== 'shop') { try { window.stats8?.butik((M.open || (G.sceneName === 'game' ? 'park' : G.sceneName || 'start')) + (arg ? '_' + arg : '')); } catch { /* ingen statistik */ } }
     if (M.open && M.open !== name) M.stack.push([M.open, M.arg]);
     M.open = name; M.arg = arg; M.t = 0; ui.resetScroll(name);
     play('open');
     G.guideEvent?.('open:' + name);
-    if (name === 'shop') G.st8('butik_oppnad');
   };
   M.hide = () => { const prev = M.stack.pop(); if (prev && prev[0] !== M.open) { M.open = prev[0]; M.arg = prev[1]; } else { M.open = null; M.arg = null; M.stack = []; } G.guideEvent?.('close'); };
   M.closeAll = () => { M.open = null; M.arg = null; M.stack = []; };
@@ -126,7 +127,7 @@ export function makeMenus(G) {
     // inte under guiden (rapport 2, r2u4): spelaren har spelat i 20 sekunder och vet inte vad en kläckare är
     if (eggs.length && s.incub.slice(0, n).every(Boolean) && !owns('klackare') && !owns('allt') && G.guide?.isDone?.() !== false) {
       const lb = L(['+1 incubator', '+1 kläckare']) + ' · ' + priceText('klackare'), bw = tw(lb) + 30;
-      button(c, r.x + r.w - 100 - bw, y2 - 4, bw, 18, lb, () => { G.st8('erbjudande_klackare_tryck'); buy('klackare'); }, { icon: 'hatchery', color: 'green', name: 'kop_klackare' });
+      button(c, r.x + r.w - 100 - bw, y2 - 4, bw, 18, lb, () => { G.st8('erbjudande_klackare_tryck'); buy('klackare', 'klackeri'); }, { icon: 'hatchery', color: 'green', name: 'kop_klackare' });
       if (!M.klackVisad) { M.klackVisad = 1; G.st8('erbjudande_klackare'); }
     }
     // dinosaurier som väntar på en inhägnad
@@ -620,11 +621,11 @@ export function makeMenus(G) {
     button(c, r.x, yb, 110, 18, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); G.toast(n === 'web' ? L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']) : n === 'error' ? L(['Could not reach the App Store', 'Kom inte åt App Store']) : L(['{0} purchases restored', '{0} köp återställda'], n)); }, { color: 'blue' });
     text(c, fit(L(['One-time purchases – no subscriptions. Purchases follow your Apple account.', 'Engångsköp – inga prenumerationer. Köpen följer ditt Apple-konto.']), r.w - 116), r.x + 116, yb + 5, { color: C.ink2 });
   };
-  function shopBtn(c, k, x, y, w, h) {
+  function shopBtn(c, k, x, y, w, h, plats) {
     const p = PRODUCTS[k];
     if (p.once && owns(k)) { const ol = L(['✓ Owned', '✓ Upplåst']), ob = tw(ol, true) <= w - 8; button(c, x, y, w, h, ob ? ol : fit(ol, w - 6), null, { color: 'yellow', disabled: true, big: ob }); return; }
     button(c, x, y, w, h, priceText(k), async () => {
-      const r = await buy(k);
+      const r = await buy(k, plats);
       if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
       else if (r === 'web') G.toast(L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']));
       else if (r === 'pending') G.toast(L(['The purchase is waiting for approval', 'Köpet väntar på godkännande']));
@@ -1027,7 +1028,7 @@ export function makeMenus(G) {
     text(c, L(p.n), r.x + 24, r.y + 4, { big: true });
     para(c, L(p.d), r.x + 24, r.y + 18, r.w - 24);
     text(c, L(['Only once – much more than anything else in the shop.', 'Bara en gång – mycket mer värt än allt annat i butiken.']), r.x, r.y + 52, { color: C.ink2 });
-    shopBtn(c, 'starter', r.x + r.w - 100, r.y + r.h - 24, 100, 22);
+    shopBtn(c, 'starter', r.x + r.w - 100, r.y + r.h - 24, 100, 22, 'erbjudande_start');
     button(c, r.x, r.y + r.h - 24, 90, 22, L(['Later', 'Senare']), () => M.hide());
   };
 
