@@ -101,3 +101,4 @@
 - 2026-12-21 Rapport 2, r2a7: konfetti i artens färger vid sällsynt och uppåt, skak och två extra strålar vid legendarisk. Film: legend.
 - 2026-12-21 Rapport 2, r2a8: gäster bygger snögubbar och gör snöänglar vid vägen 1 dec–6 jan. Film: sno.
 - 2026-12-21 Rapport 2, r2a9: stora dinosaurier (storlek 4–5) lyfter huvudet och gapar när de vrålar, med ljudbågar vid gapet. Gäster inom 6 rutor hoppar till och får ett !. Film: vral.
+- 2026-12-21 Släppt som självuppdatering 1.2.0 (r2a1–r2a9, 1549659). version.json kontrollerad. Prov: sim-prov, spel-prov, samspel-prov, anim-prov, regn-prov, ux-prov klack/malpil, ungar.mjs, i18n-check (inga nya texter). Film: vral, klack, mutant, safari, kvall, legend, sno.
