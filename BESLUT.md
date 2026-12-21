@@ -92,3 +92,12 @@
 - 2026-12-21 Rapport 2, r2m1: inhägnaden visar knappen «Hemmet: måla sand · Öken» när hemmet är under hälften. Den öppnar byggläget med rätt mark och flyttar kameran dit. Rött ! på kartan tills hemmet är halvfullt (efter guiden). Prov: ux-prov hem.
 - 2026-12-21 Rapport 2, r2m2: målraden blinkar två gånger när ett mål nås, och lappen «Målet nått» har en pil ned mot målraden. Prov: ux-prov malpil.
 - 2026-12-21 Släppt som självuppdatering 1.1.9 (r2u1–r2u8, r2m1–r2m2, b7cc37e). version.json kontrollerad. Prov: guide2-prov (sv, de, 932), ux-prov butik/hem/klack/malpil/personal/rymning/bygg (sv, de), spel-prov, sim-prov, samspel-prov, regn-prov (ett slumpfel, sedan 2 av 2 godkända), i18n-check.
+- 2026-12-21 Rapport 2, r2a1: nivålappen väntar tills kläckscenen är stängd, så den hamnar inte bakom ägget. Film: klack.
+- 2026-12-21 Rapport 2, r2a2: mutationsungen får ett glöd i mutationens färg och en kontur runt kroppen i kläckscenen. Rekommenderat val: ungen ritas inte dubbelt så stor, eftersom det skulle blanda pixelstorlekar (pixelstilens regel). Film: mutant.
+- 2026-12-21 Rapport 2, r2a3: safarijeepen har en flagga på en hög stång och kör förbi gäster i stället för igenom dem. Gästerna går i ett bredare fält på vägen. Film: safari, gaster.
+- 2026-12-21 Rapport 2, r2a4: dinosaurierna håller en kroppsbredd isär när de går och vilar (överlapp 10,7 % → 4,6 %, tools/prov/dino-avstand.mjs).
+- 2026-12-21 Rapport 2, r2a5: lyktor och kiosker lyser starkare och varmare på kvällen när marken är snö. Film: kvall.
+- 2026-12-21 Rapport 2, r2a6: ungar går efter mamma och lägger sig bredvid när hon sover (tools/prov/ungar.mjs: medelavstånd 21–25 px).
+- 2026-12-21 Rapport 2, r2a7: konfetti i artens färger vid sällsynt och uppåt, skak och två extra strålar vid legendarisk. Film: legend.
+- 2026-12-21 Rapport 2, r2a8: gäster bygger snögubbar och gör snöänglar vid vägen 1 dec–6 jan. Film: sno.
+- 2026-12-21 Rapport 2, r2a9: stora dinosaurier (storlek 4–5) lyfter huvudet och gapar när de vrålar, med ljudbågar vid gapet. Gäster inom 6 rutor hoppar till och får ett !. Film: vral.
