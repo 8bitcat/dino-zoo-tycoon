@@ -1,4 +1,5 @@
 // Spelskärmen: kameran över parken, HUD:en, byggläget och tryck på kartan. Rutorna (paneler) ligger i menus.js.
+import { digOpen, digReady, SITES } from './utgravning.js';
 import { ui, C, text, tw, fit, wrap, button, iconButton, icon, nine, bar, stars, panel, slot } from './gui.js';
 import { L, num, lower } from './i18n.js';
 import { BUILD, BUILD_TABS, FENCES, TERRAIN, GOALS, SPECIES, xpFor, MAX_LEVEL, MAP_W, MAP_H } from './data.js';
@@ -352,9 +353,16 @@ export function makeGame(G, opts = {}) {
       [sim.speed > 1 ? 'speed' : 'play', () => { sim.speed = sim.speed > 1 ? 1 : 2; }, { name: 'btn_speed', active: sim.speed > 1, label: sim.speed > 1 ? '2×' : L(['hud|Speed', 'Fart']) }],
       // dagens uppdrag visas efter guiden (rapportens del 24)
       ...(G.guide?.isDone?.() ? [['trophy', () => G.menus.show('quests'), { name: 'btn_quests', dot: questDot(s), label: L(['hud|Tasks', 'Uppdrag']), labelMax: 40 }]] : []),
+      // utgrävningarna från nivå 4 (rapport 2, r2s1)
+      ...(digOpen(s) && G.guide?.isDone?.() ? [['dig', () => G.menus.show('dig'), { name: 'btn_dig', dot: !s.dig || digReady(s), label: L(['hud|Dig', 'Gräv']) }]] : []),
     ];
     row2.forEach(([ic, f, o], i) => iconButton(c, R0 - 2 * bs - gap, 3 + i * pitch, bs, ic, f, { ...o, labelAlign: 'right' }));
     drawAlarm(c, L0);
+    // utgrävningarna: säg till en gång när de öppnar och när teamet är hemma (rapport 2, r2s1)
+    if (digOpen(s) && G.guide?.isDone?.() && !G.menus.open) {
+      if (!s.digSeen) { s.digSeen = 1; game.toast(['New: dig sites! Tap Dig and send a team.', 'Nytt: utgrävningar! Tryck på Gräv och skicka ett team.'], 5); }
+      else if (s.dig && !s.dig.told && digReady(s)) { s.dig.told = 1; game.toast(L(['The dig team is back from {0}! Tap Dig.', 'Grävteamet är tillbaka från {0}! Tryck på Gräv.'], L(SITES[s.dig.site].n)), 5); }
+    }
     // nästa mål längst ner till vänster
     if (mode !== 'build') drawGoal(c, L0);
     else drawBuild(c, L0, R0 - 2 * bs - 2 * gap);

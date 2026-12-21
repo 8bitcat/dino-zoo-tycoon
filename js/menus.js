@@ -16,6 +16,7 @@ import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
 import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
 import { APP_STORE_ID, VERSION } from './config.js';
 import { parkFoto, delaFoto } from './foto.js';
+import { SITES, SITE_IDS, digLeft, digReady, hemNuCost } from './utgravning.js';
 import { quests, questDef, questProg, questDone, QUEST_AMBER, QUEST_BONUS } from './uppdrag.js';
 
 const sexIcon = (d) => (d.sex === 'm' ? 'male' : 'female');
@@ -26,7 +27,7 @@ export function makeMenus(G) {
   const M = { open: null, arg: null, stack: [], t: 0 };
   const sim = () => G.sim, S = () => G.s;
   // rutor där parken får fortsätta leva bakom
-  const LIVE = new Set(['enc', 'dino', 'hatchery', 'obj', 'guest', 'park', 'staff', 'research', 'progress', 'book']);
+  const LIVE = new Set(['dig', 'enc', 'dino', 'hatchery', 'obj', 'guest', 'park', 'staff', 'research', 'progress', 'book']);
   M.lets = () => LIVE.has(M.open);
   M.is = (n) => M.open === n;
   M.show = (name, arg = null) => {
@@ -61,7 +62,7 @@ export function makeMenus(G) {
 
   // ---------- belöningar ----------
   G.reward = (r, title, sub, go) => M.show('reward', { r, title, sub, go });
-  const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.egg ? ['egg', eggName(r.egg)] : null].filter(Boolean);
+  const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.rp ? ['research', '+' + num(r.rp)] : null, r.egg ? ['egg', eggName(r.egg)] : null].filter(Boolean);
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
   const DRAW = {};
@@ -879,6 +880,43 @@ export function makeMenus(G) {
   };
 
   // ========== SMÅ RUTOR ==========
+  // ========== UTGRÄVNINGAR (rapport 2, r2s1) ==========
+  const FYND = { research: ['Research', 'Forskning'], egg: ['Eggs', 'Ägg'], amber: ['Amber', 'Bärnsten'] };
+  DRAW.dig = (c) => {
+    const s = S(), ute = s.dig, klar = digReady(s);
+    const r = box(c, 420, 180, L(['Dig sites', 'Utgrävningar']));
+    text(c, fit(L(['Send a team to dig. It comes back even if you close the game.', 'Skicka ett team att gräva. Det kommer tillbaka även om du stänger spelet.']), r.w), r.x, r.y, { color: C.ink2 });
+    const cw = Math.floor((r.w - 8) / 3), ch = 96, y = r.y + 12;
+    SITE_IDS.forEach((id, i) => {
+      const P = SITES[id], x = r.x + i * (cw + 4), har = ute?.site === id;
+      slot(c, x, y, cw, ch);
+      icon(c, P.ter, x + cw - 20, y + 4);
+      text(c, fit(L(P.n), cw - 26), x + 5, y + 6, { big: true });
+      text(c, L(['{0} h away', '{0} h borta'], P.h), x + 5, y + 21, { color: C.ink2 });
+      text(c, L(['Finds:', 'Hittar:']), x + 5, y + 33, { color: C.ink2 });
+      P.finds.split(' ').forEach((f, j) => { icon(c, f, x + 4 + j * 18, y + 42); });
+      text(c, fit(P.finds.split(' ').map((f) => lower(L(FYND[f]))).join(', '), cw - 8), x + 5, y + 61, { color: C.ink2 });
+      if (har) text(c, fit(klar ? L(['The team is back!', 'Teamet är hemma!']) : L(['The team is digging here', 'Teamet gräver här']), cw - 8), x + cw / 2, y + ch - 18, { align: 'center', color: klar ? C.green2 : C.ink });
+      else button(c, x + 4, y + ch - 26, cw - 8, 22, L(['Send', 'Skicka']) + ' · ' + num(P.cost), () => { const q = sim().act('digSend', id); if (!q.ok && q.money) G.openShop?.('cash'); }, { icon: 'coin', color: ute ? 'yellow' : 'green', disabled: !!ute || s.cash < P.cost, name: 'dig_' + id });
+    });
+    // teamets läge
+    const y2 = y + ch + 8;
+    if (ute && klar) {
+      button(c, r.x + r.w / 2 - 80, y2 + 4, 160, 26, L(['Open the finds', 'Öppna fynden']), () => {
+        const q = sim().act('digClaim'); if (q.ok) { G.st8?.('grav_hem', { plats: q.site }); M.hide(); G.reward(q.r, ['The dig team is back!', 'Grävteamet är tillbaka!'], SITES[q.site].n); }
+      }, { color: 'green', icon: 'gift', name: 'dig_claim' });
+    } else if (ute) {
+      const left = digLeft(s);
+      text(c, L(['The team is digging in {0}', 'Teamet gräver i {0}'], L(SITES[ute.site].n)), r.x, y2, { big: true });
+      bar(c, r.x, y2 + 16, r.w - 140, 1 - left / ute.dur, C.gold, 6);
+      text(c, timeLeft(left), r.x, y2 + 26);
+      text(c, fit(L(['Home now:', 'Hem nu:']), 60), r.x + r.w - 128, y2 + 18, { color: C.ink2 });
+      button(c, r.x + r.w - 64, y2 + 10, 64, 24, String(hemNuCost(s)), () => { const q = sim().act('digHome'); if (!q.ok && q.amber) G.openShop('amber2'); }, { icon: 'amber', color: 'blue', name: 'dig_home' });
+    } else {
+      text(c, fit(L(['Pick a dig site. You get a notification when the team is back.', 'Välj en plats. Du får en notis när teamet är hemma.']), r.w), r.x, y2 + 6, { color: C.ink2 });
+      if (s.digN) text(c, L(['Digs so far: {0}', 'Utgrävningar hittills: {0}'], s.digN), r.x, y2 + 20, { color: C.ink2 });
+    }
+  };
   DRAW.reward = (c, a) => {
     const lines = rewardLines(a.r);
     const r = box(c, 240, 76 + lines.length * 20, a.title ? L(a.title) : L(['Reward', 'Belöning']), null);

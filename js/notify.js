@@ -13,7 +13,7 @@ const TESTN = (() => { try { return new URLSearchParams(location.search).has('te
 const LN = () => plugins().LocalNotifications || (TESTN ? { checkPermissions: async () => ({ display: 'prompt' }), requestPermissions: async () => ({ display: 'granted' }) } : null);
 const PN = () => plugins().PushNotifications || null;
 const H = 3600000, DAY = 24 * H;
-const IDS = { egg1: 501, egg2: 502, egg3: 503, egg4: 504, streak: 510, tomorrow: 511, back3: 512 };
+const IDS = { egg1: 501, egg2: 502, egg3: 503, egg4: 504, streak: 510, tomorrow: 511, back3: 512, dig: 520 };
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 function read() { try { return { asked: false, token: '', ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { asked: false, token: '' }; } }
 const N = read();
@@ -36,6 +36,8 @@ export function plan(save, now = Date.now()) {
   if (!save) return out;
   // äggen som kläcks
   (save.incub || []).forEach((x, i) => { if (x && i < 4) { const done = x.t0 + x.dur; if (done > now + 60000) out.push({ id: IDS['egg' + (i + 1)], prio: 0, t: done, body: L(['An egg is ready to hatch! What will it be?', 'Ett ägg är redo att kläckas! Vad blir det?']), noShift: true }); } });
+  // grävteamet är hemma (rapport 2, r2s1); på natten flyttas notisen till morgonen
+  if (save.dig && !save.dig.told) { const done = save.dig.t0 + save.dig.dur; if (done > now + 60000) out.push({ id: IDS.dig, prio: 0, t: allowed(done), body: L(['Your dig team is back with finds! What did they dig up?', 'Grävteamet är tillbaka med fynd! Vad hittade de?']), noShift: true }); }
   const st = streakNow(now);
   if (!giftReady(now) && st >= 2) out.push({ id: IDS.streak, prio: 1, t: at(1, 18, 30), body: L(['Keep your streak alive: {0} days in a row!', 'Håll sviten vid liv: {0} dagar i rad!'], st) });
   const d = new Date(now).getDate();

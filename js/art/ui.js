@@ -247,6 +247,8 @@ I('camera', ['....zzz.......', '.ZZZZZZZZZZZ..', '.ZssssssssyZ..', '.ZsskkkkkssZ
 I('share', ['.....lL.......', '....lLLL......', '...lLLLLL.....', '.....LL.......', '.....LL.......', '.LLL.LL.LLL...', '.LL..LL..LL...', '.LL......LL...', '.LL......LL...', '.LL......Ln...', '.LLLLLLLLLn...', '.nnnnnnnnnn...'], null, 2, 2);
 I('more', ['.ZZ...ZZ...ZZ.', 'ZzzZ.ZzzZ.ZzzZ', 'ZzzZ.ZzzZ.ZzzZ', '.ZZ...ZZ...ZZ.'], { ...L, Z: TRA[3], z: TRA[2] }, 1, 6);
 I('menu', ['tttttttttttt', 'uuuuuuuuuuuv', 'wwwwwwwwwwww', '............', 'tttttttttttt', 'uuuuuuuuuuuv', 'wwwwwwwwwwww', '............', 'tttttttttttt', 'uuuuuuuuuuuv', 'wwwwwwwwwwww'], null, 2, 3);
+// spaden: utgrävningarna (rapport 2, r2s1)
+I('dig', ['..........ttu.', '.........tuuv.', '..........uv..', '.........uv...', '........uv....', '.......uv.....', '..sss.uv......', '.sSSSsv.......', '.sSSSSz.......', '.sSSSZz.......', '.sSSZZ.W.....W', '..zZZ...WWWWV.', '.......W.....V'], null, 1, 1);
 I('trophy', ['.yYYYYYYYYYo..', 'yyYYYYYYYYYoo.', 'y.yYWYYYYYo.o.', 'y.yYWYYYYYo.o.', '.yyYYYYYYYoo..', '...yYYYYYo....', '....yYYYo.....', '.....YYo......', '.....YYo......', '....yYYYo.....', '...vvvvvvw....', '...vuuuuvw....'], null, 2, 2);
 I('map', ['.pppp.....ppp.', '.ppppFpppFppp.', '.pbbpFpppFpIp.', '.pbbpFp7pFIIp.', '.ppp7F7p7Fppp.', '.pp7pFpppF7pp.', '.p7ppFpppFp7p.', '.pppRFRppFppp.', '.ppppRpppFppp.', '.pppRFRppFppp.', '.ppppFppp.ppp.', '.....Fppp.....'], null, 1, 3);
 I('bulldoze', ['......YYYYY...', '......YiiYo...', '......YiiYo...', '.z....YYYYo...', '.zz.YYYYYYYoo.', '.zSzYYYYYYYYo.', '.zSzYYoYYYYYo.', '.zSzZZZZZZZZZ.', '.zSzZqZqZqZqZ.', '.zzzZZZZZZZZZ.'], null, 1, 3);

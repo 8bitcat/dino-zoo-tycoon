@@ -1,6 +1,7 @@
 // Simuleringen: gäster, dinosaurier, personal, ekonomi, avel, kläckning, forskning, nivåer och mål.
 // Allt som spelaren gör går genom sim.act(namn, ...args), så att en vän i samspelet kan skicka samma handlingar.
 // Sparfilen (s) innehåller bara det som ska sparas. Gäster och vandrare finns bara i minnet.
+import { makeDig } from './utgravning.js';
 import {
   SPECIES, RARITY, RARITIES, NORMAL_SPECIES, FOODS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS,
   EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, SPECIES_IDS, xpFor, MAX_LEVEL, START_LAND, DAILY,
@@ -1050,6 +1051,11 @@ export function makeSim(s, hooks = {}) {
     if (r.egg) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
   }
   sim.give = give;
+  // utgrävningarna (rapport 2, r2s1) går genom act, så att «för lite mynt» visas som vanligt
+  const dig = makeDig(sim);
+  A.digSend = (site) => { const r = dig.send(site); if (r.ok) { sound('buy'); emit('digSend', site); } return r; };
+  A.digHome = () => dig.hemNu();
+  A.digClaim = () => { const r = dig.claim(); if (r.ok) { sound('research'); emit('digClaim', r); } return r; };
   sim.A = A;
   sim.act = (name, ...args) => {
     const r = A[name] ? A[name](...args) : { ok: false };
