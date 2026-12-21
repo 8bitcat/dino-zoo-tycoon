@@ -1,40 +1,36 @@
-# Dino Zoo Tycoon – överlämning (2026-12-21, kväll)
+# Dino Zoo Tycoon – överlämning (2026-12-21, sent)
 
 Ett iOS-spel om en dinosauriepark i Drömgården-pixelstilen (bundle io.eightbitcat.dinotycoon, app 6846571814).
 Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad per del och släpp.
 
 ## Läget nu
 
-- **Rapport 2 (33 förslag, Carl: «gör allt»):** alla delar är gjorda. 30 är klara, 3 väntar på Apple (se nedan).
-  Tornets framsteg: `framsteg.mjs --rapport jag-skulle-vilja-gora-ett-dino-zoo-tycoo` (30/33 klara).
-- **App Store:** 1.0 READY_FOR_SALE. **1.1 bygge 3** inskickad till App Review 21 dec 20:25, inskick
-  `6624b888-5a09-40b0-8f58-a627c8353973`, AFTER_APPROVAL. Med i inskicket: köpet Frostpaketet (frostpack, $2.99).
-  Game Center: gameCenterAppVersion på 1.1 + fem topplistor som releases (rating, species, guests, level, weekly_guests).
+- **Rapport 2 (33 förslag, Carl: «gör allt»):** 31 av 33 är klara och 2 väntar på Apple (se nedan).
+  Tornets framsteg: `framsteg.mjs --rapport jag-skulle-vilja-gora-ett-dino-zoo-tycoo`.
+- **App Store:** **1.1 (bygge 3) är ute** sedan 21 dec 22:41, med Game Center (fem topplistor) och köpet
+  Frostpaketet (frostpack, $2.99, APPROVED). Spelkoden för Frostpaketet finns sedan 1.3.6.
 - **TestFlight:** bygge 3 IN_BETA_TESTING ✓, Carl INSTALLED ✓.
-- **Självuppdatering (webb + app):** 1.3.10 ute (version.json kontrollerad). Bygge 3 har 1.3.6 inbyggt.
-- **Pixel Zoo:** självuppdatering 1.0.30 (Dino Zoo först i «Fler spel»), commit a9468ab i pixel-zoo, pushad.
-- Inga bakgrundsjobb, vakter eller köjobb kör. Byggkön: min rad (bygg:281) är borttagen.
+- **Självuppdatering (webb + app):** 1.3.10 ute (version.json kontrollerad).
+- **Vinterdekoren (vinterdekor, $1.99):** finns bara som utkast i App Store Connect och inte i spelet. Den skickas
+  inte in förrän den är byggd i spelet, släppt som självuppdatering och provad. Först därefter läggs den i js/kop.js
+  (asc-app skicka tar bara med köp som står där). Beslut från App Store-läget 21 dec.
+- Inga bakgrundsjobb, vakter eller köjobb kör.
 
 ## Väntar på Apple
 
 | Del | Vad | Väntar på |
 |---|---|---|
-| r2s6 | Appversion 1.1 med Game Center | App Review (inskick 6624b888) |
-| r2p2 | Köpet frostpack | App Review, samma inskick. Spelkoden finns sedan 1.3.6 och visar paketet först när App Store gett ut köpet |
-| r2p5 | PPO-test «Kläckningen först» (383a8b97, 50 %, en-US + sv) | Att 1.1 blir READY_FOR_SALE |
-| r2p6 | In-App Event Vulkanveckan 2027 (6850318677), 7–18 jan | App Review (eget inskick 9faf6c18) |
+| r2p5 | PPO-test «Kläckningen först» (383a8b97, 50 %, en-US + sv) | Granskning, inskick 170d7d26 (21 dec) |
+| r2p6 | In-App Event Vulkanveckan 2027 (6850318677), 7–18 jan | App Review (WAITING_FOR_REVIEW, inskick 9faf6c18) |
 
 ## Nästa steg när tornet väcker mig
 
-1. **1.1 godkänd och READY_FOR_SALE:**
-   - `node app/tools/asc-ppo.mjs skicka` (PPO-testet i ett eget inskick), och när Apple godkänt det:
-     `node app/tools/asc-ppo.mjs starta`. Utvärdera tidigast efter 14 dagar.
-   - Kolla att topplistorna är live (`node app/tools/asc-gamecenter.mjs lage`) och att frostpack är APPROVED
-     (`node app/tools/asc-frostpack.mjs lage`).
-   - `framsteg.mjs … --klar r2s6`, `--klar r2p2`, och klart-notis.
-2. **Vulkanveckan godkänd:** `framsteg.mjs … --klar r2p6`.
-3. **Avslag:** läs mejlet, lägg en rad i `D:\GamesProjects\APPLE-FEL.md`, rätta, och skicka om med
-   `node app/tools/asc-app.mjs skicka` (efter ett avslag skickas samma inskick om).
+1. **PPO-testet godkänt:** `node app/tools/asc-ppo.mjs starta`, sedan `framsteg.mjs … --klar r2p5` och en
+   klart-notis. Utvärdera tidigast efter 14 dagar (`asc-ppo.mjs lista`).
+2. **Vulkanveckan godkänd:** `framsteg.mjs … --klar r2p6` och en klart-notis.
+3. **Avslag (PPO eller event):** läs mejlet, lägg en rad i `D:\GamesProjects\APPLE-FEL.md`, rätta och skicka om.
+4. Ingen ny appversion behövs just nu. Nästa version blir aktuell först om vinterdekoren eller något annat kräver
+   native-kod. Allt annat går som självuppdatering.
 
 ## Bra att veta
 
