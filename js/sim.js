@@ -161,14 +161,19 @@ export function makeSim(s, hooks = {}) {
     return r;
   }
   const clampIn = (r, x, y) => [Math.max(r.x0, Math.min(r.x1, x)), Math.max(r.y0, Math.min(r.y1, y))];
+  // hur nära två dinosaurier får stå innan de ritas ovanpå varandra (ungefär en kroppsbredd), rapport 2 r2a4
+  const bodyGap = (a, b) => 6 + 4 * Math.max(SPECIES[a.sp].size * (a.grow < 1 ? 0.6 : 1), SPECIES[b.sp].size * (b.grow < 1 ? 0.6 : 1));
+  const crowded = (d, x, y) => s.dinos.some((o) => o !== d && o.enc === d.enc && !o.loose && (Math.hypot(o.x - x, (o.y - y) * 1.6) < bodyGap(d, o) || (o.st === 'walk' && Math.hypot(o.tx - x, (o.ty - y) * 1.6) < bodyGap(d, o))));
   function randomSpot(e) {
     const r = encRect(e, d0);
-    for (let k = 0; k < 8; k++) {
+    let fall = null;
+    for (let k = 0; k < 14; k++) {
       const x = r.x0 + rnd() * (r.x1 - r.x0), y = r.y0 + rnd() * (r.y1 - r.y0);
       const t = s.tiles[idx(Math.floor(x / TS), Math.floor(y / TS))];
       const sp = d0 && SPECIES[d0.sp];
-      if (t !== T.WATER || (sp && (sp.biome === 'coast' || sp.biome === 'swamp'))) return [x, y];
+      if (t !== T.WATER || (sp && (sp.biome === 'coast' || sp.biome === 'swamp'))) { if (!d0 || !crowded(d0, x, y)) return [x, y]; fall ||= [x, y]; }
     }
+    if (fall) return fall;
     return [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
   }
   let d0 = null;
@@ -282,6 +287,12 @@ export function makeSim(s, hooks = {}) {
       } else { d.x += dx / dist * v * dt; d.y += dy / dist * v * dt; if (Math.abs(dx) > 0.5) d.dir = dx > 0 ? 1 : -1; }
     }
     if (d.sniffT > 0) d.sniffT -= dt;
+    // står den ovanpå en annan dinosaurie (vilar, äter inte): gå undan en bit (rapport 2, r2a4)
+    if (d.st !== 'walk' && d.st !== 'eat' && (d.sepT = (d.sepT || 0) - dt) <= 0) {
+      d.sepT = 0.6 + rnd() * 0.6;
+      const o = s.dinos.find((q) => q !== d && q.enc === d.enc && !q.loose && q.st !== 'walk' && q.id < d.id && Math.hypot(q.x - d.x, (q.y - d.y) * 1.6) < bodyGap(d, q) * 0.8);
+      if (o) { d0 = d; const [x, y] = randomSpot(e); d0 = null; d.goal = null; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1; }
+    }
   }
   function arriveTrough(d, tr) {
     if (!tr || tr.amt <= 0) return;
