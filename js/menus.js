@@ -65,6 +65,18 @@ export function makeMenus(G) {
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
   const DRAW = {};
+  // färg mot gräddvitt (0–1), och en kontur av en bild: siluetten i en färg, en bildpunkt större åt alla håll
+  const lighten = (hex, k) => { const n = parseInt(hex.slice(1), 16), m = [n >> 16, (n >> 8) & 255, n & 255], w = [255, 248, 236]; return '#' + m.map((v, i) => Math.round(v + (w[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  const silCache = new WeakMap();
+  function silhouette(im, col) {
+    let byCol = silCache.get(im); if (!byCol) silCache.set(im, (byCol = {}));
+    if (byCol[col]) return byCol[col];
+    const one = document.createElement('canvas'); one.width = im.width; one.height = im.height;
+    const o = one.getContext('2d'); o.drawImage(im, 0, 0); o.globalCompositeOperation = 'source-in'; o.fillStyle = col; o.fillRect(0, 0, im.width, im.height);
+    const cv = document.createElement('canvas'); cv.width = im.width + 2; cv.height = im.height + 2;
+    const q = cv.getContext('2d'); for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) q.drawImage(one, dx, dy);
+    return (byCol[col] = cv);
+  }
 
   // ========== KLÄCKERIET ==========
   DRAW.hatchery = (c) => {
@@ -194,7 +206,18 @@ export function makeMenus(G) {
       btn = [cx - 30, B2 - 22, 60, 18, L(['OK', 'OK']), () => finish(), 'yellow', 'hatch_ok'];
     } else {
       const fr = dinoFrame(res.sp, { baby: true, anim: 'happy', frame: Math.floor(a.ot * 6) % 4, mut: res.mut });
-      if (fr) c.drawImage(fr, Math.round(cx - fr.width / 2), cy + 10 - fr.height);
+      // ett ljust sken bakom ungen och en gräddvit kontur, så att också mörka mutationer (Skugga) syns mot den mörka
+      // bakgrunden (rapport 2, r2a2). Samma pixelstorlek som resten av scenen.
+      if (fr) {
+        const fx = Math.round(cx - fr.width / 2), fy = cy + 10 - fr.height, gc = res.mut ? lighten(MUTATIONS[res.mut].col, 0.45) : '#fff8ec';
+        const pul = 1 + Math.round(Math.abs(Math.sin(a.ot * 3)));
+        // skenet i hela bildpunkter, rad för rad (ingen utjämning)
+        const gy = Math.round(fy + fr.height / 2 + 1); c.fillStyle = gc;
+        for (const [rr, al] of [[16 + pul, 0.2], [11 + pul, 0.28], [7, 0.38]]) { c.globalAlpha = al; for (let dy = -rr; dy <= rr; dy++) { const hw = Math.floor(Math.sqrt(rr * rr - dy * dy) * 1.25); c.fillRect(cx - hw, gy + dy, hw * 2 + 1, 1); } }
+        c.globalAlpha = 1;
+        c.drawImage(silhouette(fr, res.mut ? '#fff8ec' : '#2a1c1e'), fx - 1, fy - 1);
+        c.drawImage(fr, fx, fy);
+      }
       if (!a.bits) { a.bits = (shellBits(a.res.eggKind || res.sp) || []).map((b) => ({ b, x: cx, y: cy, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 40 })); }
       for (const p of a.bits) { p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 110 / 60; if (p.y < H2) c.drawImage(p.b, Math.round(p.x), Math.round(p.y)); }
       const name = spName(res.sp) + (res.mut ? ' · ' + L(MUTATIONS[res.mut].n) : '');
@@ -202,7 +225,7 @@ export function makeMenus(G) {
       const w0 = Math.min(W2 - 8, Math.max(110, tw(nm, true) + 20));
       nine(c, 'band', cx - (w0 >> 1), 3, w0, 18);
       text(c, nm, cx, 8, { big: true, align: 'center', color: C.cream, shadow: C.dark });
-      text(c, L(RARITY[rar].n).toUpperCase() + (res.mut ? ' ★ ' + L(['MUTANT', 'MUTANT']) : ''), cx, 25, { align: 'center', color: res.mut ? MUTATIONS[res.mut].col : col, shadow: C.dark });
+      text(c, L(RARITY[rar].n).toUpperCase() + (res.mut ? ' ★ ' + L(['MUTANT', 'MUTANT']) : ''), cx, 25, { align: 'center', color: res.mut ? lighten(MUTATIONS[res.mut].col, 0.55) : col, shadow: C.dark });
       if (res.first) text(c, L(['New in the Dino Book!', 'Ny i Dinoboken!']), cx, 35, { align: 'center', color: C.gold, shadow: C.dark });
       icon(c, sexIcon(res.dino), cx + 14, cy - 6);
       btn = [cx - 46, B2 - 22, 92, 18, L(['Find it a home', 'Ge den ett hem']), () => finish(true), 'green', 'hatch_home'];
