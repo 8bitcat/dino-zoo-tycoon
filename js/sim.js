@@ -176,7 +176,7 @@ export function makeSim(s, hooks = {}) {
     if (fall) return fall;
     return [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
   }
-  let d0 = null;
+  let d0 = null, mor = null;
   function bubble(o, e, t = 2.2) { o.bub = { e, t }; }
   // ett par (hane + hona av samma art i samma inhägnad): hjärtbubbla och en lapp, en gång när de flyttar ihop och en när båda är vuxna
   function checkPair(e) {
@@ -269,6 +269,13 @@ export function makeSim(s, hooks = {}) {
         // vid tråget: lite olika platser, så att två dinosaurier inte ritas ovanpå varandra
         d.goal = 'trough'; d.st = 'walk'; [d.tx, d.ty] = clampIn(encRect(e, d), (tr.x + 0.5) * TS + (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 9), (tr.y + 1) * TS + 2 + rnd() * 5);
       } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; if (rnd() < 0.4) dinoLjud(sp); }
+      // en unge går efter en vuxen av sin art (helst honan) och lägger sig bredvid när den sover (rapport 2, r2a6)
+      else if (d.grow < 1 && !N.fear && (mor = s.dinos.find((o) => o !== d && o.enc === d.enc && o.sp === d.sp && o.grow >= 1 && !o.loose && o.sex === 'f') || s.dinos.find((o) => o !== d && o.enc === d.enc && o.sp === d.sp && o.grow >= 1 && !o.loose)) && rnd() < 0.75) {
+        const bak = -(mor.dir || 1) * (6 + sp.size * 2), sov = mor.st === 'sleep';
+        [d.tx, d.ty] = clampIn(encRect(e, d), mor.x + bak, mor.y + (sov ? 3 : 1 + rnd() * 3));
+        d.goal = sov ? 'morSov' : 'mor'; d.st = 'walk'; d.fast = Math.hypot(d.tx - d.x, d.ty - d.y) > 30 ? 1.4 : 1; d.mor = mor.id;
+        if (!sov && rnd() < 0.15) bubble(d, 'heart', 1.4);
+      }
       else if (N.fear && rnd() < 0.5) { bubble(d, 'fear'); const [x, y] = randomSpot(e); d.goal = 'flee'; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1.8; }
       else if (N.regn && rnd() < 0.3) { d.st = 'happy'; d.stT = 1.4; bubble(d, 'heart'); if (rnd() < 0.4) dinoLjud(sp); }   // plaskar glatt i regnet
       else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) sound('roar'); else if (rnd() < 0.5) dinoLjud(sp); }
@@ -282,15 +289,17 @@ export function makeSim(s, hooks = {}) {
       const dx = d.tx - d.x, dy = d.ty - d.y, dist = Math.hypot(dx, dy);
       const v = (8 + sp.size * 2.5) * (d.grow < 1 ? 0.8 : 1) * (d.fast || 1);
       if (dist < 1.5) {
-        d.st = 'idle'; d.stT = 0.5 + rnd() * 2;
+        d.st = 'idle'; d.stT = d.goal === 'mor' ? 0.3 + rnd() * 0.8 : 0.5 + rnd() * 2;
         if (d.goal === 'trough') arriveTrough(d, E?.trough);
+        else if (d.goal === 'morSov') { const m = s.dinos.find((o) => o.id === d.mor); if (m?.st === 'sleep') { d.st = 'sleep'; d.stT = Math.max(2, m.stT); d.dir = m.dir; bubble(d, 'zzz', 3); } }
       } else { d.x += dx / dist * v * dt; d.y += dy / dist * v * dt; if (Math.abs(dx) > 0.5) d.dir = dx > 0 ? 1 : -1; }
     }
     if (d.sniffT > 0) d.sniffT -= dt;
     // står den ovanpå en annan dinosaurie (vilar, äter inte): gå undan en bit (rapport 2, r2a4)
     if (d.st !== 'walk' && d.st !== 'eat' && (d.sepT = (d.sepT || 0) - dt) <= 0) {
       d.sepT = 0.6 + rnd() * 0.6;
-      const o = s.dinos.find((q) => q !== d && q.enc === d.enc && !q.loose && q.st !== 'walk' && q.id < d.id && Math.hypot(q.x - d.x, (q.y - d.y) * 1.6) < bodyGap(d, q) * 0.8);
+      // (en unge och dess mamma får stå nära varandra)
+      const o = s.dinos.find((q) => q !== d && q.enc === d.enc && !q.loose && q.st !== 'walk' && q.id < d.id && d.mor !== q.id && q.mor !== d.id && Math.hypot(q.x - d.x, (q.y - d.y) * 1.6) < bodyGap(d, q) * 0.8);
       if (o) { d0 = d; const [x, y] = randomSpot(e); d0 = null; d.goal = null; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1; }
     }
   }
