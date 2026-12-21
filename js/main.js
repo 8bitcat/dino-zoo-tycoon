@@ -325,7 +325,10 @@ setInterval(() => G.persist(), 15000);
 async function loadMore() {
   try {
     const list = await window.flerspel8?.hamta?.({ app: STATS_APP, bundle: BUNDLE, reserv: [] });
-    G._more = (list || []).map((a) => { const im = new Image(); im.src = a.ikon || a.icon || ''; return { namn: a.namn || a.name, genre: a.genre || '', url: a.url || a.lank, img: im }; });
+    // rapport 2 (r2p8): det andra djurparksspelet, Pixel Zoo, står först (Pixel Zoo visar Dino Zoo först)
+    const FORST = 'io.eightbitcat.pixelzoo';
+    const sorterad = (list || []).slice().sort((a, b) => (b.bundle === FORST) - (a.bundle === FORST));
+    G._more = sorterad.map((a) => { const im = new Image(); im.src = a.ikon || a.icon || ''; return { namn: a.namn || a.name, genre: a.genre || '', url: a.url || a.lank, bundle: a.bundle || '', img: im }; });
   } catch { G._more = []; }
 }
 

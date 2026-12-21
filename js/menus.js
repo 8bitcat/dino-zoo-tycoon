@@ -911,7 +911,7 @@ export function makeMenus(G) {
       if (a.img?.complete && a.img.naturalWidth) c.drawImage(a.img, x + 3, y + 3, 28, 28);
       text(c, fit(a.namn, w - 40), x + 36, y + 8);
       text(c, fit(a.genre || '', w - 40), x + 36, y + 19, { color: C.ink2 });
-      ui.hit(x, y, w, 34, () => G.openUrl(a.url));
+      ui.hit(x, y, w, 34, () => { try { window.stats8?.flerSpel?.(String(a.bundle).split('.').pop() || 'okand'); } catch { /* ingen statistik */ } G.openUrl(a.url); });
     });
     ui.unclip(c);
   };
