@@ -143,7 +143,11 @@ export function iconButton(ctx, x, y, size, name, onTap, o = {}) {
   if (o.label) {
     const lb = fit(o.label, o.labelMax || size + 6), lw = tw(lb);
     // vänsterkolumnens långa ord växer åt vänster, så att de inte går ihop med grannen till höger
-    if (o.labelAlign === 'right' && lw > size + 1) text(ctx, lb, x + size, y + size + 1, { align: 'right', color: C.cream, shadow: C.dark });
+    const right = o.labelAlign === 'right' && lw > size + 1;
+    const lx = right ? x + size - lw : x + (size >> 1) - (lw >> 1);
+    // mörk platta bakom ordet, så att det går att läsa på snö, sand och i kvällsljuset (rapport 2, r2u1)
+    ctx.fillStyle = 'rgba(42,28,30,0.78)'; ctx.fillRect(lx - 2, y + size, lw + 4, 9);
+    if (right) text(ctx, lb, x + size, y + size + 1, { align: 'right', color: C.cream, shadow: C.dark });
     else text(ctx, lb, x + (size >> 1), y + size + 1, { align: 'center', color: C.cream, shadow: C.dark });
   }
   if (o.name) ui.named.set(o.name, { x, y, w: size, h: size + lh });
