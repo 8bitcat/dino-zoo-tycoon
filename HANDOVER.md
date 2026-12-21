@@ -29,7 +29,9 @@ Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad 
    klart-notis. Utvärdera tidigast efter 14 dagar (`asc-ppo.mjs lista`).
 2. **Vulkanveckan godkänd:** `framsteg.mjs … --klar r2p6` och en klart-notis.
 3. **Avslag (PPO eller event):** läs mejlet, lägg en rad i `D:\GamesProjects\APPLE-FEL.md`, rätta och skicka om.
-4. Ingen ny appversion behövs just nu. Nästa version blir aktuell först om vinterdekoren eller något annat kräver
+4. **Släpp ingen ny appversion medan PPO-testet går** (App Store-läget 21 dec): en ny version avslutar testet.
+   Testet ska gå tills det har fått ett utfall. Självuppdateringar går bra under tiden.
+5. Ingen ny appversion behövs just nu. Nästa version blir aktuell först om vinterdekoren eller något annat kräver
    native-kod. Allt annat går som självuppdatering.
 
 ## Bra att veta
