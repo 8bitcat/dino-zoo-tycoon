@@ -774,6 +774,32 @@ export function makeSim(s, hooks = {}) {
     while (s.bokBel < steg) { s.bokBel++; s.amber += BOK_BARNSTEN; emit('bokBarnsten', { n: s.bokBel * 5, amber: BOK_BARNSTEN }); }
   }
   sim.bokBel = bokBel;
+  // ---------- vinterlek (rapport 2, r2a8) ----------
+  // 1 dec–6 jan: ibland stannar en gäst vid vägen och bygger en snögubbe (står kvar i 2 minuter) eller gör en snöängel.
+  // Finns bara i minnet, som gästerna.
+  const snolek = []; let snoT = 15;
+  sim.snolek = snolek;
+  function stepSnolek(dt) {
+    for (let i = snolek.length - 1; i >= 0; i--) if ((snolek[i].t += dt) > snolek[i].life) snolek.splice(i, 1);
+    if (!vinterNu() || !(hooks.regnOk?.() ?? true)) return;
+    if ((snoT -= dt) > 0 || snolek.length >= 4) return;
+    snoT = 25 + rnd() * 35;
+    const cand = guests.filter((q) => q.st === 'walk' && !q.leaving && !q.rider && !(q.panik > 0));
+    const g = cand[Math.floor(rnd() * cand.length)]; if (!g) return;
+    const W = Wof(s), tx = Math.floor(g.x / TS), ty = Math.floor(g.y / TS);
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => rnd() - 0.5);
+    for (const [dx, dy] of dirs) {
+      const X = tx + dx, Y = ty + dy; if (!inMap(X, Y)) continue;
+      const n = idx(X, Y);
+      if (!W.owned[n] || W.occ[n] || W.fence[n] || s.tiles[n] !== T.GRASS || encAt(s, X, Y)) continue;
+      if (snolek.some((v) => Math.abs(v.x - (X + 0.5) * TS) < TS && Math.abs(v.y - (Y + 0.5) * TS) < TS)) continue;
+      const k = rnd() < 0.6 ? 'gubbe' : 'angel';
+      snolek.push({ k, x: (X + 0.5) * TS, y: (Y + 0.5) * TS + 3, t: 0, life: k === 'gubbe' ? 120 : 60, id: g.id });
+      g.path = []; g.st = 'watch'; g.face = [(X + 0.5) * TS, (Y + 0.5) * TS]; g.t = k === 'gubbe' ? 3.5 : 2.5;
+      if (rnd() < 0.5) bubble(g, 'happy', 2);
+      return;
+    }
+  }
   sim.update = function (dt0) {
     if (sim.paused) return;
     const steps = sim.speed;
@@ -801,6 +827,7 @@ export function makeSim(s, hooks = {}) {
     stepRegn(dt);
     stepEscape(dt);
     stepJeeps(dt);
+    stepSnolek(dt);
     for (let i = shows.length - 1; i >= 0; i--) if ((shows[i].t -= dt) <= 0) { emit('showSlut', shows[i]); shows.splice(i, 1); }
     s.dayT += dt;
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }

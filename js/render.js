@@ -139,6 +139,8 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
     for (let r = 1; r < 4; r++) { const w0 = [0, 4, 3, 1][r] + (r === 2 ? wv : 0); ctx.fillStyle = r === 1 ? '#f6a040' : '#e8604c'; ctx.fillRect(fl > 0 ? fx : fx - w0 + 1, top - 11 + r, w0, 1); }
     if (j.wow > 0) { const e = emoteImg('exclaim'); if (e) ctx.drawImage(e, Math.round(j.x - 5), Math.round(j.y - 30)); }
   } });
+  // vinterlek: snögubbar och snöänglar vid vägen (rapport 2, r2a8)
+  for (const v of sim?.snolek || []) if (vis(v.x, v.y, 20)) list.push({ y: v.k === 'angel' ? v.y - 8 : v.y, draw: () => (v.k === 'gubbe' ? drawSnogubbe : drawSnoangel)(ctx, v, t) });
   for (const v of o.extra || []) list.push(v);
   list.sort((a, b) => a.y - b.y);
   for (const it of list) it.draw(ctx);
@@ -166,6 +168,49 @@ function drawSno(ctx, k, cam, vw, vh, t) {
 // en varm, mörkare ton över parken, lyktorna lyser och kioskerna kastar ljus framför sig. Platta ytor, inga gradienter.
 export const kvallNu = () => { const q = /[?&]kvall=([01])/.exec(location.search); if (q) return q[1] === '1'; const h = new Date().getHours(); return h >= 18 || h < 6; };
 function pixEll(ctx, cx, cy, rx, ry) { for (let dy = -ry; dy <= ry; dy++) { const h = Math.round(rx * Math.sqrt(1 - (dy / (ry + 0.5)) ** 2)); ctx.fillRect(Math.round(cx - h), Math.round(cy + dy), h * 2, 1); } }
+// Snögubben byggs nerifrån (tre klot), står kvar och smälter de sista 10 sekunderna. Varm snö: gräddvit med
+// lila-grå skuggor, ljuset uppifrån vänster, kontur i en mörkare ton (sel-out), ingen svart.
+const SNO = ['#fff8ec', '#e4dcea', '#c2b8d0', '#8e82a4'];
+function klot(ctx, cx, cy, r) {
+  for (let dy = -r - 1; dy <= r + 1; dy++) { const hw = Math.floor(Math.sqrt(Math.max(0, (r + 1) * (r + 1) - dy * dy))); ctx.fillStyle = SNO[3]; ctx.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1); }
+  for (let dy = -r; dy <= r; dy++) {
+    const hw = Math.floor(Math.sqrt(r * r - dy * dy));
+    ctx.fillStyle = SNO[1]; ctx.fillRect(cx - hw, cy + dy, hw * 2 + 1, 1);
+    // ljuset uppifrån vänster: övre vänstra delen ljusast, nedersta raden i skugga
+    if (dy < 0) { ctx.fillStyle = SNO[0]; ctx.fillRect(cx - hw, cy + dy, dy < -r / 2 ? hw * 2 + 1 : hw + 1, 1); }
+    if (dy >= r - 1) { ctx.fillStyle = SNO[2]; ctx.fillRect(cx - hw + 1, cy + dy, Math.max(1, hw * 2 - 1), 1); }
+  }
+}
+function drawSnogubbe(ctx, v, t) {
+  const x = Math.round(v.x), y = Math.round(v.y), p = Math.min(1, v.t / 3), smalt = Math.max(0, (v.t - (v.life - 10)) / 10);
+  if (smalt >= 1) return;
+  ctx.fillStyle = 'rgba(90,70,110,0.22)'; ctx.fillRect(x - 6, y + 1, 13, 2); ctx.fillRect(x - 4, y + 3, 9, 1);
+  const steg = smalt > 0 ? 3 - Math.floor(smalt * 3) : p < 0.4 ? 1 : p < 0.75 ? 2 : 3;
+  klot(ctx, x, y - 4, smalt > 0.66 ? 3 : 4);
+  if (steg >= 2) klot(ctx, x, y - 11, 3);
+  if (steg >= 3) {
+    klot(ctx, x, y - 16, 2);
+    if (p >= 1 && smalt < 0.34) {
+      ctx.fillStyle = '#2a1c1e'; ctx.fillRect(x - 1, y - 17, 1, 1); ctx.fillRect(x + 1, y - 17, 1, 1); ctx.fillRect(x, y - 12, 1, 1); ctx.fillRect(x, y - 10, 1, 1);
+      ctx.fillStyle = '#e8803c'; ctx.fillRect(x + 1, y - 16, 2, 1);
+      ctx.fillStyle = '#c23e3a'; ctx.fillRect(x - 2, y - 14, 5, 1); ctx.fillRect(x + 2, y - 13, 1, 2);
+      ctx.fillStyle = '#6a4a2e'; ctx.fillRect(x - 6, y - 12, 3, 1); ctx.fillRect(x - 7, y - 13, 1, 1); ctx.fillRect(x + 4, y - 12, 3, 1); ctx.fillRect(x + 7, y - 13, 1, 1);
+    }
+  }
+}
+// Snöängeln: ett avtryck i snön där vingarna sveper ut under de första två sekunderna, sedan tonar det bort.
+function drawSnoangel(ctx, v) {
+  const x = Math.round(v.x), y = Math.round(v.y) - 6, p = Math.min(1, v.t / 2), a = v.t > v.life - 10 ? (v.life - v.t) / 10 : 1;
+  ctx.globalAlpha = Math.max(0, a);
+  const w = 2 + Math.round(p * 3);
+  ctx.fillStyle = SNO[2];
+  ctx.fillRect(x - 1, y - 4, 3, 3);                       // huvudet
+  ctx.fillRect(x - 2, y - 1, 5, 4);                       // kroppen
+  ctx.fillRect(x - 2 - w, y - 2 + (p < 1 ? 1 : 0), w, 2); ctx.fillRect(x + 3, y - 2 + (p < 1 ? 1 : 0), w, 2);   // vingarna
+  ctx.fillRect(x - 3, y + 3, 2, 3); ctx.fillRect(x + 2, y + 3, 2, 3);                                            // benen, isär
+  ctx.fillStyle = SNO[1]; ctx.fillRect(x, y - 3, 1, 1); ctx.fillRect(x - 1, y, 3, 2);
+  ctx.globalAlpha = 1;
+}
 function drawKvall(ctx, s, cam, vw, vh, vis) {
   // i snön blir kvällen blåare och ljuset varmare och starkare, annars syns ljuspölarna inte mot den ljusa marken
   // (rapport 2, r2a5)
