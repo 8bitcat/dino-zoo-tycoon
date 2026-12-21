@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "Ildægget i æggebutikken udklækker en sjælden eller bedre dinosaur.",
   "Until 18 January. What you hatch stays.": "Til 18. januar. Det, du udklækker, bliver.",
   "Volcano Week in the park!": "Vulkanugen i parken!",
+  "Earned for {0} h (the most).": "Tjente i {0} t (loftet).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "Tjente i {0} t (loftet). En nattevagt giver 4 t.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "Tjente i {0} t (loftet). To nattevagter giver 8 t.",
+  "Earned while away (up to {0} h).": "Tjent, mens du var væk (op til {0} t).",
+  "Night guard": "Nattevagt",
+  "Now: {0} h away": "Nu: {0} t væk",
+  "The park earns for 4 h while you are away, 8 h with two.": "Parken tjener i 4 t, mens du er væk, 8 t med to.",
 };

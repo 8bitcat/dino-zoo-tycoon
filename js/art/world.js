@@ -952,10 +952,11 @@ export function randomLook(seed = 0) {
   };
 }
 export function staffLook(role, seed = 0) {
-  const r = rng(Math.imul((seed | 0) + 7, 40503) + (role === 'keeper' ? 1 : role === 'janitor' ? 2 : 3)); r();
+  const r = rng(Math.imul((seed | 0) + 7, 40503) + (role === 'keeper' ? 1 : role === 'janitor' ? 2 : role === 'guard' ? 4 : 3)); r();
   const skin = (r() * 5) | 0, hair = skin >= 3 ? HAIRS[0] : HAIRS[(r() * HAIRS.length) | 0], style = (r() * 2) | 0;
   const base = { child: false, skin, hair, style, sleeve: 1, motif: 0, bottom: 0, shoes: 0x3a2e2e, role };
   if (role === 'janitor') return { ...base, hat: 1, hatCol: BL[1], shirt: BL[0], pants: BL[2], overall: 1, prop: 'broom' };
+  if (role === 'guard') return { ...base, hat: 1, hatCol: SF[3], shirt: BL[2], pants: SF[3], overall: 0 };   // nattvakten: mörkblå uniform och keps
   if (role === 'scientist') return { ...base, style: style ? 3 : 0, hat: 0, hatCol: 0, shirt: VI[0], pants: SF[3], coat: 1, glasses: 1 };
   return { ...base, role: 'keeper', hat: 1, hatCol: 0x4c8a36, shirt: 0xd8c890, pants: 0x4c8a36, overall: 1, prop: 'bucket' };
 }

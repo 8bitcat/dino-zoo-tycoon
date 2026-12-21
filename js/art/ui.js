@@ -322,6 +322,7 @@ F('guest', (P) => byst(P, { troja: ROD[1], har: TRA[3], hatt: 'keps', hattf: BLA
 F('staff', (P) => byst(P, { troja: PAL.sand[2], har: TRA[4], hatt: 'safari', hattf: PAL.sand[1], band: ROD[1], hud: 2 }));
 F('keeper', (P) => byst(P, { troja: GRAS[3], har: TRA[2], hatt: 'keps', hattf: GRAS[2] }));
 F('janitor', (P) => byst(P, { troja: BLA[2], har: 0x3a2a22, hatt: 'keps', hattf: BLA[1], kvast: true, hud: 3 }));
+F('guard', (P) => byst(P, { troja: BLA[3], har: TRA[3], hatt: 'keps', hattf: STEN[3], band: GUL[1], hud: 2 }));   // nattvakten (r2s3)
 F('scientist', (P) => byst(P, { troja: VIT, har: STEN[1], glas: true, rock: true, hud: 1 }));
 function mini(P, x, y, hud, har, troja) {
   P.rect(x, y + 6, 7, 3, troja); P.rect(x + 5, y + 6, 2, 3, mul(troja, 0.78)); P.rect(x + 1, y, 5, 6, hud[0]); P.rect(x + 5, y + 2, 1, 4, hud[1]);

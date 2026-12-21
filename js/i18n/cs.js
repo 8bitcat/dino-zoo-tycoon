@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "Z ohnivého vejce v obchodě se vylíhne vzácný nebo lepší dinosaurus.",
   "Until 18 January. What you hatch stays.": "Do 18. ledna. Co vylíhneš, zůstane.",
   "Volcano Week in the park!": "Sopečný týden v parku!",
+  "Earned for {0} h (the most).": "Vydělával {0} h (maximum).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "Vydělával {0} h (maximum). Noční hlídač dá 4 h.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "Vydělával {0} h (maximum). Dva noční hlídači dají 8 h.",
+  "Earned while away (up to {0} h).": "Vyděláno, když jsi byl pryč (až {0} h).",
+  "Night guard": "Noční hlídač",
+  "Now: {0} h away": "Teď: {0} h pryč",
+  "The park earns for 4 h while you are away, 8 h with two.": "Park vydělává 4 h, když jsi pryč, se dvěma 8 h.",
 };

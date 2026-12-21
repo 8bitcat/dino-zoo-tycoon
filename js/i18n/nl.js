@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "Het vuurei in de eierwinkel geeft een zeldzame of betere dino.",
   "Until 18 January. What you hatch stays.": "Tot 18 januari. Wat je uitbroedt, blijft.",
   "Volcano Week in the park!": "Vulkaanweek in het park!",
+  "Earned for {0} h (the most).": "{0} u lang verdiend (het maximum).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "{0} u lang verdiend (het maximum). Een nachtwaker geeft 4 u.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "{0} u lang verdiend (het maximum). Twee nachtwakers geven 8 u.",
+  "Earned while away (up to {0} h).": "Verdiend terwijl je weg was (tot {0} u).",
+  "Night guard": "Nachtwaker",
+  "Now: {0} h away": "Nu: {0} u weg",
+  "The park earns for 4 h while you are away, 8 h with two.": "Het park verdient 4 u terwijl je weg bent, 8 u met twee.",
 };

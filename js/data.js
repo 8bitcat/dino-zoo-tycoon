@@ -164,6 +164,8 @@ export const STAFF = {
   keeper: { n: ['Keeper', 'Djurskötare'], wage: 30, icon: 'keeper', desc: ['Refills the feeders with the right food.', 'Fyller foderborden med rätt mat.'] },
   janitor: { n: ['Janitor', 'Städare'], wage: 20, icon: 'janitor', desc: ['Picks up litter and empties the bins.', 'Plockar skräp och tömmer soptunnorna.'] },
   scientist: { n: ['Scientist', 'Forskare'], wage: 45, icon: 'scientist', desc: ['Gives more research points in the lab.', 'Ger fler forskningspoäng i labbet.'] },
+  // nattvakten (rapport 2, r2s3): parken tjänar längre medan man är borta, 4 h med en och 8 h med två
+  guard: { n: ['Night guard', 'Nattvakt'], wage: 35, icon: 'guard', desc: ['The park earns for 4 h while you are away, 8 h with two.', 'Parken tjänar i 4 h när du är borta, 8 h med två.'] },
 };
 
 // ---------- forskning ----------

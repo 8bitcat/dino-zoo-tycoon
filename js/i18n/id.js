@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "Telur Api di toko telur menetaskan dinosaurus langka atau lebih baik.",
   "Until 18 January. What you hatch stays.": "Sampai 18 Januari. Yang kamu tetaskan tetap ada.",
   "Volcano Week in the park!": "Pekan Gunung Api di taman!",
+  "Earned for {0} h (the most).": "Mendapat selama {0} jam (maksimal).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "Mendapat selama {0} jam (maksimal). Satpam malam memberi 4 jam.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "Mendapat selama {0} jam (maksimal). Dua satpam malam memberi 8 jam.",
+  "Earned while away (up to {0} h).": "Didapat saat kamu pergi (sampai {0} jam).",
+  "Night guard": "Satpam malam",
+  "Now: {0} h away": "Sekarang: {0} jam pergi",
+  "The park earns for 4 h while you are away, 8 h with two.": "Taman mendapat 4 jam saat kamu pergi, 8 jam dengan dua.",
 };

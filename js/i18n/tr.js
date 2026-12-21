@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "Yumurta dükkânındaki Ateş Yumurtası'ndan nadir veya daha iyi bir dinozor çıkar.",
   "Until 18 January. What you hatch stays.": "18 Ocak'a kadar. Çıkardıkların kalır.",
   "Volcano Week in the park!": "Parkta Yanardağ Haftası!",
+  "Earned for {0} h (the most).": "{0} sa boyunca kazandı (en fazla).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "{0} sa boyunca kazandı (en fazla). Bir gece bekçisi 4 sa verir.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "{0} sa boyunca kazandı (en fazla). İki gece bekçisi 8 sa verir.",
+  "Earned while away (up to {0} h).": "Sen yokken kazanıldı (en fazla {0} sa).",
+  "Night guard": "Gece bekçisi",
+  "Now: {0} h away": "Şimdi: {0} sa uzakta",
+  "The park earns for 4 h while you are away, 8 h with two.": "Sen yokken park 4 sa kazanır, iki bekçiyle 8 sa.",
 };

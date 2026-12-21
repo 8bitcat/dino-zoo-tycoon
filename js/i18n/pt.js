@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "O ovo de fogo da loja de ovos choca um dinossauro raro ou melhor.",
   "Until 18 January. What you hatch stays.": "Até 18 de janeiro. O que chocares fica.",
   "Volcano Week in the park!": "Semana do Vulcão no parque!",
+  "Earned for {0} h (the most).": "Ganhou durante {0} h (o máximo).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "Ganhou durante {0} h (o máximo). Um vigia noturno dá 4 h.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "Ganhou durante {0} h (o máximo). Dois vigias noturnos dão 8 h.",
+  "Earned while away (up to {0} h).": "Ganho enquanto estavas fora (até {0} h).",
+  "Night guard": "Vigia noturno",
+  "Now: {0} h away": "Agora: {0} h fora",
+  "The park earns for 4 h while you are away, 8 h with two.": "O parque ganha durante 4 h enquanto estás fora, 8 h com dois.",
 };

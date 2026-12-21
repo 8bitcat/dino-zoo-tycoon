@@ -659,4 +659,11 @@ export default {
   "The Fire Egg in the egg shop hatches a rare or better dinosaur.": "Munakaupan tulimunasta kuoriutuu harvinainen tai parempi dinosaurus.",
   "Until 18 January. What you hatch stays.": "18. tammikuuta asti. Kuoriutuneet jäävät.",
   "Volcano Week in the park!": "Tulivuoriviikko puistossa!",
+  "Earned for {0} h (the most).": "Tienasi {0} h (enimmäisaika).",
+  "Earned for {0} h (the most). A night guard gives 4 h.": "Tienasi {0} h (enimmäisaika). Yövartija antaa 4 h.",
+  "Earned for {0} h (the most). Two night guards give 8 h.": "Tienasi {0} h (enimmäisaika). Kaksi yövartijaa antaa 8 h.",
+  "Earned while away (up to {0} h).": "Tienattu poissa ollessasi (enintään {0} h).",
+  "Night guard": "Yövartija",
+  "Now: {0} h away": "Nyt: {0} h poissa",
+  "The park earns for 4 h while you are away, 8 h with two.": "Puisto tienaa 4 h poissa ollessasi, kahdella 8 h.",
 };

@@ -14,7 +14,7 @@ import { PRODUCTS, ORDER, owns } from './kop.js';
 import { buy, restore, priceText, canBuy, finns } from './shop.js';
 import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
-import { encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
+import { offlineCapH, encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
 import { APP_STORE_ID, VERSION } from './config.js';
 import { parkFoto, delaFoto } from './foto.js';
 import { SITES, SITE_IDS, digLeft, digReady, hemNuCost } from './utgravning.js';
@@ -688,15 +688,17 @@ export function makeMenus(G) {
   // ========== PERSONALEN ==========
   DRAW.staff = (c) => {
     const s = S();
-    const r = box(c, 400, 200, L(['Staff', 'Personal']));
+    const r = box(c, 500, 200, L(['Staff', 'Personal']));
     const hut = s.objs.some((o) => o.k === 'staff_hut');
+    const cw = Math.floor((r.w - 12) / 4);
     Object.entries(STAFF).forEach(([k, st], i) => {
-      const x = r.x + i * 128, w = 124, y = r.y;
+      const x = r.x + i * (cw + 4), w = cw, y = r.y;
       slot(c, x, y, w, 76);
       icon(c, st.icon, x + 4, y + 4);
-      text(c, L(st.n), x + 24, y + 6, { big: true });
+      text(c, fit(L(st.n), w - 26, true), x + 24, y + 6, { big: true });
       para(c, L(st.desc), x + 4, y + 22, w - 8, { color: C.ink2 });
-      text(c, L(['{0} / day', '{0} / dag'], st.wage), x + 4, y + 44, { color: C.ink2 });
+      // nattvakten: visa taket nu och med en till (rapport 2, r2s3)
+      text(c, k === 'guard' ? L(['Now: {0} h away', 'Nu: {0} h borta'], offlineCapH(s)) : L(['{0} / day', '{0} / dag'], st.wage), x + 4, y + 44, { color: k === 'guard' ? C.ink : C.ink2 });
       button(c, x + 4, y + 52, w - 8, 22, L(['Hire', 'Anställ']) + ' ' + num(st.wage * 3), () => { const q = sim().act('hire', k); if (q.ok) G.guideEvent?.('hired'); }, { color: 'green', name: 'hire_' + k });
     });
     text(c, hut ? L(['Your staff', 'Din personal']) : L(['Without a staff hut you can hire 2. Build one for more.', 'Utan personalstuga kan du anställa 2. Bygg en för fler.']), r.x, r.y + 84, { color: hut ? C.ink : C.ink2 });
@@ -965,12 +967,15 @@ export function makeMenus(G) {
     if (a.grown) news.push(['star', L(['{0} dinosaur(s) grew up', '{0} dinosaurier har vuxit upp'], a.grown), null]);
     if (a.hungry) news.push(['trough', L(['{0} feeder(s) are empty', '{0} foderbord är tomma'], a.hungry), null]);
     if (a.guests) news.push(['guest', L(['{0} guests in the park', '{0} gäster i parken'], a.guests), null]);
-    const r = box(c, 260, 88 + (a.cash ? 26 : 0) + news.length * 16, L(['Welcome back!', 'Välkommen tillbaka!']), null);
+    const r = box(c, 260, 88 + (a.cash ? 38 : 0) + news.length * 16, L(['Welcome back!', 'Välkommen tillbaka!']), null);
     let y = r.y;
     if (a.cash) {
       text(c, fit(L(['Your park earned money while you were away.', 'Parken har tjänat pengar medan du var borta.']), r.w), r.x, y);
       icon(c, 'coin', r.x + r.w / 2 - 40, y + 11); text(c, '+' + num(a.cash), r.x + r.w / 2 - 20, y + 15, { big: true });
-      y += 36;
+      // taket (rapport 2, r2s3): hur många timmar parken tjänade, och att nattvakten höjer det
+      const cap = a.capH || 2;
+      text(c, fit(a.capped ? (cap === 2 ? L(['Earned for {0} h (the most). A night guard gives 4 h.', 'Tjänade i {0} h (taket). En nattvakt ger 4 h.'], cap) : cap === 4 ? L(['Earned for {0} h (the most). Two night guards give 8 h.', 'Tjänade i {0} h (taket). Två nattvakter ger 8 h.'], cap) : L(['Earned for {0} h (the most).', 'Tjänade i {0} h (taket).'], cap)) : L(['Earned while away (up to {0} h).', 'Tjänat medan du var borta (upp till {0} h).'], cap), r.w), r.x, y + 30, { color: a.capped && cap < 8 ? '#c8503e' : C.ink2 });
+      y += 48;
     }
     if (news.length) { text(c, L(['In your park:', 'I din park:']), r.x, y, { big: true }); y += 14; }
     news.forEach(([ic, t]) => { icon(c, ic, r.x, y - 3); text(c, fit(t, r.w - 22), r.x + 20, y + 1, { color: C.ink }); y += 16; });

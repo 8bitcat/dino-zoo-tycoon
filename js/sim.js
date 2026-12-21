@@ -48,6 +48,8 @@ export const incubCount = (s, owns) => 1 + (s.research.done.includes('r_incub') 
 export const dinoAppeal = (d) => RARITY[SPECIES[d.sp].rar].appeal * (d.mut ? MUTATIONS[d.mut].appeal : 1) * (d.grow < 1 ? 1.2 : 1);
 export const encDinos = (s, e) => s.dinos.filter((d) => d.enc === e.id);
 export const isAdult = (d) => d.grow >= 1;
+// hur länge parken tjänar pengar medan spelet är stängt: 2 h, 4 h med en nattvakt, 8 h med två (rapport 2, r2s3)
+export const offlineCapH = (s) => { const n = (s.staff || []).filter((p) => p.role === 'guard').length; return n >= 2 ? 8 : n === 1 ? 4 : 2; };
 // avelsparet i boet: en hane och en hona av arten, helst mutanter (rapportens del 30)
 export function breedPair(list) {
   const best = (sex) => list.filter((d) => d.sex === sex).sort((a, b) => (b.mut ? 1 : 0) - (a.mut ? 1 : 0))[0];
@@ -1074,7 +1076,7 @@ export function makeSim(s, hooks = {}) {
     s.lastSeen = Date.now();
     if (away < 120) return null;
     const perSec = Math.max(0, (s.stats.lastIncome || 0) - (s.stats.lastCost || 0)) / DAY_SEC;
-    const sec = Math.min(away, 7200);
+    const capH = offlineCapH(s), sec = Math.min(away, capH * 3600);
     const cash = Math.round(perSec * sec * 0.5);
     // vad som hänt i parken medan man var borta
     const now = Date.now();
@@ -1082,7 +1084,7 @@ export function makeSim(s, hooks = {}) {
     const nests = s.objs.filter((o) => o.k === 'nest' && o.egg).length;
     const hungry = s.encs.filter((e) => s.dinos.some((d) => d.enc === e.id) && !s.objs.some((o) => o.k === 'trough' && o.enc === e.id && o.amt > 0)).length;
     const guests = s.stats.guestsNow || 0;
-    const out = { cash: cash > 20 ? cash : 0, sec: away, eggs, nests, hungry, guests: away >= 600 ? guests : 0 };
+    const out = { cash: cash > 20 ? cash : 0, sec: away, capH, capped: away > capH * 3600, eggs, nests, hungry, guests: away >= 600 ? guests : 0 };
     return out.cash || eggs || nests ? out : null;
   };
 
