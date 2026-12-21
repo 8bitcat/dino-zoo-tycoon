@@ -87,6 +87,8 @@ export function makeMenus(G) {
       } else {
         bar(c, x + 6, y + 32, iw - 12, 1 - left / it.dur, C.gold, 6);
         text(c, timeLeft(left), x + iw / 2, y + 41, { align: 'center' });
+        // den blå knappen kläcker direkt mot bärnsten (rapport 2, r2u4: den förklarades inte)
+        text(c, fit(L(['Hatch now:', 'Kläck nu:']), iw - 6), x + iw / 2, y + 49, { align: 'center', color: C.ink2 });
         const cost = Math.max(1, Math.ceil(left / 60000));
         button(c, x + 4, y + 56, iw - 8, 24, String(cost), () => { const q = sim().act('speedUp', i); if (!q.ok && q.amber) G.openShop('amber2'); }, { icon: 'amber', color: 'blue', sub: null });
       }
@@ -106,7 +108,8 @@ export function makeMenus(G) {
     if (eggs.length > 9) text(c, '+' + (eggs.length - 9), r.x + 9 * 26 + 2, y2 + 24);
     button(c, r.x + r.w - 96, y2 - 4, 96, 18, L(['Egg shop', 'Äggbutik']), () => M.show('shop', 'eggs'), { icon: 'egg', color: 'blue' });
     // rapportens del 36: alla kläckare är upptagna och ägg väntar → Extra kläckare, köp direkt
-    if (eggs.length && s.incub.slice(0, n).every(Boolean) && !owns('klackare') && !owns('allt')) {
+    // inte under guiden (rapport 2, r2u4): spelaren har spelat i 20 sekunder och vet inte vad en kläckare är
+    if (eggs.length && s.incub.slice(0, n).every(Boolean) && !owns('klackare') && !owns('allt') && G.guide?.isDone?.() !== false) {
       const lb = L(['+1 incubator', '+1 kläckare']) + ' · ' + priceText('klackare'), bw = tw(lb) + 30;
       button(c, r.x + r.w - 100 - bw, y2 - 4, bw, 18, lb, () => { G.st8('erbjudande_klackare_tryck'); buy('klackare'); }, { icon: 'hatchery', color: 'green', name: 'kop_klackare' });
       if (!M.klackVisad) { M.klackVisad = 1; G.st8('erbjudande_klackare'); }
