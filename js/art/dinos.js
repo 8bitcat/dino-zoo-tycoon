@@ -16,7 +16,7 @@ const R = Math.round, rad = (d) => d * Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-export const ANIMS = { idle: 4, walk: 4, eat: 4, sleep: 2, happy: 4 };
+export const ANIMS = { idle: 4, walk: 4, eat: 4, sleep: 2, happy: 4, roar: 2 };
 
 /* ===================================================  ritbuffert  =================================================== */
 // origo = fötternas mitt på marken: y = -1 är raden närmast marken, negativt y är uppåt
@@ -105,6 +105,8 @@ function poseOf(anim, f, fly) {
   else if (anim === 'eat') { p.eat = [0.55, 1, 1, 0.9][f]; p.open = f === 2 ? 1 : 0; p.tail = f === 1 ? 1 : 0; p.chew = f === 3 ? 1 : 0; }
   else if (anim === 'sleep') { p.lie = 1; p.br = f; }
   else if (anim === 'happy') { p.hop = [0, 2, 3, 1][f]; p.happy = 1; p.open = 1; p.tail = [1, -1, 1, -1][f]; if (fly) p.fly = f; }
+  // vrålet (rapport 2, r2a9): huvudet upp, gapet stort, svansen rak bakåt
+  else if (anim === 'roar') { p.eat = [-0.35, -0.5][f]; p.open = 1; p.roar = 1; p.tail = [1, -1][f]; }
   return p;
 }
 const STEP = (s) => [[s, 0], [0, 0], [-s, 0], [0, 1]];
@@ -126,7 +128,7 @@ function drawHead(B, hd, ang, h, p, C, F, ctx) {
   const hp = (al, up) => [hd[0] + ca * al - sa * up, hd[1] - sa * al - ca * up];
   ctx.hd = hd; ctx.ha = ang; ctx.hr = hr; ctx.hp = hp; ctx.hl = (al, up) => hp(al * hr, up * hr); ctx.h = h;
   if (F.head) F.head(B, ctx, C, p);
-  const open = p.open ? (h.open ?? 0.5) : p.chew ? 0.15 : 0, drop = h.drop || 0;
+  const open = p.open ? (h.open ?? 0.5) * (p.roar ? 1.5 : 1) : p.chew ? 0.15 : 0, drop = h.drop || 0;
   const jr = hr * (h.jaw ?? 0.6), j0 = hp(-hr * 0.1, -hr * 0.45), a2 = ang - open, jl = Math.max(1, h.len - h.r1 * 0.7);
   const j1 = [j0[0] + Math.cos(a2) * jl, j0[1] - Math.sin(a2) * jl - drop * 0.8];
   B.cap(j0, jr, j1, h.r1 * 0.7, C.jaw);

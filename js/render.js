@@ -32,11 +32,11 @@ const lookOf = (seed) => { let l = lookCache.get(seed); if (!l) { l = randomLook
 function flipped(key, c) { return cached('flip:' + key, () => flipX(c)); }
 
 // anim-namnen för dinosauriernas tillstånd
-const DINO_ANIM = { walk: 'walk', eat: 'eat', sleep: 'sleep', happy: 'happy', sniff: 'eat', idle: 'idle' };
+const DINO_ANIM = { walk: 'walk', eat: 'eat', sleep: 'sleep', happy: 'happy', roar: 'roar', sniff: 'eat', idle: 'idle' };
 export function dinoSprite(d, t) {
   const anim = DINO_ANIM[d.st] || 'idle';
   const n = ANIMS[anim] || 1;
-  const fps = anim === 'walk' ? 8 : anim === 'sleep' ? 1.5 : 5;
+  const fps = anim === 'walk' ? 8 : anim === 'sleep' ? 1.5 : anim === 'roar' ? 3 : 5;
   const frame = Math.floor((t + d.id * 0.37) * fps) % n;
   const baby = d.grow < 1;
   const c = dinoFrame(d.sp, { baby, anim, frame, mut: d.mut || null });
@@ -118,6 +118,7 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
       const fy = meta ? (baby ? meta.babyFootY : meta.footY) : c.height;
       ctx.drawImage(c, Math.round(d.x - c.width / 2), Math.round(d.y - fy));
       if (d.bub) { const e = emoteImg(d.bub.e); if (e) ctx.drawImage(e, Math.round(d.x - 5 + (d.dir < 0 ? -4 : 4)), Math.round(d.y - fy - 13)); }
+      if (d.st === 'roar') drawVral(ctx, d, c, fy, t);
       if (o.selDino === d.id) { ctx.fillStyle = '#f6d050'; ctx.fillRect(Math.round(d.x - 1), Math.round(d.y - fy - 6 - Math.abs(Math.sin(t * 4)) * 2), 3, 3); }
     } });
   }
@@ -254,6 +255,18 @@ function drawRegn(ctx, k, cam, vw, vh, t) {
     else if (p < 0.7) { ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); }
   }
 }
+// ljudbågar framför gapet när en stor dinosaurie vrålar (rapport 2, r2a9)
+function drawVral(ctx, d, c, fy, t) {
+  const f = d.dir < 0 ? -1 : 1, hx = Math.round(d.x + f * (c.width / 2 - 1)), hy = Math.round(d.y - fy + Math.min(8, c.height * 0.3)), k = Math.floor(t * 6) % 3;
+  for (let i = 0; i < 3; i++) {
+    const st = (i + k) % 3, r = 4 + st * 3;
+    for (const [col, oy] of [['#8a5a3a', 1], ['#fff8ec', 0]]) {
+      ctx.fillStyle = col; ctx.globalAlpha = 1 - st * 0.25;
+      for (let j = -r; j <= r; j++) { if (Math.abs(j) > r * 0.7) continue; const w = Math.round(Math.sqrt(r * r - j * j)); ctx.fillRect(hx + f * (1 + w), hy + j + oy, 1, 1); }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 function drawPerson(ctx, look, g, t) {
   const anim = g.st === 'walk' ? 'walk' : g.st === 'sit' ? 'sit' : g.st === 'eat' ? 'eat' : g.st === 'watch' && g.bub ? 'cheer' : 'idle';
   let dir = g.dir ?? 0;
@@ -261,7 +274,8 @@ function drawPerson(ctx, look, g, t) {
   const frame = Math.floor((t + (g.id || 0) * 0.21) * (anim === 'walk' ? 8 : 3)) % 4;
   const im = person(look, dir, anim, frame);
   if (!im) return;
-  ctx.drawImage(im, Math.round(g.x - 6), Math.round(g.y - 23));
+  const hy = g.hopp > 0 ? Math.round(Math.sin(Math.PI * (1 - g.hopp / 0.5)) * 4) : 0;   // hoppar till av vrålet (r2a9)
+  ctx.drawImage(im, Math.round(g.x - 6), Math.round(g.y - 23 - hy));
   if (g.wet > 0.25) {   // blöt gäst: droppar faller från kläderna
     ctx.fillStyle = 'rgba(168,228,240,' + Math.min(1, g.wet).toFixed(2) + ')';
     for (const [dx, o] of [[-4, 0], [3, 0.5]]) { const p = (t * 1.6 + (g.id || 0) * 0.37 + o) % 1; ctx.fillRect(Math.round(g.x + dx), Math.round(g.y - 14 + p * 13), 1, p < 0.85 ? 2 : 1); }

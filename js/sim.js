@@ -71,7 +71,12 @@ export function makeSim(s, hooks = {}) {
   const emit = (ev, a) => hooks.on?.(ev, a);
   const sound = (k) => hooks.sound?.(k);
   // små läten (Carl 16 dec): artens storlek väljer lätet; sound.js spärrar så att bara ett djur i taget hörs
-  const dinoLjud = (sp) => sound(sp.size >= 4 ? 'dinoL' : sp.size === 3 ? 'dinoM' : 'dinoS');
+  const dinoLjud = (sp, d) => { if (sp.size >= 4 && d) return vral(d, 'dinoL'); sound(sp.size >= 4 ? 'dinoL' : sp.size === 3 ? 'dinoM' : 'dinoS'); };
+  // vrålet syns (rapport 2, r2a9): en stor dinosaurie lyfter huvudet och gapar, gäster nära hägnet hoppar till
+  const vral = (d, ljud) => {
+    d.st = 'roar'; d.stT = 1.3; sound(ljud);
+    for (const g of guests) if (g.st !== 'hide' && Math.hypot(g.x - d.x, g.y - d.y) < 96) { g.hopp = 0.5; if (rnd() < 0.6) bubble(g, 'exclaim', 1.4); }
+  };
   const L2 = (p, ...a) => (hooks.L ? hooks.L(p, ...a) : p[0]);
   const guests = [], walkers = [], shows = [];
   let showId = 1;
@@ -81,6 +86,7 @@ export function makeSim(s, hooks = {}) {
   const REGN_SEK = 45, REGN_FORST = 90, REGN_MELLAN = [240, 480];
   const regn = { pa: false, kvar: 0, nasta: REGN_FORST + rnd() * 60, styrka: 0, antal: 0 };
   const sim = { s, guests, walkers, env, speed: 1, paused: false, regn };
+  sim.vral = vral;   // för film och prov
   // träsk- och kustdinosaurier tycker om regnet
   const regnGlad = (sp) => regn.pa && (sp.biome === 'swamp' || sp.biome === 'coast');
 
@@ -268,7 +274,7 @@ export function makeSim(s, hooks = {}) {
       if (d.hunger > 0.45 && tr && tr.amt > 0 && !(d.sniffed === tr.food && d.sniffT > 0)) {
         // vid tråget: lite olika platser, så att två dinosaurier inte ritas ovanpå varandra
         d.goal = 'trough'; d.st = 'walk'; [d.tx, d.ty] = clampIn(encRect(e, d), (tr.x + 0.5) * TS + (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 9), (tr.y + 1) * TS + 2 + rnd() * 5);
-      } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; if (rnd() < 0.4) dinoLjud(sp); }
+      } else if (d.hunger > 0.75 && rnd() < 0.5) { bubble(d, 'hungry'); d.st = 'idle'; d.stT = 2; if (rnd() < 0.4) dinoLjud(sp, d); }
       // en unge går efter en vuxen av sin art (helst honan) och lägger sig bredvid när den sover (rapport 2, r2a6)
       else if (d.grow < 1 && !N.fear && (mor = s.dinos.find((o) => o !== d && o.enc === d.enc && o.sp === d.sp && o.grow >= 1 && !o.loose && o.sex === 'f') || s.dinos.find((o) => o !== d && o.enc === d.enc && o.sp === d.sp && o.grow >= 1 && !o.loose)) && rnd() < 0.75) {
         const bak = -(mor.dir || 1) * (6 + sp.size * 2), sov = mor.st === 'sleep';
@@ -277,12 +283,12 @@ export function makeSim(s, hooks = {}) {
         if (!sov && rnd() < 0.15) bubble(d, 'heart', 1.4);
       }
       else if (N.fear && rnd() < 0.5) { bubble(d, 'fear'); const [x, y] = randomSpot(e); d.goal = 'flee'; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1.8; }
-      else if (N.regn && rnd() < 0.3) { d.st = 'happy'; d.stT = 1.4; bubble(d, 'heart'); if (rnd() < 0.4) dinoLjud(sp); }   // plaskar glatt i regnet
-      else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) sound('roar'); else if (rnd() < 0.5) dinoLjud(sp); }
-      else if (d.happy > 0.82 && rnd() < 0.18) { d.st = 'happy'; d.stT = 1.4; if (rnd() < 0.4) bubble(d, 'heart'); if (rnd() < 0.5) dinoLjud(sp); }
+      else if (N.regn && rnd() < 0.3) { d.st = 'happy'; d.stT = 1.4; bubble(d, 'heart'); if (rnd() < 0.4) dinoLjud(sp, d); }   // plaskar glatt i regnet
+      else if (N.anger && rnd() < 0.35) { bubble(d, 'angry'); d.st = 'happy'; d.stT = 1.2; if (sp.size >= 4 && rnd() < 0.5) vral(d, 'roar'); else if (rnd() < 0.5) dinoLjud(sp, d); }
+      else if (d.happy > 0.82 && rnd() < 0.18) { d.st = 'happy'; d.stT = 1.4; if (rnd() < 0.4) bubble(d, 'heart'); if (rnd() < 0.5) dinoLjud(sp, d); }
       else if (rnd() < 0.12 && d.happy > 0.5) { d.st = 'sleep'; d.stT = 6 + rnd() * 6; bubble(d, 'zzz', 3); }
       else if (rnd() < 0.55) { const [x, y] = randomSpot(e); d.goal = null; d.st = 'walk'; d.tx = x; d.ty = y; d.fast = 1; }
-      else { d.st = 'idle'; d.stT = 1.5 + rnd() * 3; if (rnd() < 0.15) dinoLjud(sp); }
+      else { d.st = 'idle'; d.stT = 1.5 + rnd() * 3; if (rnd() < 0.15) dinoLjud(sp, d); }
       d0 = null;
     }
     if (d.st === 'walk') {
@@ -458,6 +464,7 @@ export function makeSim(s, hooks = {}) {
     if (g.panik > 0) g.panik -= dt;
     g.hunger += dt / 140; g.thirst += dt / 120; g.bladder += dt / 170; g.energy -= dt / 260;
     if (g.bub) { g.bub.t -= dt; if (g.bub.t <= 0) g.bub = null; }
+    if (g.hopp > 0) g.hopp = Math.max(0, g.hopp - dt);
     // regnet: utan tak blir gästen blöt och sur (och suckar oftare); under tak är hon nöjd. Efteråt torkar kläderna.
     if (regn.pa && !g.skydd && g.st !== 'hide') {
       g.wet = Math.min(1, (g.wet || 0) + dt / 10);
