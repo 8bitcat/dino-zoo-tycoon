@@ -98,7 +98,7 @@ function makeColors(col, mut, pat) {
 }
 
 /* ======================================================  poser  ===================================================== */
-function poseOf(anim, f, fly) {
+function poseOf(anim, f, fly, swim) {
   const p = { bob: 0, hop: 0, eat: 0, tail: 0, step: -1, blink: 0, open: 0, lie: 0, happy: 0, br: 0, fly: -1, f };
   if (anim === 'idle') { p.tail = [0, 1, 0, -1][f]; p.br = (f === 1 || f === 2) ? 1 : 0; p.blink = f === 3 ? 1 : 0; }
   else if (anim === 'walk') { p.step = f; p.bob = f & 1; p.tail = [1, 0, -1, 0][f]; if (fly) p.fly = f; }
@@ -107,6 +107,8 @@ function poseOf(anim, f, fly) {
   else if (anim === 'happy') { p.hop = [0, 2, 3, 1][f]; p.happy = 1; p.open = 1; p.tail = [1, -1, 1, -1][f]; if (fly) p.fly = f; }
   // vrålet (rapport 2, r2a9): huvudet upp, gapet stort, svansen rak bakåt
   else if (anim === 'roar') { p.eat = [-0.35, -0.5][f]; p.open = 1; p.roar = 1; p.tail = [1, -1][f]; }
+  // havsödlan hoppar högt ur vattnet när den är glad (vattenshowen)
+  if (swim && anim === 'happy') { p.hop = [0, 6, 10, 4][f]; p.jump = 1; }
   return p;
 }
 const STEP = (s) => [[s, 0], [0, 0], [-s, 0], [0, 1]];
@@ -283,6 +285,47 @@ function foldedWing(B, ctx, C, p) {
   B.line(S, tip, C.hi);
 }
 
+/* ==================================================  havsödlor  ===================================================== */
+// Lagunen (rapport 2, r2s5): kroppen ligger lågt och har fyra fenor i stället för ben. I vattnet ritar motorn bara det
+// som är ovanför ytan (sink i DINO_META), så att ryggen, halsen och huvudet syns. På land ligger den på magen.
+function flipper(B, root, len, ang, w, m) {
+  const tip = [root[0] + Math.cos(ang) * len, Math.min(-1, root[1] - Math.sin(ang) * len)];
+  B.cap(root, w, tip, Math.max(0.5, w * 0.4), m); return tip;
+}
+function swimmer(B, c, p, C, F) {
+  const k = c.k, lie = p.lie, eat = p.eat || 0, hop = (p.hop || 0) * (c.jump ?? 1);
+  const th = rad(hop * 2.4 - eat * 6), y = -Math.max(c.H, c.r0 + 0.5) - hop - (p.bob || 0) * 0.5;
+  const dx = Math.cos(th), dy = -Math.sin(th);
+  const p0 = [-dx * c.len * 0.5, y - dy * c.len * 0.5], p1 = [dx * c.len * 0.5, y + dy * c.len * 0.5];
+  const ctx = { c, k, fk: c.fk ?? 1, p0, p1, r0: c.r0, r1: c.r1, lie, swim: 1,
+    top: (t, o = 0) => { const q = lp(p0, p1, t), r = lerp(c.r0, c.r1, Math.max(0, Math.min(1, t))) + o; return [q[0] + dy * r, q[1] - dx * r]; }, nrm: [dy, -dx], ax: [dx, dy] };
+  // simtaget: fenorna slår fram och tillbaka
+  const sw = p.step >= 0 ? [0.55, 0.15, -0.45, 0.15][p.step] : p.jump ? -0.6 : (p.br ? 0.2 : 0);
+  const Fl = c.fl, fr = [p1[0] - c.r1 * 0.45, p1[1] + c.r1 * 0.55], rr = [p0[0] + c.r0 * 0.35, p0[1] + c.r0 * 0.55];
+  const fa = rad(-155) + sw, ra = rad(-160) - sw * 0.8;
+  flipper(B, [fr[0] + 1.4 * k, fr[1] - 0.6], Fl.f, fa + 0.25, Fl.w, C.far);
+  flipper(B, [rr[0] + 1.2 * k, rr[1] - 0.6], Fl.r, ra + 0.25, Fl.w * 0.85, C.far);
+  const T = c.tail, ta = lie ? Math.PI + 0.05 : Math.PI - rad(T.up || 0) - (p.tail || 0) * (T.wag ?? 0.13) + th * 0.6;
+  ctx.tail = tailPts([p0[0] + dx * c.r0 * 0.3, p0[1] + dy * c.r0 * 0.3], T, ta, lie);
+  const N = c.neck, na = rad(N.ang) + th * 0.5, n0 = [p1[0] - dx * c.r1 * 0.3, p1[1] - c.r1 * 0.3];
+  const idle = [n0[0] + Math.cos(na) * N.len, n0[1] - Math.sin(na) * N.len + (p.br ? 1 : 0)];
+  const hd = headTarget(n0, N, c.head, idle, eat, lie);
+  const ha = lie ? 0 : rad(c.head.ang || 0) - eat * rad(c.head.eat ?? 30) + th * 0.5;
+  ctx.n0 = n0; ctx.hd = hd;
+  if (F.pre) F.pre(B, ctx, C, p);
+  drawTail(B, ctx.tail, C.skin);
+  if (F.tail) F.tail(B, ctx, C, p);
+  B.cap(n0, N.r, hd, N.r1 ?? N.r, C.skin);
+  B.cap(p0, c.r0, p1, c.r1, C.skin);
+  if (F.post) F.post(B, ctx, C, p);
+  drawHead(B, hd, ha, c.head, p, C, F, ctx);
+  flipper(B, fr, Fl.f, fa, Fl.w, C.top);
+  flipper(B, rr, Fl.r, ra, Fl.w * 0.85, C.top);
+  return ctx;
+}
+// fena på ryggen (fisködlan) och stjärtfena
+function finTri(B, a, b, tip, m) { B.poly([a, tip, b], (x) => x < tip[0] - 0.5 ? m.r[0] : m.r[1]); B.line(a, tip, m.r[0]); }
+
 /* ===========================================  kroppsformerna (body i data.js)  ======================================= */
 // drag längs ryggen: plattor (stego) och segel (spino)
 function spinePt(ctx, u) {   // u 0..1 längs kroppens rygg, 1..2 vidare ut på svansen
@@ -298,6 +341,20 @@ function plate(B, q, n, h, w, m) {
 }
 const F = {
   tiny_biped: {},
+  fish_swim: {
+    pre(B, x, C) { const a = x.top(0.62, -1), b = x.top(0.25, -1), n = x.nrm, h = 4.2 * x.k, t = x.top(0.32, -1); finTri(B, a, b, [t[0] + n[0] * h - 1.2 * x.k, t[1] + n[1] * h], C.det); },
+    tail(B, x, C) { const T = x.tail, e = T[T.length - 1], k = x.k; B.poly([[e[0] + 1.2, e[1]], [e[0] - 2.6 * k, e[1] - 4.6 * k], [e[0] - 1.2 * k, e[1]], [e[0] - 2.2 * k, e[1] + 3.4 * k]], C.det.r[1]); B.line([e[0] + 1, e[1]], [e[0] - 2.6 * k, e[1] - 4.6 * k], C.det.r[0]); },
+    headPost(B, x, C) { B.pt(x.hp(x.h.len * 0.55, x.h.r1 * 0.2), C.sh); },
+  },
+  neck_swim: {
+    post(B, x, C) { if (x.k < 0.5) return; for (const t of [0.25, 0.5, 0.75]) B.pt(x.top(t, -0.6), C.det.r[1]); },
+    headPost(B, x, C) { B.pt(x.hl(-0.3, 0.55), C.det.r[1]); },
+  },
+  croc_swim: {
+    pre(B, x, C) { const k = x.k; for (let i = 0; i < 6; i++) { const S = spinePt(x, lerp(0.9, -0.6, i / 5)); const q = S.q, h = (2.2 - Math.abs(i - 2) * 0.3) * k; B.line(q, [q[0] + S.n[0] * h, q[1] + S.n[1] * h], C.det.r[i & 1 ? 2 : 1]); } },
+    tail(B, x, C) { const T = x.tail, e = T[T.length - 1], a = T[T.length - 3] || T[0], k = x.k; B.poly([[a[0], a[1]], [e[0] - 3.4 * k, e[1] + 3.6 * k], [e[0] - 1, e[1] - 1.4 * k]], C.det.r[2]); B.line([a[0], a[1] + 1], [e[0] - 3.4 * k, e[1] + 3.6 * k], C.det.r[1]); },
+    headPost(B, x, C) { B.pt(x.hl(-0.6, 0.75), C.det.r[1]); B.pt(x.hl(-0.95, 0.55), C.det.r[2]); },
+  },
   beak_small: {
     tail(B, x, C) { const T = x.tail; for (let i = 1; i < T.length - 1; i++) { const q = T[i]; B.line([q[0], q[1] - q[2]], [q[0] - 1 * x.k, q[1] - q[2] - 2.4 * x.k], i & 1 ? C.det.r[1] : C.det.r[2]); } },
     headPost(B, x, C) { B.pt(x.hl(-0.35, -0.75), C.horn.r[1]); if (x.hr > 2.6) B.pt(x.hl(-0.55, -0.95), C.horn.r[2]); },
@@ -410,10 +467,17 @@ const T = {
     head: { r: 2.8, len: 4.8, r1: 1.7, ang: -6, eat: 50, eye: [0.25, 0.1], es: 1 }, leg: { w: 4, off: 3, s: 2 }, sk: 17 } },
   flyer: { kind: 'f', c: { H: 3.4, len: 5, r0: 2.3, r1: 2, pitch: 34, eatP: -30, tail: { len: 2, r: 1, up: -20 }, neck: { len: 4, r: 1.3, r1: 1.1, ang: 70 },
     head: { r: 1.9, len: 7.5, r1: 0.6, ang: -8, jaw: 0.45, eye: [0.2, 0.15] }, leg: { tw: 1.2, th: 1.4, w: 1, foot: 2, s: 1, gap: 1 }, wing: { span: 11, alt: 5, fold: 7 }, sk: 5 } },
+  // havsödlorna (kind 's'): H = kroppens mitt över marken, fl = fenornas längd (f fram, r bak) och bredd, jump = hopphöjd
+  fish_swim: { kind: 's', pat: ['back', 'det'], c: { H: 4, len: 11, r0: 3.4, r1: 3.6, tail: { len: 7, r: 2.2, r1: 0.9, up: -4, curl: 1.5, wag: 0.12 }, neck: { len: 1.6, r: 3, r1: 2.8, ang: 12 },
+    head: { r: 2.8, len: 7.2, r1: 0.8, ang: -4, jaw: 0.5, eye: [0.35, 0.3], es: 2 }, fl: { f: 4.2, r: 2.8, w: 1 }, jump: 1.1, sk: 9 } },
+  neck_swim: { kind: 's', pat: ['spots', 'dark', 3], c: { H: 5.5, len: 13, r0: 5, r1: 4.6, tail: { len: 6, r: 2.6, r1: 0.7, up: -2, curl: 1 }, neck: { len: 17, r: 2.2, r1: 1.5, ang: 58, str: 1.1 },
+    head: { r: 2.3, len: 4.2, r1: 1, ang: -8, jaw: 0.5, eye: [0.25, 0.25], es: 1, teeth: 1 }, fl: { f: 8.5, r: 7, w: 1.6 }, jump: 1.2, sk: 13 } },
+  croc_swim: { kind: 's', pat: ['back', 'dark'], c: { H: 7.2, len: 20, r0: 6.8, r1: 6.4, tail: { len: 16, r: 4.8, r1: 1.2, up: -2, curl: 0.5, wag: 0.08 }, neck: { len: 3.2, r: 5, r1: 4.6, ang: 18 },
+    head: { r: 5, len: 13, r1: 2.4, ang: -3, jaw: 0.66, eye: [0.25, 0.4], es: 1, teeth: 1, brow: 1 }, fl: { f: 7.5, r: 6, w: 2 }, jump: 1.3, sk: 19 } },
   giant_flyer: { kind: 'f', c: { H: 7.5, len: 8, r0: 3.7, r1: 3.2, pitch: 38, eatP: -34, tail: { len: 2.5, r: 1.2, up: -20 }, neck: { len: 12, r: 1.7, r1: 1.5, ang: 78, str: 1.1 },
     head: { r: 2.6, len: 13.5, r1: 0.7, ang: -10, jaw: 0.45, eye: [0.2, 0.15], es: 1 }, leg: { tw: 1.8, th: 2.4, w: 1, foot: 3, s: 2, gap: 2 }, wing: { span: 17, alt: 9, fold: 12 }, sk: 9 } },
 };
-const NOSCALE = new Set(['pitch', 'eatP', 'ang', 'up', 'curl', 'eat', 'wag', 'lieAng', 'open', 'jaw', 'teeth', 'es', 'brow', 'str', 'at', 'fx', 'fy', 'k', 'fk']);
+const NOSCALE = new Set(['pitch', 'eatP', 'ang', 'up', 'curl', 'eat', 'wag', 'lieAng', 'open', 'jaw', 'teeth', 'es', 'brow', 'str', 'at', 'fx', 'fy', 'k', 'fk', 'jump']);
 function scale(c, k) { const o = {}; for (const key in c) { const v = c[key];
   o[key] = typeof v === 'number' ? (NOSCALE.has(key) ? v : v * k) : Array.isArray(v) ? v.slice() : (v && typeof v === 'object') ? scale(v, k) : v; } return o; }
 const BK = 0.56;
@@ -438,6 +502,7 @@ function cfgOf(body, baby, ks) {
 function drawDino(B, art, baby, p, mut, ks) {
   const sp = SPECIES[art], t = T[sp.body] || T.tiny_biped, c = cfgOf(T[sp.body] ? sp.body : 'tiny_biped', baby, ks), C = makeColors(sp.col, mut, t.pat), f = F[sp.body] || {};
   if (t.kind === 'q') return quad(B, c, p, C, f);
+  if (t.kind === 's') return swimmer(B, c, p, C, f);
   if (t.kind === 'f' && p.fly >= 0) return flying(B, c, p, C, f);
   return biped(B, c, p, C, f);
 }
@@ -445,13 +510,15 @@ function drawDino(B, art, baby, p, mut, ks) {
 /* ===================================================  mått och bilder  ============================================== */
 function measure(art, baby) {
   let x0 = 0, x1 = 0, y0 = -1;
-  for (const a in ANIMS) for (let f = 0; f < ANIMS[a]; f++) { const B = Buf(); drawDino(B, art, baby, poseOf(a, f, T[SPECIES[art].body].kind === 'f'), null);
+  for (const a in ANIMS) for (let f = 0; f < ANIMS[a]; f++) { const B = Buf(); drawDino(B, art, baby, poseOf(a, f, T[SPECIES[art].body].kind === 'f', T[SPECIES[art].body].kind === 's'), null);
     const b = B.bounds(); if (!b) continue; x0 = Math.min(x0, b.x0); x1 = Math.max(x1, b.x1); y0 = Math.min(y0, b.y0); }
   const half = Math.max(-x0, x1 + 1) + 2, footY = -y0 + 2;
   return { w: half * 2, h: footY + 3, footY };
 }
 export const DINO_META = {};
-for (const art in SPECIES) { const a = measure(art, false), b = measure(art, true); DINO_META[art] = { w: a.w, h: a.h, footY: a.footY, babyW: b.w, babyH: b.h, babyFootY: b.footY }; }
+// sink = hur många bildpunkter av en havsödla som ligger under vattenytan (motorn klipper bort dem i vattnet)
+const sinkOf = (art, baby) => { const t = T[SPECIES[art].body]; if (t.kind !== 's') return 0; const c = cfgOf(SPECIES[art].body, baby); return Math.max(2, R(Math.max(c.H, c.r0 + 0.5) - c.r0 * 0.2)); };
+for (const art in SPECIES) { const a = measure(art, false), b = measure(art, true); DINO_META[art] = { w: a.w, h: a.h, footY: a.footY, babyW: b.w, babyH: b.h, babyFootY: b.footY, sink: sinkOf(art, false), babySink: sinkOf(art, true) }; }
 
 function compose(P, S) { const c = S ? S.canvas() : Object.assign(document.createElement('canvas'), { width: P.w, height: P.h }); c.getContext('2d').drawImage(P.canvas(), 0, 0); return c; }
 function toPix(B, w, h, ox, oy) { const P = Pix(w, h); for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) { const v = B.d[y * B.w + x]; if (v >= 0) P.px(x - B.ox + ox, y - B.oy + oy, v); } return P; }
@@ -461,7 +528,7 @@ export function dinoFrame(art, { baby = false, anim = 'idle', frame = 0, mut = n
   const n = ANIMS[anim]; frame = (((frame | 0) % n) + n) % n; baby = !!baby;
   return cached(`dino|${art}|${baby ? 1 : 0}|${anim}|${frame}|${mut || ''}`, () => {
     const M = DINO_META[art], w = baby ? M.babyW : M.w, h = baby ? M.babyH : M.h, fy = baby ? M.babyFootY : M.footY, ox = w >> 1;
-    const kind = T[SPECIES[art].body].kind, p = poseOf(anim, frame, kind === 'f'), B = Buf();
+    const kind = T[SPECIES[art].body].kind, p = poseOf(anim, frame, kind === 'f', kind === 's'), B = Buf();
     drawDino(B, art, baby, p, mut);
     const P = toPix(B, w, h, ox, fy); P.kontur();
     const c = cfgOf(SPECIES[art].body, baby), b = B.bounds(), S = Pix(w, h);
@@ -472,8 +539,8 @@ export function dinoFrame(art, { baby = false, anim = 'idle', frame = 0, mut = n
 }
 
 // porträtt 24×24: huvud och axlar, ritat i egen storlek (inte förstorat)
-const ICON_OFF = { plates: [-4, 0], armor: [-2, 1], horns: [-3, 3], frill_quad: [-2, 2], duckbill: [-3, 2], flyer: [0, 1], giant_flyer: [3, 1], sail: [3, 0], rex: [2, 1], big_biped: [2, 1], crest_biped: [2, 2], raptor: [1, 1], longneck: [0, 1], dome: [0, 2] };
-const ICON_R = { plates: 3, armor: 4.4, flyer: 4, giant_flyer: 3.6, sail: 4.4, horns: 4, rex: 5.4, big_biped: 5.2, raptor: 5.2, crest_biped: 5, duckbill: 5, frill_quad: 5 };
+const ICON_OFF = { fish_swim: [1, 2], neck_swim: [0, 1], croc_swim: [3, 2], plates: [-4, 0], armor: [-2, 1], horns: [-3, 3], frill_quad: [-2, 2], duckbill: [-3, 2], flyer: [0, 1], giant_flyer: [3, 1], sail: [3, 0], rex: [2, 1], big_biped: [2, 1], crest_biped: [2, 2], raptor: [1, 1], longneck: [0, 1], dome: [0, 2] };
+const ICON_R = { fish_swim: 4, neck_swim: 4, croc_swim: 4.6, plates: 3, armor: 4.4, flyer: 4, giant_flyer: 3.6, sail: 4.4, horns: 4, rex: 5.4, big_biped: 5.2, raptor: 5.2, crest_biped: 5, duckbill: 5, frill_quad: 5 };
 export function dinoIcon(art, mut = null) {
   if (!SPECIES[art]) art = 'compy'; if (mut && !MUT[mut]) mut = null;
   return cached(`dinoicon|${art}|${mut || ''}`, () => {

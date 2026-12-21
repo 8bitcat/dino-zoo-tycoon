@@ -38,6 +38,8 @@ export const BIOMES = {
   desert: { n: ['Desert', 'Öken'], ter: ['sand', 'rock'], dec: ['rock_small', 'rock_big', 'cactus'] },
   coast: { n: ['Coast', 'Kust'], ter: ['water', 'sand'], dec: ['tree_palm', 'rock_big'] },
   cliffs: { n: ['Cliffs', 'Klippor'], ter: ['rock', 'grass'], dec: ['rock_big', 'rock_small'] },
+  // lagunen (rapport 2, r2s5): havsödlorna vill ha en inhägnad som är nästan bara vatten
+  lagoon: { n: ['Lagoon', 'Lagun'], ter: ['water'], dec: ['rock_big'] },
 };
 
 // ---------- arterna ----------
@@ -69,6 +71,10 @@ export const SPECIES = {
   rex: { n: ['Tyrannosaurus', 'Tyrannosaurus'], rar: 'legendary', kind: 'carn', diet: ['meat'], biome: 'plains', social: 'solo', size: 5, fence: 3, body: 'rex', col: [0x74482c, 0x52301e, 0xd8a868, 0x67a63e], hatchMin: 30, eggDays: 6, price: 25000, fact: ['The king of the dinosaurs – tiny arms, huge bite.', 'Dinosauriernas kung – små armar, jättebett.'] },
   therizino: { n: ['Therizinosaurus', 'Therizinosaurus'], rar: 'legendary', kind: 'herb', diet: ['fruit', 'fern'], biome: 'forest', social: 'solo', size: 4, fence: 3, body: 'claws', col: [0xe0b8f0, 0x7a4ca8, 0xfff4dc, 0xf6d050], hatchMin: 28, eggDays: 6, price: 22000, fact: ['Metre-long claws, but it only ate plants.', 'Meterlånga klor, men den åt bara växter.'] },
   quetzal: { n: ['Quetzalcoatlus', 'Quetzalcoatlus'], rar: 'legendary', kind: 'carn', diet: ['fish', 'meat'], biome: 'cliffs', social: 'pair', size: 4, fence: 3, body: 'giant_flyer', col: [0x8cb0c0, 0x364e68, 0xfff8ec, 0xe8604c], hatchMin: 28, eggDays: 6, price: 23000, fact: ['As big as a giraffe – and it could fly.', 'Stor som en giraff – och den kunde flyga.'] },
+  // havsödlorna i lagunen (rapport 2, r2s5): sea = simmar bara i vattnet, kommer ur mysterieäggen först efter forskningen Lagunen
+  ichthyo: { n: ['Ichthyosaurus', 'Ichthyosaurus'], rar: 'rare', kind: 'carn', diet: ['fish'], biome: 'lagoon', social: 'pack', size: 2, fence: 2, body: 'fish_swim', sea: 1, col: [0x5a90dc, 0x284a88, 0xd8ecff, 0x3eb0b0], hatchMin: 10, eggDays: 4, price: 5200, fact: ['Shaped like a dolphin, it swam fast after squid.', 'Formad som en delfin, den simmade fort efter bläckfisk.'] },
+  plesio: { n: ['Plesiosaurus', 'Plesiosaurus'], rar: 'epic', kind: 'carn', diet: ['fish'], biome: 'lagoon', social: 'pair', size: 4, fence: 3, body: 'neck_swim', sea: 1, col: [0x6cb8a8, 0x2e6c68, 0xe8f4dc, 0xd8a030], hatchMin: 18, eggDays: 5, price: 11000, fact: ['A long neck and four flippers, like wings under water.', 'Lång hals och fyra fenor, som vingar under vattnet.'] },
+  mosa: { n: ['Mosasaurus', 'Mosasaurus'], rar: 'legendary', kind: 'carn', diet: ['fish', 'meat'], biome: 'lagoon', social: 'solo', size: 5, fence: 3, body: 'croc_swim', sea: 1, col: [0x4e6e86, 0x22344a, 0xd8d0c0, 0xc8503e], hatchMin: 30, eggDays: 6, price: 27000, fact: ['The biggest hunter in the sea, longer than a bus.', 'Havets största jägare, längre än en buss.'] },
   // specialarter (bara från händelser)
   frost: { n: ['Frost Raptor', 'Snöraptor'], rar: 'epic', kind: 'carn', diet: ['fish', 'meat'], biome: 'cliffs', social: 'pack', size: 2, fence: 3, body: 'raptor', col: [0xb8d8ff, 0x3d6cb8, 0xfff8ec, 0xa8e4f0], hatchMin: 12, eggDays: 5, price: 12000, event: 'vinter', fact: ['Found only in winter. Its feathers sparkle like frost.', 'Finns bara på vintern. Fjädrarna glittrar som rimfrost.'] },
   ember: { n: ['Ember Crest', 'Glödkam'], rar: 'legendary', kind: 'carn', diet: ['meat'], biome: 'desert', social: 'solo', size: 3, fence: 3, body: 'crest_biped', col: [0x8c2636, 0x52301e, 0xf6d050, 0xff9a84], hatchMin: 24, eggDays: 6, price: 26000, event: 'eld', fact: ['Its crest glows like embers at night.', 'Kammen glöder som glöd på natten.'] },
@@ -141,6 +147,8 @@ export const BUILD = {
   park_tree: { n: ['Park tree', 'Parkträd'], cat: 'deco', cost: 40, fw: 1, fh: 1, icon: 'tree' },
   fountain: { n: ['Fountain', 'Fontän'], cat: 'deco', cost: 800, fw: 2, fh: 2, icon: 'fountain', need: 'r_fountain' },
   statue: { n: ['Dino statue', 'Dinostaty'], cat: 'deco', cost: 1500, fw: 2, fh: 2, icon: 'statue', lvl: 8 },
+  // läktaren (rapport 2, r2s5): vid en lagun med havsödlor blir det vattenshow av sig själv, med fler i publiken och dubbel dricks
+  stand: { n: ['Grandstand', 'Läktare'], cat: 'need', cost: 1200, fw: 3, fh: 2, icon: 'stand', need: 'r_lagoon' },
   // safarijeepen (rapportens del 31): stationen säljer biljetter, jeepen kör gästerna längs vägarna förbi inhägnaderna
   safari: { n: ['Safari jeep', 'Safarijeep'], cat: 'shop', cost: 3000, fw: 3, fh: 2, icon: 'jeep', lvl: 10, sell: 'ride', price: 20 },
   // Dinobokens belöning: alla fem mutationer av en art ger en guldstaty (byst av arten) att ställa ut gratis
@@ -155,7 +163,7 @@ export const BUILD_TABS = [
   { id: 'path', n: ['Paths', 'Vägar'], icon: 'path', keys: ['path'] },
   { id: 'enc', n: ['Enclosures', 'Inhägnader'], icon: 'fence', keys: ['enclosure', 'trough', 'nest', 'tree_oak', 'tree_conifer', 'tree_palm', 'fern', 'bush', 'rock_small', 'rock_big', 'cactus'] },
   { id: 'shop', n: ['Shops', 'Butiker'], icon: 'kiosk', keys: ['kiosk_xmas', 'kiosk_snack', 'kiosk_drink', 'kiosk_ice', 'kiosk_gift', 'safari'] },
-  { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue', 'statue_gold'] },
+  { id: 'need', n: ['Guests', 'Gäster'], icon: 'bench', keys: ['bin', 'bench', 'bench_roof', 'toilet', 'lamp', 'flowers', 'park_tree', 'fountain', 'statue', 'stand', 'statue_gold'] },
   { id: 'core', n: ['Park', 'Parken'], icon: 'lab', keys: ['lab', 'staff_hut'] },
 ];
 
@@ -190,10 +198,14 @@ export const RESEARCH = [
   { id: 'r_fountain', n: ['Fountains', 'Fontäner'], rp: 300, lvl: 10, unlock: ['The fountain makes guests happy', 'Fontänen gör gästerna glada'] },
   { id: 'r_mutavel', n: ['Mutant breeding', 'Mutantavel'], rp: 500, lvl: 12, need: 'r_mutant', unlock: ['Mutant parents give mutant eggs more often – often in their own colour', 'Mutanta föräldrar ger oftare mutantägg – ofta i sin egen färg'] },
   { id: 'r_incub2', n: ['Third incubator', 'Tredje kläckaren'], rp: 600, lvl: 12, unlock: ['+1 incubator in the hatchery', '+1 kläckare i kläckeriet'], need: 'r_incub' },
+  { id: 'r_lagoon', n: ['Lagoon', 'Lagunen'], rp: 550, lvl: 12, unlock: ['Sea reptiles: fill an enclosure with water. The grandstand gives water shows.', 'Havsödlor: fyll en inhägnad med vatten. Läktaren ger vattenshower.'] },
+  { id: 'd_ichthyo', n: ['Ichthyosaurus DNA', 'DNA: Ichthyosaurus'], rp: 480, lvl: 12, egg: 'ichthyo', need: 'r_lagoon' },
   { id: 'd_brachio', n: ['Brachiosaurus DNA', 'DNA: Brachiosaurus'], rp: 800, lvl: 14, egg: 'brachio', need: 'r_steel' },
   { id: 'd_allo', n: ['Allosaurus DNA', 'DNA: Allosaurus'], rp: 850, lvl: 15, egg: 'allo', need: 'r_steel' },
+  { id: 'd_plesio', n: ['Plesiosaurus DNA', 'DNA: Plesiosaurus'], rp: 900, lvl: 15, egg: 'plesio', need: 'r_lagoon' },
   { id: 'd_spino', n: ['Spinosaurus DNA', 'DNA: Spinosaurus'], rp: 900, lvl: 16, egg: 'spino', need: 'r_steel' },
   { id: 'd_therizino', n: ['Therizinosaurus DNA', 'DNA: Therizinosaurus'], rp: 1400, lvl: 19, egg: 'therizino', need: 'r_steel' },
+  { id: 'd_mosa', n: ['Mosasaurus DNA', 'DNA: Mosasaurus'], rp: 1800, lvl: 20, egg: 'mosa', need: 'r_lagoon' },
   { id: 'd_quetzal', n: ['Quetzalcoatlus DNA', 'DNA: Quetzalcoatlus'], rp: 1500, lvl: 21, egg: 'quetzal', need: 'r_steel' },
   { id: 'd_rex', n: ['Tyrannosaurus DNA', 'DNA: Tyrannosaurus'], rp: 2000, lvl: 23, egg: 'rex', need: 'r_steel' },
 ];
@@ -232,6 +244,8 @@ export const GOALS = [
   { id: 'g_rare', n: ['Hatch a rare dinosaur', 'Kläck en sällsynt dinosaurie'], test: (s) => s.dinos.some((d) => RARITY[SPECIES[d.sp].rar].ord >= 2), reward: { amber: 30 } },
   { id: 'g_epic', n: ['Hatch an epic dinosaur', 'Kläck en episk dinosaurie'], test: (s) => s.dinos.some((d) => RARITY[SPECIES[d.sp].rar].ord >= 3), reward: { amber: 50 } },
   { id: 'g_legend', n: ['Hatch a legendary dinosaur', 'Kläck en legendarisk dinosaurie'], test: (s) => s.dinos.some((d) => RARITY[SPECIES[d.sp].rar].ord >= 4), reward: { amber: 100 } },
+  // nya mål läggs alltid sist (sparfilen räknar målen med index)
+  { id: 'g_lagoon', n: ['Get a sea reptile in a lagoon', 'Skaffa en havsödla i en lagun'], test: (s) => s.dinos.some((d) => d.enc && SPECIES[d.sp].sea), reward: { amber: 40 } },
 ];
 
 // ---------- dagens belöning (sju kort) ----------

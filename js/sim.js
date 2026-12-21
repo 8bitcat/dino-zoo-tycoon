@@ -178,14 +178,23 @@ export function makeSim(s, hooks = {}) {
   function randomSpot(e) {
     const r = encRect(e, d0);
     let fall = null;
+    const sp = d0 && SPECIES[d0.sp];
     for (let k = 0; k < 14; k++) {
       const x = r.x0 + rnd() * (r.x1 - r.x0), y = r.y0 + rnd() * (r.y1 - r.y0);
       const t = s.tiles[idx(Math.floor(x / TS), Math.floor(y / TS))];
-      const sp = d0 && SPECIES[d0.sp];
-      if (t !== T.WATER || (sp && (sp.biome === 'coast' || sp.biome === 'swamp'))) { if (!d0 || !crowded(d0, x, y)) return [x, y]; fall ||= [x, y]; }
+      // havsödlorna (r2s5) simmar bara i vattnet; de andra går helst på land
+      const ok = sp?.sea ? t === T.WATER : (t !== T.WATER || (sp && (sp.biome === 'coast' || sp.biome === 'swamp')));
+      if (ok) { if (!d0 || !crowded(d0, x, y)) return [x, y]; fall ||= [x, y]; }
     }
     if (fall) return fall;
+    if (sp?.sea) { const w = vattenRuta(e); if (w) return clampIn(r, (w[0] + 0.2 + rnd() * 0.6) * TS, (w[1] + 0.4 + rnd() * 0.5) * TS); }
     return [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
+  }
+  // en slumpad vattenruta inne i inhägnaden (för havsödlorna när slumpen inte träffar vatten)
+  function vattenRuta(e) {
+    const i = interior(e), w = [];
+    for (let y = i.y; y < i.y + i.h; y++) for (let x = i.x; x < i.x + i.w; x++) if (s.tiles[idx(x, y)] === T.WATER) w.push([x, y]);
+    return w.length ? w[(rnd() * w.length) | 0] : null;
   }
   let d0 = null, mor = null;
   function bubble(o, e, t = 2.2) { o.bub = { e, t }; }
@@ -217,7 +226,7 @@ export function makeSim(s, hooks = {}) {
     if (s.escCool && Date.now() < s.escCool) return;
     const cand = s.dinos.filter((d) => {
       const e = d.enc && s.encs.find((x) => x.id === d.enc), sp = SPECIES[d.sp];
-      return e && isAdult(d) && (e.fence < sp.fence || (d.happy < 0.3 && (sp.kind === 'carn' || sp.size >= 3)));
+      return e && isAdult(d) && !sp.sea && (e.fence < sp.fence || (d.happy < 0.3 && (sp.kind === 'carn' || sp.size >= 3)));
     });
     if (cand.length && rnd() < 0.5) escape(cand[(rnd() * cand.length) | 0]);
   }
@@ -405,7 +414,7 @@ export function makeSim(s, hooks = {}) {
       const sh = g.goal.show;
       if (sh && sh.t > 0 && E && E.n) {   // på matningsshowen: jubel och dricks
         g.t = 5 + rnd() * 2; g.happy = clamp(g.happy + 0.12); bubble(g, rnd() < 0.5 ? 'exclaim' : 'heart', 3);
-        const tip = Math.min(Math.floor(g.money), 1 + Math.floor(rnd() * 3));
+        const tip = Math.min(Math.floor(g.money), (1 + Math.floor(rnd() * 3)) * (sh.lakt ? 2 : 1));
         if (tip > 0) { g.money -= tip; earn(tip, g.x, g.y - 20); sh.dricks += tip; s.stats.dricks = (s.stats.dricks || 0) + tip; }
         sh.publik++; emit('cheer', g); addXp(0.5);
         return;
@@ -600,16 +609,33 @@ export function makeSim(s, hooks = {}) {
   const TROUGH_MAX = 12;
   // matningsshowen (rapportens del 28): när djurskötaren fyllt foderbordet samlas gästerna i närheten vid inhägnaden,
   // jublar och ger dricks. En show i taget per inhägnad, i 14 s.
+  // Vattenshowen (rapport 2, r2s5): i en lagun med havsödlor hoppar de ur vattnet under showen. Står en läktare högst
+  // tre rutor från lagunens staket blir det show av sig själv var fjärde minut, publiken får vara 30 och dricksen dubblas.
+  const harHav = (e) => s.dinos.some((d) => d.enc === e.id && SPECIES[d.sp].sea);
+  const laktareVid = (e) => s.objs.find((o) => o.k === 'stand' && o.x + 3 > e.x - 3 && o.x < e.x + e.w + 3 && o.y + 2 > e.y - 3 && o.y < e.y + e.h + 3);
+  sim.laktareVid = laktareVid; sim.harHav = harHav;
   function startShow(tr, w) {
     const e = s.encs.find((q) => q.id === tr.enc);
     if (!e || !s.dinos.some((d) => d.enc === e.id) || shows.some((x) => x.e === e)) return;
-    const sh = { id: showId++, e, t: 14, x: (e.x + e.w / 2) * TS, y: (e.y + e.h) * TS - 10, dricks: 0, publik: 0 };   // rubriken vid främre staketet
+    const vatten = harHav(e), lakt = vatten && !!laktareVid(e);
+    const sh = { id: showId++, e, t: vatten ? 18 : 14, x: (e.x + e.w / 2) * TS, y: (e.y + e.h) * TS - 10, dricks: 0, publik: 0, vatten, lakt };   // rubriken vid främre staketet
     shows.push(sh); if (w) bubble(w, 'heart', 3);
     const cy = (e.y + e.h / 2) * TS, dist = (g) => Math.hypot(g.x - sh.x, g.y - cy);
     const fria = guests.filter((g) => !(g.gone || g.leaving || g.skydd || g.bench || g.st === 'eat' || g.st === 'sit' || g.panik > 0)
-      && !(g.st === 'walk' && g.goal?.kind !== 'stroll' && g.goal?.kind !== 'watch') && dist(g) <= 12 * TS);
-    for (const g of fria.sort((a, b) => dist(a) - dist(b)).slice(0, 20)) { g.showWant = sh.id; g.st = 'idle'; g.t = 0; g.path = []; g.goal = null; }   // högst 20 i publiken
+      && !(g.st === 'walk' && g.goal?.kind !== 'stroll' && g.goal?.kind !== 'watch') && dist(g) <= (lakt ? 16 : 12) * TS);
+    for (const g of fria.sort((a, b) => dist(a) - dist(b)).slice(0, lakt ? 30 : 20)) { g.showWant = sh.id; g.st = 'idle'; g.t = 0; g.path = []; g.goal = null; }   // högst 20 i publiken (30 med läktare)
     emit('show', sh);
+  }
+  // havsödlorna hoppar under vattenshowen, och läktaren startar en show av sig själv
+  let lagunT = 20;
+  function stepLagun(dt) {
+    for (const sh of shows) if (sh.vatten) for (const d of s.dinos) {
+      if (d.enc !== sh.e.id || !SPECIES[d.sp].sea || d.loose || d.st === 'happy') continue;
+      if (rnd() < dt * 0.9) { d.st = 'happy'; d.stT = 1.6; d.goal = null; if (rnd() < 0.5) bubble(d, 'heart', 1.4); if (rnd() < 0.3) dinoLjud(SPECIES[d.sp], d); }
+    }
+    if ((lagunT -= dt) > 0) return;
+    lagunT = 240;
+    for (const e of s.encs) if (harHav(e) && laktareVid(e) && !shows.some((x) => x.e === e)) { const tr = s.objs.find((o) => o.k === 'trough' && o.enc === e.id); startShow(tr || { enc: e.id }, null); }
   }
   sim.shows = shows; sim.startShow = startShow;   // för proven
   // safarijeepen (rapportens del 31): en jeep per station. Gästerna köper biljett i stationen och kliver på; jeepen åker när
@@ -841,6 +867,7 @@ export function makeSim(s, hooks = {}) {
     stepJeeps(dt);
     stepSnolek(dt);
     for (let i = shows.length - 1; i >= 0; i--) if ((shows[i].t -= dt) <= 0) { emit('showSlut', shows[i]); shows.splice(i, 1); }
+    stepLagun(dt);
     s.dayT += dt;
     if (s.dayT >= DAY_SEC) { s.dayT -= DAY_SEC; newDay(); }
     // gäster
@@ -868,7 +895,9 @@ export function makeSim(s, hooks = {}) {
     const tot = pool.reduce((a, x) => a + RARITY[x].odds, 0);
     r *= tot;
     for (const x of pool) { r -= RARITY[x].odds; if (r <= 0) { rar = x; break; } rar = x; }
-    return pick(NORMAL_SPECIES.filter((k) => SPECIES[k].rar === rar));
+    // havsödlorna kommer ur mysterieäggen först när Lagunen är framforskad (r2s5)
+    const lagun = s.research.done.includes('r_lagoon');
+    return pick(NORMAL_SPECIES.filter((k) => SPECIES[k].rar === rar && (lagun || !SPECIES[k].sea)));
   }
   function rollMut() { let r = rnd(); for (const m of MUT_IDS) { r -= MUTATIONS[m].chance; if (r <= 0) return m; } return MUT_IDS[0]; }
   function eggDur(egg) {

@@ -490,7 +490,7 @@ export function makeMenus(G) {
     // belöningarna (rapportens del 29): nästa bärnsten vid var femte art, guldstaty för alla mutationer av en art
     const nasta = (Math.floor(seenN / 5) + 1) * 5;
     if (nasta <= SPECIES_IDS.length) { const t = L(['{0} species: +{1}', '{0} arter: +{1}'], nasta, BOK_BARNSTEN); text(c, t, r.x + r.w - 16 - tw(t), r.y, { color: C.ink2 }); icon(c, 'amber', r.x + r.w - 15, r.y - 4); }
-    const cols = 10, cw = Math.floor((r.w - 18) / cols);
+    const cols = SPECIES_IDS.length > 20 ? 12 : 10, cw = Math.floor((r.w - (cols - 1) * 2) / cols);   // två rader (lagunen gav 23 arter)
     SPECIES_IDS.forEach((k, i) => {
       const x = r.x + (i % cols) * (cw + 2), y = r.y + 12 + Math.floor(i / cols) * 34;
       const seen = !!s.seen[k], ix = x + ((cw - 24) >> 1);
@@ -504,7 +504,7 @@ export function makeMenus(G) {
       ui.hit(x, y, cw, 32, () => { M.arg = k; });
     });
     if (!sel) {
-      para(c, L(['Tap a species. Hatch all 20 – and find all 5 mutations of each!', 'Tryck på en art. Kläck alla 20 – och hitta alla 5 mutationer av varje!']), r.x, r.y + 86, r.w, { color: C.ink2 });
+      para(c, L(['Tap a species. Hatch all {0} – and find all 5 mutations of each!', 'Tryck på en art. Kläck alla {0} – och hitta alla 5 mutationer av varje!'], SPECIES_IDS.length), r.x, r.y + 86, r.w, { color: C.ink2 });
       para(c, L(['Every 5th species gives {0} amber. All 5 mutations of a species give a gold statue for your park.', 'Var femte art ger {0} bärnsten. Alla 5 mutationer av en art ger en guldstaty till parken.'], BOK_BARNSTEN), r.x, r.y + 112, r.w, { color: C.ink });
       return;
     }

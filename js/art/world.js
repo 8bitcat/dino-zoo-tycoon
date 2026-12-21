@@ -699,6 +699,27 @@ const OBJ = {
     P.rect(1, 2, 8, 1, 0x4a5460); P.rect(2, 1, 6, 1, 0x6a7480); P.rect(4, 0, 2, 1, 0x4a5460); P.px(2, 5, 0x3c4450); P.px(7, 5, 0x3c4450);
     P.kontur(); skug(P, 5, 26, 4, 1);
   } },
+  // läktaren vid lagunen (rapport 2, r2s5): tre bänkrader i trä som stiger bakåt på en stenfot, ett blåvitt randigt
+  // tak på fyra stolpar och en röd vimpel som fladdrar
+  stand: { w: 48, h: 46, fw: 3, fh: 2, frames: 2, draw(P, f) {
+    for (const x of [2, 44]) { P.rect(x, 9, 2, 35, TR[1]); P.rect(x, 9, 1, 35, TR[0]); P.rect(x + 1, 9, 1, 35, TR[2]); }
+    stoneWall(P, 3, 40, 42, 4, [ST[0], ST[1], ST[2]], 6); P.rect(3, 43, 42, 1, ST[3]);
+    for (let i = 0; i < 3; i++) {
+      const y = 16 + i * 8, x0 = 6 - i, x1 = 42 + i;   // bakersta raden högst upp och smalast
+      plankV(P, x0, y + 3, x1 - x0, 5, [TR[1], TR[2], TR[3]], 6, i * 2);
+      P.rect(x0 - 1, y, x1 - x0 + 2, 1, TR[0]); P.rect(x0 - 1, y + 1, x1 - x0 + 2, 1, TR[1]); P.rect(x0 - 1, y + 2, x1 - x0 + 2, 1, TR[3]);
+      P.px(x0 - 1, y, mix(TR[0], 0xffffff, 0.3)); P.px(x1, y + 1, TR[2]);
+      // sittplatser: små färgade stolar med rygg, blå, röda och gula om vartannat
+      const SE = [BL, RO, GU];
+      for (let x = x0 + 1, n = 0; x + 3 <= x1; x += 5, n++) { const c = SE[(n + i) % 3]; P.rect(x, y - 3, 3, 3, c[1]); P.px(x, y - 3, c[0]); P.rect(x, y - 1, 3, 1, c[2]); }
+    }
+    awning(P, 0, 3, 48, 7, BL[1], VI[0]);
+    P.rect(1, 2, 46, 1, mix(BL[0], 0xffffff, 0.3)); P.rect(0, 3, 1, 4, BL[0]);
+    // vimpeln mitt på taket
+    P.rect(23, 0, 1, 3, TR[3]); P.rect(24, 0, 1, 3, TR[2]);
+    if (f) { P.rect(25, 0, 4, 1, RO[1]); P.rect(25, 1, 3, 1, RO[2]); P.px(29, 1, RO[1]); } else { P.rect(25, 0, 3, 1, RO[1]); P.rect(25, 1, 4, 1, RO[2]); P.px(28, 2, RO[2]); }
+    P.kontur(); skug(P, 24, 44, 23, 2);
+  } },
   fountain: { w: 32, h: 36, fw: 2, fh: 2, frames: 4, draw(P, f) {
     ell(P, 16, 28, 15, 6.5, (nx, ny, x, y) => (ny > 0.55 ? ST[3] : (x + ((y >> 1) & 1) * 3) % 6 === 0 || y % 3 === 0 ? ST[3] : nx < -0.4 ? ST[1] : ST[2]));
     ell(P, 16, 24.5, 15, 6.5, (nx, ny) => (nx * 0.5 + ny * 0.7 < -0.25 ? mix(ST[0], 0xffffff, 0.3) : ST[0]));

@@ -116,8 +116,13 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
     list.push({ y: d.y, draw: () => {
       const { c, meta, baby } = dinoSprite(d, t);
       if (!c) return;
-      const fy = meta ? (baby ? meta.babyFootY : meta.footY) : c.height;
-      ctx.drawImage(c, Math.round(d.x - c.width / 2), Math.round(d.y - fy));
+      let fy = meta ? (baby ? meta.babyFootY : meta.footY) : c.height;
+      const sink = SPECIES[d.sp].sea && s.tiles[idx(Math.floor(d.x / TS), Math.floor(d.y / TS))] === T.WATER ? (baby ? meta.babySink : meta.sink) : 0;
+      if (sink) {   // havsödla i vattnet (r2s5): bara det som är ovanför ytan, ytan vid fötternas rad
+        const h = fy - sink; fy = h;
+        ctx.drawImage(c, 0, 0, c.width, h, Math.round(d.x - c.width / 2), Math.round(d.y - h), c.width, h);
+        drawYta(ctx, d, c, t, baby);
+      } else ctx.drawImage(c, Math.round(d.x - c.width / 2), Math.round(d.y - fy));
       if (d.bub) { const e = emoteImg(d.bub.e); if (e) ctx.drawImage(e, Math.round(d.x - 5 + (d.dir < 0 ? -4 : 4)), Math.round(d.y - fy - 13)); }
       if (d.st === 'roar') drawVral(ctx, d, c, fy, t);
       if (o.selDino === d.id) { ctx.fillStyle = '#f6d050'; ctx.fillRect(Math.round(d.x - 1), Math.round(d.y - fy - 6 - Math.abs(Math.sin(t * 4)) * 2), 3, 3); }
@@ -272,6 +277,23 @@ function drawRegn(ctx, k, cam, vw, vh, t) {
   }
 }
 // ljudbågar framför gapet när en stor dinosaurie vrålar (rapport 2, r2a9)
+// vattenytan runt en simmande havsödla: en ljus linje där kroppen bryter ytan, krusningar som glider utåt och plask
+// när den hoppar (happy) under vattenshowen. Allt i hela bildpunkter, vattnets egna toner.
+function drawYta(ctx, d, c, t, baby) {
+  const sz = SPECIES[d.sp].size * (baby ? 0.55 : 1), hw = Math.round(4 + sz * 3.2), x = Math.round(d.x), y = Math.round(d.y);
+  const ph = (t * 2 + d.id * 0.37) % 1, ut = Math.round(ph * 4);
+  ctx.fillStyle = '#a8e4f0'; ctx.fillRect(x - hw, y, hw * 2, 1);
+  ctx.fillStyle = '#fff8ec';
+  ctx.fillRect(x - hw - 2 - ut, y, 2, 1); ctx.fillRect(x + hw + ut, y, 2, 1);
+  if (d.st === 'walk') { const bx = d.dir < 0 ? x + hw : x - hw - 3; ctx.fillRect(bx - ut * (d.dir < 0 ? -1 : 1), y + 1, 3, 1); }
+  if (d.st === 'happy') {   // plask: droppar i en båge från ytan
+    const f = Math.floor((t + d.id * 0.37) * 5) % 4, sp = [[-1, 0], [-2, -2], [-3, -3], [-4, -1]][f];
+    ctx.fillStyle = '#fff8ec';
+    for (const s of [-1, 1]) { ctx.fillRect(x + s * (hw + 1 - sp[0]), y + sp[1] - 1, 1, 1); ctx.fillRect(x + s * (hw - 2 - sp[0] * 1.5 | 0), y + sp[1] * 2 - 1, 1, 1); }
+    ctx.fillStyle = '#6cc4e4'; ctx.fillRect(x - hw + 1, y - 1, 2, 1); ctx.fillRect(x + hw - 3, y - 1, 2, 1);
+  }
+}
+
 function drawVral(ctx, d, c, fy, t) {
   const f = d.dir < 0 ? -1 : 1, hx = Math.round(d.x + f * (c.width / 2 - 1)), hy = Math.round(d.y - fy + Math.min(8, c.height * 0.3)), k = Math.floor(t * 6) % 3;
   for (let i = 0; i < 3; i++) {

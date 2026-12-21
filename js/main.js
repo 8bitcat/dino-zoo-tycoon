@@ -158,9 +158,10 @@ const G = {
     if (ev === 'cheer') { if (Math.random() < 0.3) play('cheer'); }
     // matningsshowen (rapportens del 28)
     if (ev === 'show') {
-      G.game?.pop({ x: a.x, y: a.y - 6, t: L(['Feeding show!', 'Matningsshow!']), col: '#f6d050' });
-      if (G.sceneName === 'game' && !G.s.stats.showSett) { G.s.stats.showSett = 1; G.game?.toast(L(['Feeding show! Guests gather when the keeper feeds – and give tips.', 'Matningsshow! Gästerna samlas när djurskötaren matar – och ger dricks.']), 5); }
-      G.st8('matningsshow');
+      G.game?.pop({ x: a.x, y: a.y - 6, t: a.vatten ? L(['Water show!', 'Vattenshow!']) : L(['Feeding show!', 'Matningsshow!']), col: a.vatten ? '#a8e4f0' : '#f6d050' });
+      if (a.vatten && G.sceneName === 'game' && !G.s.stats.vattenSett) { G.s.stats.vattenSett = 1; G.game?.toast(a.lakt ? L(['Water show! The grandstand fills up and the tips are doubled.', 'Vattenshow! Läktaren fylls och dricksen dubblas.']) : L(['Water show! Build a grandstand by the lagoon for bigger shows.', 'Vattenshow! Bygg en läktare vid lagunen för större shower.']), 5); }
+      if (!a.vatten && G.sceneName === 'game' && !G.s.stats.showSett) { G.s.stats.showSett = 1; G.game?.toast(L(['Feeding show! Guests gather when the keeper feeds – and give tips.', 'Matningsshow! Gästerna samlas när djurskötaren matar – och ger dricks.']), 5); }
+      G.st8(a.vatten ? 'vattenshow' : 'matningsshow');
     }
     if (ev === 'showSlut' && a.dricks > 0 && G.sceneName === 'game') G.game?.pop({ x: a.x, y: a.y - 6, t: L(['{0} guests gave {1} coins in tips', '{0} gäster gav {1} mynt i dricks'], a.publik, a.dricks), col: '#fff0a0' });
     // Dinobokens belöningar (rapportens del 29): visas när kläckningen är stängd
