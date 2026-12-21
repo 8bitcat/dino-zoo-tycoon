@@ -1,6 +1,6 @@
 {
-  "version": "1.3.5",
-  "title": "Rätt mätning av köpen",
-  "zip": "app-paket/dinozoo-1.3.5.zip",
-  "sha256": "5e1c6a71b758b59dfda4de7691c0d355ad76aa72b1a8cfebf9249996a52e3fff"
+  "version": "1.3.6",
+  "title": "Frostpaketet",
+  "zip": "app-paket/dinozoo-1.3.6.zip",
+  "sha256": "7b06855c99867fe0112a2e6502ce7b592a6a68eb9934edf873f2a87a2af920db"
 }
