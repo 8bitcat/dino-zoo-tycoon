@@ -1,6 +1,7 @@
 // Dino Zoo Tycoon – start. En canvas i enhetens egna pixlar. Allt ritas i UI-pixlar med en HELTALSSKALA (aldrig
 // bråkskala, aldrig suddigt), så att UI-höjden blir ca 225–250 pixlar. Parken ritas med samma skala × zoom (1–3).
 // Scenerna: start → spelet. Ovanpå ligger rutorna i menus.js och guiden i guide.js.
+import { eldNu, eldAr } from './eld.js';
 import { ui, C, text, tw, nine } from './gui.js';
 import { unlockAudio, play, music, regn } from './sound.js';
 import { L, LANG } from './i18n.js';
@@ -93,12 +94,19 @@ const G = {
     G.guide.maybeStart();
     G.maybeStarter();
     G.maybeVinter();
+    G.maybeEld();
   },
   // vinterparken: välkomstrutan en gång per vinter, när guiden är klar (rapportens del 26)
   maybeVinter() {
     if (!vinterNu() || !G.guide.isDone() || prog.vinter === vinterAr() || G.sceneName !== 'game') return;
     if (prog.starterShown && Date.now() - prog.starterShown < 10000) return;   // startpaketet först, vintern nästa gång
     setTimeout(() => { if (G.menus.open || G.sceneName !== 'game') return; prog.vinter = vinterAr(); writeJSON(PROG, prog); G.menus.show('vinter'); G.st8('vinter_visad'); }, 1800);
+  },
+  // Vulkanveckan: välkomstrutan en gång per år (rapport 2, r2s2)
+  maybeEld() {
+    if (!eldNu() || !G.guide.isDone() || prog.eld === eldAr() || G.sceneName !== 'game') return;
+    if (prog.starterShown && Date.now() - prog.starterShown < 10000) return;
+    setTimeout(() => { if (G.menus.open || G.sceneName !== 'game') return; prog.eld = eldAr(); writeJSON(PROG, prog); G.menus.show('eld'); G.st8('eld_visad'); }, 1800);
   },
   newPark() { localStorage.removeItem(SAVE); G.s = null; G.load(); G.guide.reset(); G.play(); },
   goto(name) {

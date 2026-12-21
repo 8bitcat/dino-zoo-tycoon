@@ -507,6 +507,7 @@ const CRACKS = [
   [[[7, 3], [8, 5], [7, 6], [9, 8], [8, 10], [10, 11], [11, 13]], [[7, 6], [5, 7], [4, 9], [5, 11]], [[3, 10], [4, 9]], [[10, 11], [12, 10], [13, 11]], [[8, 10], [6, 12], [7, 14]]],
 ];
 function eggColors(kind, mut) {
+  if (kind === 'fire') return { shell: 0x8c3a2e, dark: 0x3a1a1e, spots: [0xf6d050, 0xf6a040, 0xe8604c], glow: 0xffb060, glow2: 0xf6a040 };
   if (kind === 'winter') return { shell: 0xe6f0fa, dark: 0x5a74a8, spots: [0xffffff, 0x8ad8f8, 0x5a90dc], glow: 0xbfeaff, glow2: 0x8ad8f8 };
   if (kind === 'mutant') return { shell: 0x8a5cc0, dark: 0x3c2466, spots: [0x86e05a, 0x5cc04a, 0xc8ff8a], glow: 0xd8ff8a, glow2: 0x86e05a };
   if (kind === 'mystery' || !SPECIES[kind]) return { shell: 0xfff4dc, dark: 0xb89868, spots: [0xa874d0, 0xe8604c, 0x5a90dc, 0x67a63e, 0xf6d050], q: 1, glow: mut ? 0xd8ff8a : 0, glow2: 0x86e05a };
@@ -518,7 +519,7 @@ function eggPix(kind, crack, mut, big) {
   const cx = W / 2 - 0.5, cy = big ? 20 : 10, rx = big ? 11.4 : 5.6, ry = big ? 15 : 7.4;
   const sh = [mix(E.shell, 0xffffff, 0.55), E.shell, mix(E.shell, E.dark, 0.38), mix(E.shell, E.dark, 0.7)];
   const rnd = rng(hash(kind.length, kind.charCodeAt(0), kind.charCodeAt(kind.length - 1)) * 1e6 | 0), spots = [];
-  const ns = E.q ? (big ? 9 : 6) : kind === 'mutant' || kind === 'winter' ? (big ? 9 : 6) : (big ? 12 : 7);
+  const ns = E.q ? (big ? 9 : 6) : kind === 'mutant' || kind === 'winter' || kind === 'fire' ? (big ? 9 : 6) : (big ? 12 : 7);
   for (let i = 0; i < ns; i++) spots.push([cx + (rnd() * 2 - 1) * rx * 0.85, cy + (rnd() * 2 - 1) * ry * 0.85, (0.7 + rnd() * 0.9) * S * (kind === 'mutant' ? 1.4 : 1), E.spots[i % E.spots.length]]);
   const tones = (c, s) => s < -0.5 ? mix(c, 0xffffff, 0.4) : s < 0.28 ? c : s < 0.68 ? mix(c, E.dark, 0.35) : mix(c, E.dark, 0.6);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -544,7 +545,7 @@ function eggPix(kind, crack, mut, big) {
   const Sh = Pix(W, H); Sh.skugga(R(cx), R(cy + ry) + (big ? 1 : 0), big ? 10 : 5, big ? 2 : 1, 0.28);
   return compose(P, Sh);
 }
-const eggArgs = (kind, o) => [SPECIES[kind] || kind === 'mutant' || kind === 'winter' ? kind : 'mystery', Math.max(0, Math.min(3, (o && o.crack) | 0)), !!(o && o.mut)];
+const eggArgs = (kind, o) => [SPECIES[kind] || kind === 'mutant' || kind === 'winter' || kind === 'fire' ? kind : 'mystery', Math.max(0, Math.min(3, (o && o.crack) | 0)), !!(o && o.mut)];
 export function eggCanvas(kind, { crack = 0, mut = false } = {}) { const [k, c, m] = eggArgs(kind, { crack, mut }); return cached(`egg|${k}|${c}|${m ? 1 : 0}`, () => eggPix(k, c, m, false)); }
 export function eggBig(kind, { crack = 0, mut = false } = {}) { const [k, c, m] = eggArgs(kind, { crack, mut }); return cached(`eggbig|${k}|${c}|${m ? 1 : 0}`, () => eggPix(k, c, m, true)); }
 

@@ -95,8 +95,10 @@ export const EGG_SHOP = {
   mystery: { n: ['Mystery Egg', 'Mysterieägg'], amber: 30 },
   mutant: { n: ['Mutant Egg', 'Mutantägg'], amber: 90 },
   winter: { n: ['Winter Egg', 'Vinterägg'], amber: 60, event: 'vinter' },   // vinterparken: alltid frost, ibland en snöraptor
+  fire: { n: ['Fire Egg', 'Eldägg'], amber: 80, event: 'eld' },   // Vulkanveckan: sällsynt eller bättre, ibland Glödkam
 };
 export const BOK_BARNSTEN = 25;   // Dinoboken: bärnsten för var femte art
+export const EMBER_CHANCE = 0.25;   // andel Glödkam ur eldägget (kräver stålstängsel)
 export const WINTER_RAPTOR = 0.2;   // andel snöraptorer ur vinterägget (kräver stålstängsel, annars frost)
 
 // ---------- staket ----------

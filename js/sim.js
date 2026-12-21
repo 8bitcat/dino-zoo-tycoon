@@ -4,9 +4,10 @@
 import { makeDig } from './utgravning.js';
 import {
   SPECIES, RARITY, RARITIES, NORMAL_SPECIES, FOODS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS,
-  EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, SPECIES_IDS, xpFor, MAX_LEVEL, START_LAND, DAILY,
+  EGG_SHOP, WINTER_RAPTOR, EMBER_CHANCE, BOK_BARNSTEN, SPECIES_IDS, xpFor, MAX_LEVEL, START_LAND, DAILY,
 } from './data.js';
 import { vinterNu } from './vinter.js';
+import { eventNu } from './eld.js';
 import {
   T, TS, idx, inMap, newMap, rebuild, Wof, findPath, objSpots, encSpots, canPlace, addObj, removeObj, canEnclose, addEnc,
   removeEnc, interior, encAt, objAt, buyablePlots, nextLandCost, plotRect, plotOf, plotBuyable, TER_CODE, isWalk, fenceUpgradeCost,
@@ -859,7 +860,7 @@ export function makeSim(s, hooks = {}) {
   }
   function rollMut() { let r = rnd(); for (const m of MUT_IDS) { r -= MUTATIONS[m].chance; if (r <= 0) return m; } return MUT_IDS[0]; }
   function eggDur(egg) {
-    let min = egg.kind === 'mystery' ? 4 : egg.kind === 'mutant' ? 8 : egg.kind === 'winter' ? 6 : SPECIES[egg.kind].hatchMin;
+    let min = egg.kind === 'mystery' ? 4 : egg.kind === 'mutant' ? 8 : egg.kind === 'winter' ? 6 : egg.kind === 'fire' ? 8 : SPECIES[egg.kind].hatchMin;
     if (egg.fast) min = 0.25;
     if (owns('allt')) min /= 2;
     return Math.round(min * 60000);
@@ -871,6 +872,8 @@ export function makeSim(s, hooks = {}) {
     if (egg.kind === 'mutant') { sp = rollSpecies(); mut = rollMut(); }
     // vinterägget: snöraptor (bara med stålstängsel, så att den har någonstans att bo), annars en art med frost
     if (egg.kind === 'winter') { if (s.research.done.includes('r_steel') && rnd() < WINTER_RAPTOR) sp = 'frost'; else { sp = rollSpecies(); mut = 'frost'; } }
+    // eldägget (Vulkanveckan): Glödkam med stålstängsel, annars en sällsynt eller bättre art
+    if (egg.kind === 'fire') sp = s.research.done.includes('r_steel') && rnd() < EMBER_CHANCE ? 'ember' : rollSpecies(2);
     if (egg.mut) mut = egg.arv?.length && rnd() < 0.7 ? egg.arv[Math.floor(rnd() * egg.arv.length)] : rollMut();   // ärver ofta förälderns färg
     const ok = egg.sure || rnd() < RARITY[SPECIES[sp].rar].hatch;
     return { ok, sp, mut, sex: egg.sex || (rnd() < 0.5 ? 'm' : 'f') };
@@ -1037,6 +1040,7 @@ export function makeSim(s, hooks = {}) {
       const E = EGG_SHOP[kind]; if (!E) return { ok: false };
       if (kind === 'mutant' && !s.research.done.includes('r_mutant')) return { ok: false, why: ['Research the mutation lab first', 'Forska fram mutationslabbet först'] };
       if (E.event === 'vinter' && !vinterNu()) return { ok: false, why: ['Only in winter', 'Bara på vintern'] };
+      if (E.event === 'eld' && !eventNu('eld')) return { ok: false, why: ['Only during Volcano Week', 'Bara under Vulkanveckan'] };
       if (s.amber < E.amber) return { ok: false, why: ['Not enough amber', 'För lite bärnsten'], amber: true };
       s.amber -= E.amber; s.eggs.push({ id: 'e' + (s.nextEgg++), kind, sure: true }); sound('buy'); return { ok: true };
     },

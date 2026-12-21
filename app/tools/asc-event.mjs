@@ -1,3 +1,5 @@
+// In-App Events för Dino Zoo Tycoon: «Vinterparken» (vinter) och «Vulkanveckan» (vulkan, rapport 2 r2s2/r2p6).
+// Händelsen väljs med det andra ordet (standard vinter):
 // In-App Event «Vinterparken» för Dino Zoo Tycoon i App Store Connect (rapportens del 38 / p6), via App Store Connect API.
 // Händelsen syns i App Store-sök, på appens sida och under Today/Games så länge den pågår.
 //   node app/tools/asc-event.mjs koll      händelserna, språk, bilder och status
@@ -14,9 +16,7 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53';
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const APP_ID = '6846571814';
-const REF = 'Winter Park 2026';
-// visas från 18 dec kl. 15 (svensk tid), pågår till och med 6 januari (spelets vinter: 1 dec–6 jan)
-const SCHEMA = { publishStart: '2026-12-18T14:00:00.000Z', eventStart: '2026-12-18T15:00:00.000Z', eventEnd: '2027-01-06T22:59:00.000Z' };
+const EV = process.argv[3] || 'vinter';
 // djuplänken: appen har inget eget URL-schema ännu, så länken öppnar spelet på webben (samma spel, med vintern)
 const cmd = process.argv[2] || 'koll';
 
@@ -39,7 +39,7 @@ async function alla(p) { const out = []; let next = p; while (next) { const j = 
 const rel = (type, id) => ({ data: { type, id } });
 
 // namn ≤ 30, kort ≤ 50, lång ≤ 120 tecken
-const TEXT = {
+const VINTER = {
   'en-US': ['Winter in the Dino Park', 'Snow, a winter market and frost dinosaurs', 'Snow falls on your park until 6 January. Build the Winter Market and hatch Winter Eggs for frost dinosaurs!'],
   sv: ['Vinter i dinoparken', 'Snö, julmarknad och frostdinosaurier', 'Snön faller över parken till 6 januari. Bygg Julmarknaden och kläck vinterägg som blir frostdinosaurier!'],
   'de-DE': ['Winter im Dinopark', 'Schnee, Wintermarkt und Frost-Dinos', 'Bis 6. Januar fällt Schnee im Park. Baue den Wintermarkt und brüte Wintereier mit Frost-Dinos aus!'],
@@ -56,6 +56,30 @@ const TEXT = {
   id: ['Musim dingin di taman dino', 'Salju, pasar musim dingin dan dino es', 'Salju turun di tamanmu sampai 6 Januari. Bangun Pasar Musim Dingin dan tetaskan telur berisi dino es!'],
   cs: ['Zima v dinoparku', 'Sníh, zimní trh a mraziví dinosauři', 'Do 6. ledna v parku sněží. Postav Zimní trh a vylíhni ze zimních vajec mrazivé dinosaury!'],
 };
+const VULKAN = {
+  'en-US': ['Volcano Week', 'Fire Eggs and the glowing Ember Crest', 'Embers rise over your park, 9–18 January. Hatch Fire Eggs for rare dinosaurs and find the Ember Crest!'],
+  sv: ['Vulkanveckan', 'Eldägg och den glödande Glödkam', 'Glöd stiger över parken 9–18 januari. Kläck eldägg som ger sällsynta dinosaurier och hitta Glödkam!'],
+  'de-DE': ['Vulkanwoche', 'Feuereier und der glühende Glutkamm', 'Vom 9. bis 18. Januar steigt Glut über deinem Park auf. Brüte Feuereier aus und finde den Glutkamm!'],
+  'fr-FR': ['Semaine du volcan', 'Œufs de feu et Crête de braise', "Des braises montent sur ton parc du 9 au 18 janvier. Fais éclore des œufs de feu et trouve la Crête de braise !"],
+  'es-ES': ['Semana del Volcán', 'Huevos de fuego y la Cresta de brasa', 'Del 9 al 18 de enero suben brasas sobre tu parque. ¡Eclosiona huevos de fuego y halla la Cresta de brasa!'],
+  it: ['Settimana del Vulcano', 'Uova di fuoco e la Cresta di brace', 'Dal 9 al 18 gennaio salgono braci sul tuo parco. Fai schiudere uova di fuoco e trova la Cresta di brace!'],
+  'pt-BR': ['Semana do Vulcão', 'Ovos de fogo e a Crista de brasa', 'De 9 a 18 de janeiro, brasas sobem sobre seu parque. Choque ovos de fogo e encontre a Crista de brasa!'],
+  'nl-NL': ['Vulkaanweek', 'Vuureieren en de gloeiende Gloedkam', 'Van 9 tot 18 januari stijgt gloed op boven je park. Broed vuureieren uit en vind de Gloedkam!'],
+  no: ['Vulkanuka', 'Ildegg og den glødende Glødekam', 'Gløder stiger over parken 9.–18. januar. Klekk ildegg med sjeldne dinosaurer og finn Glødekam!'],
+  da: ['Vulkanugen', 'Ildæg og den glødende Glødekam', 'Gløder stiger over parken 9.–18. januar. Udklæk ildæg med sjældne dinosaurer og find Glødekam!'],
+  fi: ['Tulivuoriviikko', 'Tulimunat ja hehkuva Hiilloskampa', 'Hiillos nousee puiston ylle 9.–18. tammikuuta. Hauo tulimunista harvinaisia dinoja ja löydä Hiilloskampa!'],
+  pl: ['Tydzień Wulkanu', 'Ogniste jaja i Żarowy Grzebień', 'Od 9 do 18 stycznia nad parkiem lecą iskry. Wykluj ogniste jaja z rzadkimi dinozaurami i znajdź Żarowy Grzebień!'],
+  tr: ['Yanardağ Haftası', 'Ateş yumurtaları ve parlayan Kor Ibik', '9–18 Ocak arasında parkının üstünde korlar yükseliyor. Ateş yumurtalarını çıkar ve Kor Ibik’i bul!'],
+  id: ['Pekan Gunung Api', 'Telur api dan Jambul Bara yang menyala', 'Bara naik di atas tamanmu 9–18 Januari. Tetaskan telur api berisi dino langka dan temukan Jambul Bara!'],
+  cs: ['Sopečný týden', 'Ohnivá vejce a žhnoucí Žhavý hřeben', 'Od 9. do 18. ledna nad parkem stoupají jiskry. Vylíhni ohnivá vejce se vzácnými dinosaury a najdi Žhavý hřeben!'],
+};
+// visningstid i UTC. Vinter: visas 18 dec kl. 15, pågår till 6 jan 23:59. Vulkan: visas 7 jan kl. 8, pågår 9–18 jan (svensk tid).
+const EVENTS = {
+  vinter: { REF: 'Winter Park 2026', dir: 'event', TEXT: VINTER, SCHEMA: { publishStart: '2026-12-18T14:00:00.000Z', eventStart: '2026-12-18T15:00:00.000Z', eventEnd: '2027-01-06T22:59:00.000Z' } },
+  vulkan: { REF: 'Volcano Week 2027', dir: 'event-vulkan', TEXT: VULKAN, SCHEMA: { publishStart: '2027-01-07T07:00:00.000Z', eventStart: '2027-01-08T23:00:00.000Z', eventEnd: '2027-01-18T22:59:00.000Z' } },
+};
+if (!EVENTS[EV]) throw new Error('okänd händelse: ' + EV);
+const { REF, SCHEMA, TEXT, dir: DIR } = EVENTS[EV];
 for (const [l, [n, k, g]] of Object.entries(TEXT)) if (n.length > 30 || k.length > 50 || g.length > 120) throw new Error(`${l}: för lång text (${n.length}/${k.length}/${g.length})`);
 
 async function handelsen() { return (await alla(`/v1/apps/${APP_ID}/appEvents?limit=50`)).find((e) => e.attributes.referenceName === REF) || null; }
@@ -85,7 +109,7 @@ if (cmd === 'koll') {
   }
 } else if (cmd === 'bilder') {
   const e = await handelsen(); if (!e) throw new Error('kör skapa först');
-  const filer = { EVENT_CARD: path.join(APP, 'store', 'event', 'kort.png'), EVENT_DETAILS_PAGE: path.join(APP, 'store', 'event', 'sida.png') };
+  const filer = { EVENT_CARD: path.join(APP, 'store', DIR, 'kort.png'), EVENT_DETAILS_PAGE: path.join(APP, 'store', DIR, 'sida.png') };
   for (const l of await alla(`/v1/appEvents/${e.id}/localizations?limit=50`)) {
     const har = await alla(`/v1/appEventLocalizations/${l.id}/appEventScreenshots?limit=10`).catch(() => []);
     for (const [typ, fil] of Object.entries(filer)) {

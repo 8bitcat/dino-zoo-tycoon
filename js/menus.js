@@ -3,8 +3,9 @@
 // Alla ritas i spelets eget formspråk (gui.js + art/ui.js). M.show(namn, arg) öppnar, M.hide() stänger.
 import { ui, C, text, tw, fit, wrap, para, button, iconButton, icon, nine, bar, stars, panel, slot, img, emote, happyColor } from './gui.js';
 import { L, num, lower, LANG, LANGS, langName, setLang } from './i18n.js';
-import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, TERRAIN, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
+import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, TERRAIN, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, WINTER_RAPTOR, EMBER_CHANCE, BOK_BARNSTEN, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
 import { vinterNu } from './vinter.js';
+import { eventNu } from './eld.js';
 import { fenceUpgradeCost } from './world.js';
 import { dinoIcon, dinoIconGold, eggCanvas, eggBig, dinoFrame, DINO_META, shellBits } from './art/dinos.js';
 import { logo } from './art/ui.js';
@@ -538,7 +539,7 @@ export function makeMenus(G) {
     const top = r.y + 20;
     if (eggsTab) {
       // på vintern (vinterparken) tre kort: vinterägget först, och mutantkortet visar bara mutationschansen
-      const eggs = Object.entries(EGG_SHOP).filter(([, E]) => !E.event || vinterNu());
+      const eggs = Object.entries(EGG_SHOP).filter(([, E]) => eventNu(E.event));
       if (eggs.length > 2) eggs.unshift(eggs.pop());
       const n = eggs.length, cw = Math.floor((r.w - (n - 1) * 4) / n);
       eggs.forEach(([k, E], i) => {
@@ -547,8 +548,8 @@ export function makeMenus(G) {
         img(c, eggCanvas(k, {}), x + 8, top + 6);
         text(c, fit(L(E.n), w - 34, true), x + 30, top + 6, { big: true });
         const locked = k === 'mutant' && !s.research.done.includes('r_mutant');
-        const sub = k === 'mutant' ? ['Always a mutation!', 'Alltid en mutation!'] : k === 'winter' ? ['Always frost!', 'Alltid frost!'] : smal ? ['Any species', 'Vilken art som helst'] : ['Any species, always hatches', 'Vilken art som helst, kläcks alltid'];
-        text(c, fit(L(sub), w - 34), x + 30, top + 18, { color: k === 'winter' ? C.blue : C.ink2 });
+        const sub = k === 'mutant' ? ['Always a mutation!', 'Alltid en mutation!'] : k === 'winter' ? ['Always frost!', 'Alltid frost!'] : k === 'fire' ? ['Rare or better!', 'Sällsynt eller bättre!'] : smal ? ['Any species', 'Vilken art som helst'] : ['Any species, always hatches', 'Vilken art som helst, kläcks alltid'];
+        text(c, fit(L(sub), w - 34), x + 30, top + 18, { color: k === 'winter' ? C.blue : k === 'fire' ? '#c8503e' : C.ink2 });
         const odds = (lab, rows, ox) => { text(c, L(lab), x + ox, top + 32); rows.forEach(([col, t], j) => { const y = top + 42 + j * 9; c.fillStyle = col; c.fillRect(x + ox, y + 1, 5, 5); text(c, fit(t, w - ox - 14), x + ox + 8, y); }); };
         const rarRows = RARITIES.map((rr) => [RARITY[rr].col, `${L(RARITY[rr].n)} ${Math.round(RARITY[rr].odds * 100)} %`]);
         const mutRows = MUT_IDS.map((m) => [MUTATIONS[m].col, `${L(MUTATIONS[m].n)} ${Math.round(MUTATIONS[m].chance * 100)} %`]);
@@ -557,6 +558,10 @@ export function makeMenus(G) {
           const steel = s.research.done.includes('r_steel'), pr = steel ? Math.round(WINTER_RAPTOR * 100) : 0;
           odds(['Odds:', 'Chans:'], [[MUTATIONS.frost.col, L(['Frost mutant {0} %', 'Frostmutant {0} %'], 100 - pr)], ['#b8d8ff', L(['Frost Raptor {0} %', 'Snöraptor {0} %'], pr)]], 8);
           para(c, (steel ? '' : L(['Frost Raptors need steel fences.', 'Snöraptorn kräver stålstängsel.']) + ' ') + L(['Only in winter, until 6 January.', 'Bara på vintern, till 6 januari.']), x + 8, top + 64, w - 16, { color: C.ink2 });
+        } else if (k === 'fire') {
+          const steel = s.research.done.includes('r_steel'), pr = steel ? Math.round(EMBER_CHANCE * 100) : 0, rest = RARITIES.filter((rr) => RARITY[rr].ord >= 2), tot = rest.reduce((a, rr) => a + RARITY[rr].odds, 0);
+          odds(['Odds:', 'Chans:'], [['#e8604c', L(['Ember Crest {0} %', 'Glödkam {0} %'], pr)], ...rest.map((rr) => [RARITY[rr].col, `${L(RARITY[rr].n)} ${Math.round(RARITY[rr].odds / tot * (100 - pr))} %`])], 8);
+          if (!steel) text(c, fit(L(['Ember Crest needs steel fences.', 'Glödkam kräver stålstängsel.']), w - 16), x + 8, top + 80, { color: C.ink2 });
         } else if (k === 'mutant' && smal) odds(['Mutation odds:', 'Mutationschans:'], mutRows, 8);
         else {
           odds(['Odds:', 'Chans:'], rarRows, 8);
@@ -982,6 +987,18 @@ export function makeMenus(G) {
     rows.forEach(([ic, t], i) => { const y = r.y + 2 + i * 22; if (ic) icon(c, ic, r.x, y); else img(c, eggCanvas('winter', {}), r.x, y - 3); para(c, t, r.x + 22, y + 1, r.w - 22, { color: C.ink }); });
     button(c, r.x, r.y + r.h - 22, 110, 22, L(['Later', 'Senare']), () => M.hide(), { name: 'vinter_ok' });
     button(c, r.x + r.w - 140, r.y + r.h - 22, 140, 22, L(['See the Winter Egg', 'Visa vinterägget']), () => { M.hide(); G.openShop('eggs'); }, { color: 'green', icon: 'egg', name: 'vinter_agg' });
+  };
+  // Vulkanveckan (rapport 2, r2s2)
+  DRAW.eld = (c) => {
+    const r = box(c, 300, 124, L(['Volcano Week in the park!', 'Vulkanveckan i parken!']), null);
+    const rows = [
+      [null, L(['The Fire Egg in the egg shop hatches a rare or better dinosaur.', 'Eldägget i äggbutiken kläcker en sällsynt eller bättre dinosaurie.'])],
+      ['star', L(['Sometimes it is Ember Crest, whose crest glows like fire.', 'Ibland blir det Glödkam, vars kam lyser som eld.'])],
+      ['calendar', L(['Until 18 January. What you hatch stays.', 'Till 18 januari. Det du kläcker finns kvar.'])],
+    ];
+    rows.forEach(([ic, t], i) => { const y = r.y + 2 + i * 22; if (ic) icon(c, ic, r.x, y); else img(c, eggCanvas('fire', {}), r.x, y - 3); para(c, t, r.x + 22, y + 1, r.w - 22, { color: C.ink }); });
+    button(c, r.x, r.y + r.h - 22, 110, 22, L(['Later', 'Senare']), () => M.hide(), { name: 'eld_ok' });
+    button(c, r.x + r.w - 140, r.y + r.h - 22, 140, 22, L(['See the Fire Egg', 'Visa eldägget']), () => { M.hide(); G.openShop('eggs'); }, { color: 'green', icon: 'egg', name: 'eld_agg' });
   };
   DRAW.starter = (c) => {
     const p = PRODUCTS.starter;

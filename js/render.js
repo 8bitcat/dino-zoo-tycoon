@@ -7,6 +7,7 @@ import { dinoFrame, DINO_META, ANIMS, eggCanvas, dinoIconGold } from './art/dino
 import { emote as emoteImg } from './art/ui.js';
 import { flipX, cached } from './art/kit.js';
 import { vinterNu, snoPaMarken } from './vinter.js';
+import { eldNu } from './eld.js';
 
 let groundC = null, groundVer = -1, groundVinter = null;
 function buildGround(s) {
@@ -148,10 +149,25 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
   if (kvallNu()) drawKvall(ctx, s, cam, vw, vh, vis);
   // på vintern faller snö i stället för regn, tätare när det «regnar»
   if (vinter) drawSno(ctx, 0.3 + 0.7 * (sim?.regn?.styrka || 0), cam, vw, vh, t);
+  // Vulkanveckan: glöd som stiger över parken (rapport 2, r2s2)
+  else if (eldNu()) drawGlod(ctx, cam, vw, vh, t);
   else if (sim?.regn?.styrka > 0) drawRegn(ctx, sim.regn.styrka, cam, vw, vh, t);
 }
 // Snöfallet: gräddvita flingor på hela bildpunkter som faller långsamt och vajar i sidled. Var sjunde flinga är ett
 // litet kors (närmare kameran). k = 0..1 styr tätheten.
+function drawGlod(ctx, cam, vw, vh, t) {
+  const x0 = Math.floor(cam.x), y0 = Math.floor(cam.y), W = Math.ceil(vw) + 24, H = Math.ceil(vh) + 24, n = Math.round(W * H / 800);
+  ctx.fillStyle = 'rgba(200,80,40,0.07)'; ctx.fillRect(x0 - 4, y0 - 4, W, H);   // varmt sken från vulkanen
+  for (let i = 0; i < n; i++) {
+    const v = 10 + hsh(i, 1) * 10, rise = (hsh(i, 2) * H + t * v) % H, p = rise / H;
+    if (p > 0.8 && (Math.floor(t * 8 + i) & 1)) continue;   // slocknar högt upp
+    const x = x0 - 8 + Math.floor((hsh(i, 3) * W + Math.sin(t * (1 + hsh(i, 5)) + i) * 3 + W * 4) % W), y = y0 + H - 12 - Math.floor(rise);
+    if (i % 3 === 0 && p < 0.6) {   // stor gnista: gul kärna, orange runt
+      ctx.fillStyle = '#e8604c'; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3);
+      ctx.fillStyle = '#f6d050'; ctx.fillRect(x, y, 1, 1);
+    } else { ctx.fillStyle = p < 0.4 ? '#f6d050' : p < 0.7 ? '#f6a040' : '#e8604c'; ctx.fillRect(x, y, 1, 1); if (i & 1) ctx.fillRect(x, y + 1, 1, 1); }
+  }
+}
 function drawSno(ctx, k, cam, vw, vh, t) {
   const x0 = Math.floor(cam.x), y0 = Math.floor(cam.y), W = Math.ceil(vw) + 24, H = Math.ceil(vh) + 24;
   if (k > 0.35) { ctx.fillStyle = `rgba(70,84,118,${(0.16 * (k - 0.3)).toFixed(3)})`; ctx.fillRect(x0 - 4, y0 - 4, W, H); }
