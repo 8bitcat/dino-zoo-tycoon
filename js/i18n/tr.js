@@ -696,4 +696,6 @@ export default {
   "{0} free": "{0} ücretsiz",
   "Free": "Ücretsiz",
   "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20.000 altın, bir Triceratops yumurtası, taş duvarlar ve 50 kehribar",
+  "Double": "İkiye katla",
+  "Doubled!": "İkiye katlandı!",
 };

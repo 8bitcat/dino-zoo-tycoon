@@ -69,6 +69,7 @@ export function makeMenus(G) {
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
   const DRAW = {};
+  const DUBBLA_BORTA = 10;   // bärnsten för att dubbla det parken tjänade medan spelaren var borta (r2p4)
   // färg mot gräddvitt (0–1), och en kontur av en bild: siluetten i en färg, en bildpunkt större åt alla håll
   const lighten = (hex, k) => { const n = parseInt(hex.slice(1), 16), m = [n >> 16, (n >> 8) & 255, n & 255], w = [255, 248, 236]; return '#' + m.map((v, i) => Math.round(v + (w[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
   const silCache = new WeakMap();
@@ -1007,7 +1008,16 @@ export function makeMenus(G) {
     }
     if (news.length) { text(c, L(['In your park:', 'I din park:']), r.x, y, { big: true }); y += 14; }
     news.forEach(([ic, t]) => { icon(c, ic, r.x, y - 3); text(c, fit(t, r.w - 22), r.x + 20, y + 1, { color: C.ink }); y += 16; });
-    button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, a.cash ? L(['Collect', 'Hämta']) : L(['Great!', 'Toppen!']), () => { if (a.cash) { sim().give({ cash: a.cash }); play('cash'); } M.hide(); }, { color: 'green', name: 'offline_ok' });
+    if (!a.cash) { button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green', name: 'offline_ok' }); return; }
+    // rapport 2 (r2p4): dubbla det parken tjänade för 10 bärnsten. Räcker inte bärnstenen öppnas butiken.
+    const S0 = S();
+    button(c, r.x + r.w / 2 - 112, r.y + r.h - 22, 108, 22, L(['Collect', 'Hämta']), () => { if (a.tagen) return; a.tagen = true; sim().give({ cash: a.cash }); play('cash'); M.hide(); }, { color: 'yellow', icon: 'coin', name: 'offline_ok' });
+    button(c, r.x + r.w / 2 + 4, r.y + r.h - 22, 108, 22, L(['Double', 'Dubbla']) + ' · ' + DUBBLA_BORTA, () => {
+      if (a.tagen) return;
+      if (S0.amber < DUBBLA_BORTA) { G.toast(L(['Not enough amber', 'För lite bärnsten'])); G.st8('dubbla_borta_saknas'); M.show('shop'); return; }
+      a.tagen = true; S0.amber -= DUBBLA_BORTA; sim().give({ cash: a.cash * 2 }); play('cash'); G.st8('dubbla_borta', { mynt: a.cash }); M.hide();
+      G.reward({ cash: a.cash * 2 }, L(['Doubled!', 'Dubblat!']), L(['Welcome back!', 'Välkommen tillbaka!']));
+    }, { color: 'green', icon: 'amber', name: 'offline_dubbla' });
   };
   // vinterparken: en gång per vinter, när guiden är klar
   DRAW.vinter = (c) => {

@@ -696,4 +696,6 @@ export default {
   "{0} free": "{0} gratis",
   "Free": "Gratis",
   "20,000 coins, a Triceratops egg, stone walls and 50 amber": "20.000 monedas, un huevo de Triceratops, muros de piedra y 50 ámbar",
+  "Double": "Duplicar",
+  "Doubled!": "¡Duplicado!",
 };
