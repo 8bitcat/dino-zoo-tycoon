@@ -1,6 +1,6 @@
 {
-  "version": "1.3.7",
-  "title": "Startpaketet tidigare, med stenmurar",
-  "zip": "app-paket/dinozoo-1.3.7.zip",
-  "sha256": "5e31edd351ab43191089156bb2bfb39960395f487e05f577013ca972d6bbac3e"
+  "version": "1.3.8",
+  "title": "Dubbla det parken tjänade",
+  "zip": "app-paket/dinozoo-1.3.8.zip",
+  "sha256": "c93bd0b8562a8c048ad9d452033d75c91cd20134a7af356559d7fef8988c278f"
 }
