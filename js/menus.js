@@ -260,7 +260,7 @@ export function makeMenus(G) {
       if (a.taps >= 3) {
         play(res.ok ? 'hatch' : 'fel');
         if (res.ok && res.mut) setTimeout(() => play('mutant'), 500);
-        if (res.ok) { G.st8(S().stats.hatched === 1 ? 'forsta_vinst' : 'klackt'); if (RARITY[SPECIES[res.sp].rar].ord >= 2 || res.mut || res.first) G.happy('klackning'); }
+        if (res.ok) { G.st8(S().stats.hatched === 1 ? 'forsta_vinst' : 'klackt'); a.glad = RARITY[SPECIES[res.sp].rar].ord >= 2 || !!res.mut; }
       }
     }
     function finish(home) {
@@ -269,6 +269,7 @@ export function makeMenus(G) {
       if (res.ok && home) M.show('placeDino', res.dino.id);
       else M.show('hatchery');
       if (res.ok && S().stats.hatched === 1) G.afterFirstWin?.();
+      else if (a.glad) G.happyKlack?.();
     }
   };
 

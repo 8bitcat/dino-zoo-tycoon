@@ -6,7 +6,9 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') 
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* ok */ } };
 const plug = () => { try { const C = window.Capacitor; return C?.isNativePlatform?.() ? C.Plugins?.InAppReview || null : null; } catch { return null; } };
 
-export function happyMoment(why, days = 0) {
+// rapport 2 (r2p7): efter en sällsynt eller mutant kläckning räknas speltillfällen i stället för dagar (från det tredje),
+// och frågan kommer när kläckrutan har stängts (aldrig ovanpå en ruta, K26)
+export function happyMoment(why, days = 0, vanta = 1800) {
   const s = read(); s.happy = (s.happy | 0) + 1; write(s);
   const P = plug() || window.__rateTest;   // låtsaspluginen i proven
   if (!P?.requestReview) return false;
@@ -14,6 +16,6 @@ export function happyMoment(why, days = 0) {
   if (s.last && Date.now() - s.last < 120 * 864e5) return false;
   s.last = Date.now(); s.n = (s.n | 0) + 1; s.why = String(why || '').slice(0, 12); write(s);
   try { window.stats8?.h('betyg_fragad'); } catch { /* ingen statistik */ }
-  setTimeout(() => { try { P.requestReview()?.catch?.(() => {}); } catch { /* ok */ } }, 1800);
+  setTimeout(() => { try { P.requestReview()?.catch?.(() => {}); } catch { /* ok */ } }, vanta);
   return true;
 }

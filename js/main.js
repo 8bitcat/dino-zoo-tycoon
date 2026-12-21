@@ -122,6 +122,8 @@ const G = {
   openShop(k = null) { G.menus.show('shop', k === 'eggs' ? 'eggs' : null); },
   toast(m, life) { G.game?.toast(m, life); },
   happy(why) { prog.happy = (prog.happy || 0) + 1; happyMoment(why, Math.max(prog.days.length, prog.happy >= 3 ? 3 : 0)); },
+  // r2p7: sällsynt eller mutant kläckning, från tredje speltillfället, strax efter att kläckrutan stängts
+  happyKlack() { prog.happy = (prog.happy || 0) + 1; happyMoment('klackning', prog.sessions, 700); },
   openUrl(u) { try { window.open(u, '_blank'); } catch { /* ok */ } },
   share() {
     const url = `https://apps.apple.com/app/id${APP_STORE_ID}`;
