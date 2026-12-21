@@ -932,12 +932,14 @@ export function makeSim(s, hooks = {}) {
       const b = BUILD[k];
       if (b.lvl && s.lvl < b.lvl) return { ok: false, why: ['Unlocks at park level {0}', 'Låses upp på parknivå {0}'], arg: b.lvl };
       if (b.need && !s.research.done.includes(b.need)) return { ok: false, why: ['Research it in the lab first', 'Forska fram den i labbet först'] };
-      if (b.event === 'vinter' && !vinterNu()) return { ok: false, why: ['Only in winter', 'Bara på vintern'] };
+      const fri = (s.gratis?.[k] || 0) > 0;
+      if (b.event === 'vinter' && !vinterNu() && !fri) return { ok: false, why: ['Only in winter', 'Bara på vintern'] };
       if ((k === 'lab' || k === 'staff_hut') && s.objs.some((o) => o.k === k)) return { ok: false, why: ['You already have one', 'Du har redan en'] };
       if (b.reward && !(s.statyer || []).length) return { ok: false, why: ['Find all 5 mutations of a species in the Dino Book', 'Hitta alla 5 mutationer av en art i Dinoboken'] };
-      const c = canPlace(s, k, x, y); if (!c.ok) return c;
-      spend(b.cost); const o = addObj(s, k, x, y); if (b.reward) o.sp = s.statyer.shift(); sound('place'); s.stats.built = (s.stats.built || 0) + 1;
-      return { ok: true, o };
+      const c = canPlace(s, k, x, y, null, fri); if (!c.ok) return c;
+      if (fri) s.gratis[k]--; else spend(b.cost);
+      const o = addObj(s, k, x, y); if (b.reward) o.sp = s.statyer.shift(); sound('place'); s.stats.built = (s.stats.built || 0) + 1;
+      return { ok: true, o, fri };
     },
     enclose(x, y, w, h, level) {
       const F = FENCES[level];
@@ -1093,7 +1095,9 @@ export function makeSim(s, hooks = {}) {
   function give(r) {
     if (r.cash) earn(r.cash);
     if (r.amber) s.amber += r.amber;
-    if (r.egg) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
+    if (r.egg) for (let i = 0; i < (r.eggN || 1); i++) s.eggs.push({ id: 'e' + (s.nextEgg++), kind: r.egg, sure: true });
+    // gratis bygglappar (Frostpaketets julmarknad): byggs utan kostnad, och även efter vintern
+    if (r.gratis) { s.gratis ||= {}; for (const [k, n] of Object.entries(r.gratis)) s.gratis[k] = (s.gratis[k] || 0) + n; }
   }
   sim.give = give;
   // utgrävningarna (rapport 2, r2s1) går genom act, så att «för lite mynt» visas som vanligt

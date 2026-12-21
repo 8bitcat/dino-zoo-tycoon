@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "Mosasaurus-DNA",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Napauta lajia. Kuoriuta kaikki {0} – ja löydä kunkin 5 mutaatiota!",
   "Leaderboards": "Tulostaulukot",
+  "Frost Pack": "Pakkaspaketti",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 talvimunaa, ilmainen joulutori ja 150 meripihkaa",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 talvimunaa · joulutori · 150 meripihkaa",
+  "{0} free": "{0} ilmaiseksi",
+  "Free": "Ilmainen",
 };

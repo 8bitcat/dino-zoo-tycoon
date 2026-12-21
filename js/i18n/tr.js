@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "Mosasaurus DNA",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Bir türe dokun. {0}'sini de çatlat – ve her birinin 5 mutasyonunu bul!",
   "Leaderboards": "Liderlik tabloları",
+  "Frost Pack": "Ayaz Paketi",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 kış yumurtası, ücretsiz Kış Pazarı ve 150 kehribar",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 kış yumurtası · Kış Pazarı · 150 kehribar",
+  "{0} free": "{0} ücretsiz",
+  "Free": "Ücretsiz",
 };

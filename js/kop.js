@@ -11,12 +11,14 @@ export const PRODUCTS = {
   // rapportens del 39: kioskerna (även safarijeepen) och entrén tjänar dubbelt, för alltid
   dubbel: { once: true, usd: '$2.99', n: ['Double Income', 'Dubbel intäkt'], d: ['Kiosks and the entrance earn twice as much – forever', 'Kioskerna och entrén tjänar dubbelt – för alltid'], icon: 'coin' },
   klackare: { once: true, usd: '$1.99', n: ['Extra Incubator', 'Extra kläckare'], d: ['Hatch one more egg at the same time', 'Kläck ett ägg till samtidigt'], icon: 'hatchery' },
+  // rapport 2 (r2p2): Frostpaketet, bara på vintern (till 6 januari). Julmarknaden ges som en gratis bygglapp.
+  frostpack: { once: true, usd: '$2.99', amber: 150, egg: 'winter', eggN: 3, gratis: { kiosk_xmas: 1 }, event: 'vinter', n: ['Frost Pack', 'Frostpaketet'], d: ['3 Winter Eggs, a free Winter Market and 150 amber', '3 vinterägg, en gratis julmarknad och 150 bärnsten'], dk: ['3 Winter Eggs · Winter Market · 150 amber', '3 vinterägg · julmarknad · 150 bärnsten'], icon: 'xmas' },
   amber1: { usd: '$0.99', amber: 40, n: ['Handful of Amber', 'En näve bärnsten'], d: ['40 amber', '40 bärnsten'], icon: 'amber' },
   amber2: { usd: '$4.99', amber: 250, tag: 'pop', n: ['Bag of Amber', 'En påse bärnsten'], d: ['250 amber', '250 bärnsten'], icon: 'amber' },
   amber3: { usd: '$9.99', amber: 550, n: ['Chest of Amber', 'En kista bärnsten'], d: ['550 amber', '550 bärnsten'], icon: 'amber' },
   amber4: { usd: '$19.99', amber: 1200, tag: 'best', n: ['Amber Mine', 'En bärnstensgruva'], d: ['1,200 amber', '1 200 bärnsten'], icon: 'amber' },
 };
-export const ORDER = ['allt', 'dubbel', 'starter', 'klackare', 'amber1', 'amber2', 'amber3', 'amber4'];
+export const ORDER = ['allt', 'frostpack', 'dubbel', 'starter', 'klackare', 'amber1', 'amber2', 'amber3', 'amber4'];
 
 function read() {
   try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [], pend: k.pend || [] }; } catch { return { own: {}, tx: [], pend: [] }; }
@@ -35,8 +37,8 @@ export function grantProduct(k) {
   if (!p) return false;
   if (p.once && kop.own[k]) return false;
   if (p.once) kop.own[k] = true;
-  const r = { cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, k };
-  if (r.cash || r.amber || r.egg) { if (giveNow) giveNow(r); else kop.pend.push(r); }
+  const r = { cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, eggN: p.eggN || 0, gratis: p.gratis || null, k };
+  if (r.cash || r.amber || r.egg || r.gratis) { if (giveNow) giveNow(r); else kop.pend.push(r); }
   persistKop();
   return true;
 }

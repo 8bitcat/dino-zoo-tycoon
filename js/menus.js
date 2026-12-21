@@ -65,7 +65,7 @@ export function makeMenus(G) {
 
   // ---------- belöningar ----------
   G.reward = (r, title, sub, go) => M.show('reward', { r, title, sub, go });
-  const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.rp ? ['research', '+' + num(r.rp)] : null, r.egg ? ['egg', eggName(r.egg)] : null].filter(Boolean);
+  const rewardLines = (r) => [r.cash ? ['coin', '+' + num(r.cash)] : null, r.amber ? ['amber', '+' + num(r.amber)] : null, r.rp ? ['research', '+' + num(r.rp)] : null, r.egg ? ['egg', eggName(r.egg) + (r.eggN > 1 ? ' ×' + r.eggN : '')] : null, ...Object.entries(r.gratis || {}).map(([k, n]) => [BUILD[k]?.icon || 'build', L(['{0} free', '{0} gratis'], L(BUILD[k]?.n || ['', ''])) + (n > 1 ? ' ×' + n : '')])].filter(Boolean);
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
   const DRAW = {};
@@ -571,7 +571,8 @@ export function makeMenus(G) {
         }
         button(c, x + 8, top + 92, w - 16, 22, locked ? (smal ? L(['Locked', 'Låst']) : L(['Research mutation lab', 'Forska mutationslabb'])) : String(E.amber), () => { const q = sim().act('buyEgg', k); if (q.ok) { G.toast(L(['{0} is in the hatchery!', '{0} ligger i kläckeriet!'], L(E.n))); G.st8 && G.st8('agg_kopt', { agg: k }); } else if (q.amber) M.arg = null; }, { color: locked ? 'yellow' : 'green', icon: locked ? 'lock' : 'amber', disabled: locked, name: 'buy_' + k });
       });
-      text(c, L(['Amber also comes from daily rewards, goals and events.', 'Bärnsten får du också från dagens belöning, mål och händelser.']), r.x, top + 128, { color: C.ink2 });
+      if (frostSyns()) frostRad(c, r.x, top + 124, r.w);
+      else text(c, L(['Amber also comes from daily rewards, goals and events.', 'Bärnsten får du också från dagens belöning, mål och händelser.']), r.x, top + 128, { color: C.ink2 });
       return;
     }
     // köpen: «Allt» överst och störst
@@ -581,7 +582,7 @@ export function makeMenus(G) {
     text(c, L(ap.n), r.x + 26, top + 7, { big: true, color: own ? C.ink : C.cream });
     text(c, fit(L(ap.d), r.w - 130), r.x + 26, top + 21, { color: own ? C.ink2 : C.cream });
     shopBtn(c, 'allt', r.x + r.w - 92, top + 8, 86, 22);
-    const items = ORDER.filter((k) => k !== 'allt' && finns(k));
+    const items = ORDER.filter((k) => k !== 'allt' && finns(k) && eventNu(PRODUCTS[k].event));
     // fler köp än som får plats: listan rullar (rapportens del 39), och en pil visar att det finns mer
     // Rapport 2 (r2u5): bara hela rader visas, så att ingen rad skärs av. Listan bläddras en rad i taget och
     // «▼ 2 köp till» visar att den fortsätter.
@@ -621,12 +622,23 @@ export function makeMenus(G) {
     button(c, r.x, yb, 110, 18, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); G.toast(n === 'web' ? L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']) : n === 'error' ? L(['Could not reach the App Store', 'Kom inte åt App Store']) : L(['{0} purchases restored', '{0} köp återställda'], n)); }, { color: 'blue' });
     text(c, fit(L(['One-time purchases – no subscriptions. Purchases follow your Apple account.', 'Engångsköp – inga prenumerationer. Köpen följer ditt Apple-konto.']), r.w - 116), r.x + 116, yb + 5, { color: C.ink2 });
   };
+  // Frostpaketet (rapport 2, r2p2): på vintern i vinterrutan och äggbutiken, tills App Store har gett ut köpet syns det inte
+  const frostSyns = () => eventNu('vinter') && canBuy() && finns('frostpack') && !owns('frostpack');
+  function frostRad(c, x, y, w, plats) {
+    const p = PRODUCTS.frostpack;
+    nine(c, 'btn_blue', x, y, w, 28);
+    icon(c, p.icon, x + 5, y + 6);
+    text(c, L(p.n), x + 24, y + 4, { big: true, color: C.cream });
+    const d = tw(L(p.d)) <= w - 98 ? L(p.d) : L(p.dk);
+    text(c, fit(d, w - 98), x + 24, y + 17, { color: C.cream });
+    shopBtn(c, 'frostpack', x + w - 68, y + 3, 64, 22, plats);
+  }
   function shopBtn(c, k, x, y, w, h, plats) {
     const p = PRODUCTS[k];
     if (p.once && owns(k)) { const ol = L(['✓ Owned', '✓ Upplåst']), ob = tw(ol, true) <= w - 8; button(c, x, y, w, h, ob ? ol : fit(ol, w - 6), null, { color: 'yellow', disabled: true, big: ob }); return; }
     button(c, x, y, w, h, priceText(k), async () => {
       const r = await buy(k, plats);
-      if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
+      if (r === 'ok') { G.reward({ cash: p.cash || 0, amber: p.amber || 0, egg: p.egg || null, eggN: p.eggN || 0, gratis: p.gratis || null }, L(['Thank you!', 'Tack!']), L(p.n)); }
       else if (r === 'web') G.toast(L(['Purchases are in the iPhone app', 'Köpen finns i iPhone-appen']));
       else if (r === 'pending') G.toast(L(['The purchase is waiting for approval', 'Köpet väntar på godkännande']));
       else if (r === 'error') G.toast(L(['Could not reach the App Store', 'Kom inte åt App Store']));
@@ -999,7 +1011,9 @@ export function makeMenus(G) {
   };
   // vinterparken: en gång per vinter, när guiden är klar
   DRAW.vinter = (c) => {
-    const r = box(c, 300, 124, L(['Winter has come to the park!', 'Vintern har kommit till parken!']), null);
+    const fp = frostSyns();
+    const r = box(c, 300, fp ? 156 : 124, L(['Winter has come to the park!', 'Vintern har kommit till parken!']), null);
+    if (fp) frostRad(c, r.x, r.y + 68, r.w, 'vinterrutan');
     const rows = [
       ['xmas', L(['Build the Winter Market under Shops – it sells hot cocoa.', 'Bygg Julmarknaden under Butiker – den säljer varm choklad.'])],
       [null, L(['The Winter Egg in the egg shop always hatches a frost mutant.', 'Vinterägget i äggbutiken kläcker alltid en frostmutant.'])],

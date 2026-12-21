@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "DNA Mosasaurus",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Klepni na druh. Vylíhni všech {0} – a najdi všech 5 mutací každého!",
   "Leaderboards": "Žebříčky",
+  "Frost Pack": "Mrazivý balíček",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 zimní vejce, zimní trh zdarma a 150 jantaru",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 zimní vejce · zimní trh · 150 jantaru",
+  "{0} free": "{0} zdarma",
+  "Free": "Zdarma",
 };

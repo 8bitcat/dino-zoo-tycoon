@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "ADN Mosasaurus",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Toca una especie. ¡Haz eclosionar las {0} y halla las 5 mutaciones de cada una!",
   "Leaderboards": "Clasificaciones",
+  "Frost Pack": "Pack Escarcha",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 huevos de invierno, un Mercado de invierno gratis y 150 ámbar",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 huevos · Mercado de invierno · 150 ámbar",
+  "{0} free": "{0} gratis",
+  "Free": "Gratis",
 };

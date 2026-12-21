@@ -94,10 +94,10 @@ export function makeGame(G, opts = {}) {
     }
     const b = BUILD[tool]; if (!b) return null;
     const x = tx - ((b.fw || 1) >> 1) + ((b.fw || 1) > 1 ? 1 : 0) - ((b.fw || 1) > 1 ? 1 : 0), y = ty - (b.fh || 1) + 1;
-    const c = canPlace(s, tool, x, y);
+    const c = canPlace(s, tool, x, y, null, (s.gratis?.[tool] || 0) > 0);
     if (commit) {
       const r = sim.act('build', tool, x, y);
-      if (r.ok) { built(r.o, x, y, b.fw || 1, b.fh || 1, b.cost); G.guideEvent?.('built:' + tool); if (b.cat === 'shop' || b.cat === 'core' || tool === 'trough') { tool = null; ghost = null; } }
+      if (r.ok) { built(r.o, x, y, b.fw || 1, b.fh || 1, r.fri ? 0 : b.cost); G.guideEvent?.('built:' + tool); if (b.cat === 'shop' || b.cat === 'core' || tool === 'trough') { tool = null; ghost = null; } }
     }
     return { ok: c.ok, x, y, w: b.fw || 1, h: b.fh || 1, why: c.why, k: tool };
   }
@@ -467,7 +467,7 @@ export function makeGame(G, opts = {}) {
     });
     const cur = tabs.find((x) => x.id === tab);
     if (kind === 'icon') text(c, L(cur.n), tx0 + 4, y - 12, { color: C.cream, shadow: C.dark, big: true });
-    let keys = cur.keys ? cur.keys.filter((k) => (!BUILD[k]?.event || vinterNu()) && (!BUILD[k]?.reward || (s.statyer || []).length)) : [];
+    let keys = cur.keys ? cur.keys.filter((k) => (!BUILD[k]?.event || vinterNu() || s.gratis?.[k] > 0) && (!BUILD[k]?.reward || (s.statyer || []).length)) : [];
     if (tab === 'enc') keys = ['enclosure', ...Object.keys(TERRAIN).map((k) => 'ter_' + k), ...keys.slice(1)];
     if (tab === 'land') { text(c, L(['Tap the yellow land to buy it: {0} coins', 'Tryck på den gula marken för att köpa: {0} mynt'], num(nextLandCost(s))), L0 + 8, y + 10); text(c, L(['More land = room for bigger enclosures.', 'Mer mark = plats för större inhägnader.']), L0 + 8, y + 22, { color: C.ink2 }); }
     if (tab === 'tools') { text(c, L(['Tap something to remove it (you get 40 % back).', 'Tryck på något för att riva det (du får 40 % tillbaka).']), L0 + 8, y + 10); text(c, L(['Removing a fence lets its dinosaurs out to the hatchery.', 'Rivs ett staket går dinosaurierna tillbaka till kläckeriet.']), L0 + 8, y + 22, { color: C.ink2 }); }
@@ -516,7 +516,7 @@ export function makeGame(G, opts = {}) {
       const sel = tool === k;
       nine(c, sel ? 'btn_green' : 'slot', x, ry, sw, 30);
       if (b?.reward && s.statyer?.[0]) c.drawImage(dinoIconGold(s.statyer[0]), 0, 2, 24, 18, x + 3, ry + 2, 24, 18); else icon(c, isTer ? TERRAIN[k.slice(4)].icon : b.icon, x + 7, ry + 3);
-      const cost = k === 'enclosure' ? FENCES[fence].cost + '/' : b?.reward ? '×' + (s.statyer || []).length : String(toolCost(k) ?? '');
+      const cost = k === 'enclosure' ? FENCES[fence].cost + '/' : b?.reward ? '×' + (s.statyer || []).length : s.gratis?.[k] > 0 ? L(['Free', 'Gratis']) : String(toolCost(k) ?? '');
       text(c, cost, x + sw / 2, ry + 21, { align: 'center', color: sel ? C.cream : C.ink2 });
       if (locked) { c.fillStyle = 'rgba(255,244,220,0.6)'; c.fillRect(x, ry, sw, 30); icon(c, 'lock', x + 7, ry + 5); }
       ui.named.set('tool_' + k, { x, y: ry, w: sw, h: 30 });

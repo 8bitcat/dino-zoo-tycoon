@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "Mosasaurus-DNA",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Tryk på en art. Klæk alle {0} – og find alle 5 mutationer af hver!",
   "Leaderboards": "Toplister",
+  "Frost Pack": "Frostpakken",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 vinteræg, et gratis julemarked og 150 rav",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 vinteræg · julemarked · 150 rav",
+  "{0} free": "{0} gratis",
+  "Free": "Gratis",
 };

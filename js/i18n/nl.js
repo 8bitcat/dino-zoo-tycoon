@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "Mosasaurus-DNA",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Tik op een soort. Laat alle {0} uitkomen – en vind alle 5 mutaties van elk!",
   "Leaderboards": "Ranglijsten",
+  "Frost Pack": "Vorstpakket",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 wintereieren, een gratis wintermarkt en 150 barnsteen",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 wintereieren · wintermarkt · 150 barnsteen",
+  "{0} free": "{0} gratis",
+  "Free": "Gratis",
 };

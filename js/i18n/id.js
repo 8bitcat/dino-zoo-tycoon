@@ -690,4 +690,9 @@ export default {
   "Mosasaurus DNA": "DNA Mosasaurus",
   "Tap a species. Hatch all {0} – and find all 5 mutations of each!": "Ketuk spesies. Tetaskan semua {0} – dan temukan 5 mutasi tiap spesies!",
   "Leaderboards": "Papan peringkat",
+  "Frost Pack": "Paket Beku",
+  "3 Winter Eggs, a free Winter Market and 150 amber": "3 telur musim dingin, Pasar Musim Dingin gratis dan 150 amber",
+  "3 Winter Eggs · Winter Market · 150 amber": "3 telur · Pasar Musim Dingin · 150 amber",
+  "{0} free": "{0} gratis",
+  "Free": "Gratis",
 };
