@@ -3,7 +3,7 @@
 // Alla ritas i spelets eget formspråk (gui.js + art/ui.js). M.show(namn, arg) öppnar, M.hide() stänger.
 import { ui, C, text, tw, fit, wrap, para, button, iconButton, icon, nine, bar, stars, panel, slot, img, emote, happyColor } from './gui.js';
 import { L, num, lower, LANG, LANGS, langName, setLang } from './i18n.js';
-import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
+import { SPECIES, SPECIES_IDS, RARITY, RARITIES, FOODS, FOOD_IDS, BIOMES, TERRAIN, BUILD, FENCES, STAFF, RESEARCH, GOALS, MUTATIONS, MUT_IDS, EGG_SHOP, WINTER_RAPTOR, BOK_BARNSTEN, DAILY, xpFor, MAX_LEVEL, unlocksAt } from './data.js';
 import { vinterNu } from './vinter.js';
 import { fenceUpgradeCost } from './world.js';
 import { dinoIcon, dinoIconGold, eggCanvas, eggBig, dinoFrame, DINO_META, shellBits } from './art/dinos.js';
@@ -350,6 +350,13 @@ export function makeMenus(G) {
     const waiting = s.dinos.filter((d) => !d.enc);
     button(c, r.x, by, 100, 22, L(['Add dino', 'Lägg till']), () => { if (waiting.length) M.show('pickDino', e.id); else { G.toast(['No dinosaurs waiting – hatch an egg!', 'Inga dinosaurier väntar – kläck ett ägg!']); } }, { color: 'green', icon: 'dino', disabled: !waiting.length, name: 'enc_add' });
     button(c, r.x + 104, by, 92, 22, L(['Decorate', 'Inred']), () => { M.closeAll(); G.game?.setMode('build'); G.game?.setTab('enc'); }, { icon: 'tree' });
+    // hemmet (rapport 2, r2m1): när marken inte är dinons blir raden en knapp som öppnar byggläget med rätt mark vald
+    const homeV = per.length ? avg('biome') : 1;
+    if (ds.length && ds.length <= 4 && homeV < 0.5) {
+      const B = BIOMES[SPECIES[ds[0].sp].biome], ter = B.ter.find((t) => t !== 'grass') || B.ter[0];
+      const lb = L(['Home: paint {0} · {1}', 'Hemmet: måla {0} · {1}'], lower(L(TERRAIN[ter].n)), L(B.n));
+      button(c, r.x, by - 26, 196, 22, fit(lb, 170), () => { M.closeAll(); G.game?.setMode('build'); G.game?.setTab('enc'); G.game?.setTool('ter_' + ter); G.game?.center((e.x + e.w / 2) * 16, (e.y + e.h / 2) * 16); G.toast(L(['Paint the ground inside the enclosure: {0}', 'Måla marken i inhägnaden: {0}'], lower(L(TERRAIN[ter].n))), 4); }, { color: 'blue', icon: TERRAIN[ter].icon, big: false, name: 'enc_paint' });
+    }
     // biomtips
     const up = e.fence < 3 ? e.fence + 1 : 0;
     if (ds.length) { const sp = SPECIES[ds[0].sp], B = BIOMES[sp.biome]; text(c, fit(L(['{0} likes: {1}', '{0} trivs i: {1}'], spName(ds[0].sp), L(B.n)), fw), fx, up ? by - 10 : by + 8, { color: C.ink2 }); }

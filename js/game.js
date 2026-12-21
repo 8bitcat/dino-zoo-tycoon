@@ -280,7 +280,9 @@ export function makeGame(G, opts = {}) {
       const tr = s.objs.find((o) => o.k === 'trough' && o.enc === e.id);
       const sx = (e.x * TS - cam.x) * cam.z, sy = (e.y * TS - cam.y) * cam.z;
       if (!first) { first = e; ui.named.set('w_enc', { x: Math.round(sx) + 4, y: Math.round(sy) + 4, w: e.w * TS - 8, h: e.h * TS - 8 }); if (tr) ui.named.set('w_trough', { x: Math.round((tr.x * TS - cam.x) * cam.z) - 2, y: Math.round((tr.y * TS - cam.y) * cam.z) - 6, w: TS + 4, h: TS + 8 }); }
-      if (tr && tr.amt > 0) continue;
+      // rött ! också när hemmet (marken) är under hälften, efter guiden (rapport 2, r2m1)
+      const per = Object.values(sim.env?.get(e.id)?.per || {}), home = per.length ? per.reduce((a, p) => a + p.biome, 0) / per.length : 1;
+      if (tr && tr.amt > 0 && (home >= 0.5 || !G.guide?.isDone?.())) continue;
       const bx = Math.round((e.x + e.w / 2) * TS) - 4, by = e.y * TS - 14 - Math.round(Math.abs(Math.sin(t * 4)) * 3);
       c.fillStyle = '#2a1c1e'; c.fillRect(bx - 1, by - 1, 10, 14);
       c.fillStyle = '#c23e3a'; c.fillRect(bx, by, 8, 12);

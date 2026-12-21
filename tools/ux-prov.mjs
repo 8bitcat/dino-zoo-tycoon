@@ -80,6 +80,21 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const eid = await ev(() => window.__dz.G.s.encs[0].id);
     await show('enc', eid); await shot('inhagnad'); await closeAll();
   }
+  // ---- hemmet (rapport 2, r2m1): en Protoceratops på gräs → knappen «Hemmet: måla sand» öppnar byggläget med sand ----
+  if (want('hem')) {
+    await closeAll();
+    const eid = await ev(async () => {
+      const W = await import('/js/world.js'); const G = window.__dz.G, s = G.s;
+      const e = W.addEnc(s, 3, 24, 6, 5, 1); W.rebuild(s);
+      s.dinos.push({ ...s.dinos.find((q) => q.sp === 'proto' || true), id: s.nextId++, sp: 'proto', enc: e.id, name: 'Taco', mut: null, x: (3 + 3) * 16, y: (24 + 2) * 16 });
+      for (let i = 0; i < 20; i++) G.sim.update(0.1); return e.id;
+    });
+    await show('enc', eid); await shot('hem-inhagnad');
+    if (!(await tap('enc_paint', 600))) { fel++; console.log('FEL: knappen Hemmet: måla saknas'); }
+    const r = await ev(() => ({ mode: window.__dz.G.game.mode, tool: window.__dz.G.game.tool }));
+    console.log(W, 'hemmet-knappen:', JSON.stringify(r)); if (r.mode !== 'build' || r.tool !== 'ter_sand') { fel++; console.log('FEL: fel verktyg'); }
+    await shot('hem-bygg'); await ev(() => window.__dz.G.game.setMode('play'));
+  }
   // ---- kläckscenen (rapport 2, r2u7): knappen ska ligga ovanför hemlinjen ----
   if (want('klack')) {
     await closeAll();
