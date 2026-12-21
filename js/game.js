@@ -298,6 +298,8 @@ export function makeGame(G, opts = {}) {
   game.levelFx = (lvl) => { lvlFx = { t: 0, lvl, stars: Array.from({ length: 36 }, (_, i) => ({ x: ((i * 61) % 100) / 100, d: (i % 7) * 0.09, v: 70 + (i * 37) % 50, c: i % 3 })) }; };
   function drawLvlFx(c, dt) {
     if (!lvlFx) return;
+    // kläckscenen får spela klart först: nivån firas när den stängs (rapport 2, r2a1)
+    if (G.menus.open === 'hatch') { lvlFx.t = 0; return; }
     lvlFx.t += dt;
     const t = lvlFx.t;
     for (const p of lvlFx.stars) {
