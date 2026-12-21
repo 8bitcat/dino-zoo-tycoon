@@ -296,7 +296,10 @@ async function skicka() {
   //    inAppPurchaseVersion). Det är så första köpen av en typ följer med en appversion via det officiella API:t
   //    (inAppPurchaseSubmissions ger FIRST_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION; lärt av tddworks/asc-cli PR #27).
   const iInskick = new Set(items.map((i) => i.relationships?.inAppPurchaseVersion?.data?.id).filter(Boolean));
+  // bara köp som finns i spelet (js/kop.js PRODUCTS): ett gammalt utkast i ASC (t.ex. vinterdekor) skulle ge avslag
+  const iSpelet = new Set([...fs.readFileSync(path.join(APP, '..', 'js', 'kop.js'), 'utf8').matchAll(/^  (\w+): \{ (?:once|usd)/gm)].map((m) => m[1]));
   for (const iap of await alla(`/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)) {
+    if (!iSpelet.has(iap.attributes.productId.split('.').pop())) { console.log(`- ${iap.attributes.productId}: finns inte i spelet, skickas inte`); continue; }
     // nya köp (READY_TO_SUBMIT) och godkända köp med en ändrad version (t.ex. nya språk 2026-12-02: köpet står kvar
     // som APPROVED, den nya versionen är PREPARE_FOR_SUBMISSION) – men inte köp som redan granskas
     if (['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(iap.attributes.state)) continue;
@@ -306,6 +309,8 @@ async function skicka() {
     try { await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), inAppPurchaseVersion: rel('inAppPurchaseVersions', iv.id) } } }); console.log(`✓ köp med i inskicket: ${iap.attributes.productId}`); }
     catch (e) { throw new Error(`köpet ${iap.attributes.productId} kunde inte läggas i inskicket – skickar INTE: ${e.message.replace(/\s+/g, ' ').slice(0, 400)}`); }
   }
+  // --forbered: stanna här, så att Game Centers topplistor kan läggas i samma inskick (asc-gamecenter.mjs skicka <id>)
+  if (process.argv.includes('--forbered')) { console.log(`FORBEREDD ${rs.id}`); return; }
   // 4. skicka
   await call('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
   console.log(`✓ inskickad till App Review: ${v.attributes.versionString} med bygge ${b.data.attributes.version}`);

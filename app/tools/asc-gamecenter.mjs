@@ -5,6 +5,7 @@
 //   node app/tools/asc-gamecenter.mjs lage              Game Center och topplistorna
 //   node app/tools/asc-gamecenter.mjs skapa             slå på Game Center och skapa/uppdatera topplistorna och texterna
 //   node app/tools/asc-gamecenter.mjs koppla <version>  Game Center på appversionen + topplistorna med i inskicket
+//   node app/tools/asc-gamecenter.mjs skicka <inskick>  topplistornas versioner i inskicket (efter asc-app.mjs skicka --forbered)
 // Id:na här och i js/gamecenter.js måste vara samma. Ett vendorIdentifier kan aldrig återanvändas – byt aldrig namn.
 import fs from 'fs';
 import crypto from 'crypto';
@@ -162,5 +163,22 @@ if (cmd === 'koppla') {
       await call('POST', '/v1/gameCenterLeaderboardReleases', { data: { type: 'gameCenterLeaderboardReleases', relationships: { gameCenterDetail: rel('gameCenterDetails', d.id), gameCenterLeaderboard: rel('gameCenterLeaderboards', o.id) } } });
       return 'ok';
     });
+  }
+}
+if (cmd === 'skicka') {
+  // topplistornas versioner (v2) i samma inskick som appversionen (Eat a Brainrot 15 dec): koppla → asc-app.mjs skicka
+  // --forbered → asc-gamecenter.mjs skicka <reviewSubmissionId> → asc-app.mjs skicka
+  if (!a1) throw new Error('ange inskickets id (reviewSubmission)');
+  const d = await detalj();
+  for (const b of await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboardsV2?limit=200`)) {
+    const vs = await alla(`/v2/gameCenterLeaderboards/${b.id}/versions?limit=50`);
+    const v = vs.sort((x, y) => String(y.attributes.version ?? '').localeCompare(String(x.attributes.version ?? ''), undefined, { numeric: true }))[0];
+    const st = v?.attributes?.state;
+    console.log(`${b.attributes.vendorIdentifier}: ${st}`);
+    if (!['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'DEVELOPER_REJECTED', 'REJECTED'].includes(st)) continue;
+    try {
+      await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', a1), gameCenterLeaderboardVersion: rel('gameCenterLeaderboardVersions', v.id) } } });
+      console.log(`+ ${b.attributes.vendorIdentifier} i inskicket`);
+    } catch (e) { console.log(`  ${b.attributes.vendorIdentifier}: ${String(e.message).replace(/\s+/g, " ").slice(0, 700)}`); }
   }
 }
