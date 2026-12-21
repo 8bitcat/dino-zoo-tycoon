@@ -161,6 +161,9 @@ export function makeMenus(G) {
     const rar = SPECIES[res.sp].rar, col = RARITY[rar].col;
     const opened = a.taps >= 3;
     if (opened) a.ot = (a.ot || 0) + 1 / 60;
+    // legendarisk: skärmen skakar en halv sekund när ägget spricker (rapport 2, r2a7)
+    const ordR = res.ok ? RARITY[rar].ord : 0;
+    if (opened && ordR >= 4 && a.ot < 0.6) { const k = 1 - a.ot / 0.6; c.translate(Math.round(Math.sin(a.ot * 61) * 2 * k), Math.round(Math.cos(a.ot * 47) * k)); }
     if (opened && res.ok) {
       c.save(); c.translate(cx, cy);
       for (let k = 0; k < 14; k++) {
@@ -169,7 +172,10 @@ export function makeMenus(G) {
         c.globalAlpha = Math.min(0.5, a.ot);
         c.beginPath(); c.moveTo(0, 0); c.lineTo(-7, -W2); c.lineTo(7, -W2); c.closePath(); c.fill();
       }
-      c.restore(); c.globalAlpha = 1;
+      c.restore();
+      // legendarisk: två extra breda guldstrålar som vrider sig åt andra hållet
+      if (ordR >= 4) { c.save(); c.translate(cx, cy); c.rotate(-a.ot * 0.5); c.fillStyle = '#f6d050'; c.globalAlpha = Math.min(0.45, a.ot * 0.8); for (let k = 0; k < 2; k++) { c.rotate(Math.PI); c.beginPath(); c.moveTo(0, 0); c.lineTo(-14, -W2); c.lineTo(14, -W2); c.closePath(); c.fill(); } c.restore(); }
+      c.globalAlpha = 1;
     }
     let btn = null;
     if (!opened) {
@@ -231,6 +237,13 @@ export function makeMenus(G) {
       btn = [cx - 46, B2 - 22, 92, 18, L(['Find it a home', 'Ge den ett hem']), () => finish(true), 'green', 'hatch_home'];
       a.conf ||= Array.from({ length: 30 }, () => ({ x: Math.random() * W2, y: -Math.random() * 50, v: 15 + Math.random() * 25, c: [C.gold, col, '#e8604c', '#86c04a', '#fff8ec'][(Math.random() * 5) | 0] }));
       for (const p of a.conf) { p.y += p.v / 60; c.fillStyle = p.c; c.fillRect(Math.round(p.x + Math.sin(p.y / 9) * 2), Math.round(p.y), 1, 1); }
+      // sällsynt och uppåt (eller mutant): konfetti i artens färger som sprutar ut ur ägget (rapport 2, r2a7)
+      if (ordR >= 2 || res.mut) {
+        const sc = (SPECIES[res.sp].col || []).map((v) => '#' + v.toString(16).padStart(6, '0'));
+        const pal = [...sc, C.gold, '#fff8ec', ...(res.mut ? [lighten(MUTATIONS[res.mut].col, 0.3)] : [])];
+        a.burst ||= Array.from({ length: ordR >= 4 ? 90 : ordR >= 3 ? 70 : 50 }, (_, i) => { const ang = Math.random() * Math.PI * 2, sp0 = 40 + Math.random() * 70; return { x: cx, y: cy - 6, vx: Math.cos(ang) * sp0, vy: Math.sin(ang) * sp0 - 40, c: pal[i % pal.length], w: 1 + (i % 2), fl: Math.random() * 6 }; });
+        for (const p of a.burst) { p.x += p.vx / 60; p.y += p.vy / 60; p.vx *= 0.985; p.vy = p.vy * 0.985 + 70 / 60; p.fl += 0.25; if (p.y > H2) continue; c.fillStyle = p.c; c.fillRect(Math.round(p.x), Math.round(p.y), p.w, Math.floor(p.fl) % 3 === 0 ? 1 : 2); }
+      }
     }
     if (btn) button(c, btn[0], btn[1], btn[2], btn[3], btn[4], null, { color: btn[6], big: true });
     c.restore();
