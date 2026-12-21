@@ -1,4 +1,4 @@
-# Dino Zoo Tycoon – överlämning (2026-12-21, sent)
+# Dino Zoo Tycoon – avslutande överlämning (2026-12-21, sent)
 
 Ett iOS-spel om en dinosauriepark i Drömgården-pixelstilen (bundle io.eightbitcat.dinotycoon, app 6846571814).
 Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad per del och släpp.
@@ -51,7 +51,7 @@ Connect oförändrad, Pixel Zoos del av r2p8 gjord härifrån).
 
 ## Bevis
 
-- BESLUT.md, raderna 21 dec (r2p1–r2p8, 1.1-inskicket).
+- BESLUT.md, raderna 21 dec (r2p1–r2p8, 1.1-inskicket, 1.1 ute och PPO inskickat 23:00).
 - Byggloggar: `tools/prov/ut/bygg-1.1.log` (bygge 2), `tools/prov/ut/bygg-1.1b.log` (bygge 3).
 - Prov: `tools/prov/kopstat.mjs`, `stats8-v2.mjs`, `frostpaket.mjs`, `startpaket.mjs`, `dubbla.mjs`, `betyg.mjs`,
   `flerspel.mjs`, `gamecenter.mjs`, `lagun.mjs`; skärmbilder i `tools/prov/ut/`.
