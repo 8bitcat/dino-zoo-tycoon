@@ -80,6 +80,18 @@ for (const [W, H, inset] of [[844, 390, 47], [932, 430, 59]]) {
     const eid = await ev(() => window.__dz.G.s.encs[0].id);
     await show('enc', eid); await shot('inhagnad'); await closeAll();
   }
+  // ---- kläckscenen (rapport 2, r2u7): knappen ska ligga ovanför hemlinjen ----
+  if (want('klack')) {
+    await closeAll();
+    await ev(() => { const G = window.__dz.G, s = G.s; s.eggs.unshift({ id: s.nextId++, kind: 'proto' }); s.incub[0] = { egg: s.eggs.shift(), t0: Date.now() - 999999, dur: 1000 }; });
+    await show('hatchery'); await tap('hatch_0', 500);
+    for (let k = 0; k < 3; k++) { await page.mouse.click(W / 2, H / 2); await sleep(380); }
+    await sleep(1500); await shot('klack-unge');
+    const r = await ev(() => { const u = window.__dz.ui, b = u.named.get('hatch_home') || u.named.get('hatch_ok'); return b ? { bot: b.y + b.h, lim: u.H - u.safeB } : null; });
+    console.log(W, 'kläckscenens knapp nederkant/hemlinje:', JSON.stringify(r));
+    if (!r || r.bot > r.lim) { fel++; console.log('FEL: knappen ligger i hemlinjens zon'); }
+    await closeAll();
+  }
   if (want('butik')) { await ev(() => window.__dz.G.openShop()); await sleep(500); await shot('butik'); await closeAll(); }
   if (want('personal')) {
     await show('staff'); await shot('personal');

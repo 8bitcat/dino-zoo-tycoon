@@ -140,6 +140,8 @@ export function makeMenus(G) {
     a.t += 1 / 60;
     // Hela kläckscenen ritas i dubbel skala (text också), så att skärmen har EN pixelstorlek och ungen syns ordentligt.
     const Z = 2, W2 = ui.W >> 1, H2 = ui.H >> 1;
+    // nederkanten ovanför hemlinjen (rapport 2, r2u7: «Ge den ett hem» låg där ett svep stänger appen)
+    const B2 = (ui.H - (ui.safeB || 0)) >> 1;
     c.fillStyle = '#1a1214'; c.fillRect(0, 0, ui.W, ui.H);
     ui.block(0, 0, ui.W, ui.H, () => tap());
     c.save(); c.scale(Z, Z);
@@ -163,8 +165,8 @@ export function makeMenus(G) {
       const dx = Math.round(Math.sin(a.t * (14 + a.taps * 6)) * sh);
       const eg = eggBig(a.res.eggKind || res.sp, { crack: a.taps, mut: !!res.mut });
       if (eg) c.drawImage(eg, cx - (eg.width >> 1) + dx, cy - eg.height + 16);
-      text(c, L(['Tap the egg!', 'Tryck på ägget!']), cx, H2 - 22, { big: true, align: 'center', color: C.cream });
-      for (let k = 0; k < 3; k++) { c.fillStyle = k < a.taps ? C.gold : '#5a3a26'; c.fillRect(cx - 7 + k * 6, H2 - 7, 3, 3); }
+      text(c, L(['Tap the egg!', 'Tryck på ägget!']), cx, B2 - 22, { big: true, align: 'center', color: C.cream });
+      for (let k = 0; k < 3; k++) { c.fillStyle = k < a.taps ? C.gold : '#5a3a26'; c.fillRect(cx - 7 + k * 6, B2 - 7, 3, 3); }
     } else if (!res.ok) {
       // tomt ägg (rapportens del 22): skalet spricker i två halvor som glider isär och lägger sig, en dammpuff,
       // och två bärnstenar flyger upp mot räknaren
@@ -189,7 +191,7 @@ export function makeMenus(G) {
         text(c, L(['The egg was empty…', 'Ägget var tomt …']), cx, 12, { big: true, align: 'center', color: C.cream });
         para(c, L(['No dino this time. You got research points and 2 amber.', 'Ingen dino den här gången. Du fick forskningspoäng och 2 bärnsten.']), cx - 100, 25, 200, { align: 'center', color: '#e0c890' });
       }
-      btn = [cx - 30, H2 - 22, 60, 18, L(['OK', 'OK']), () => finish(), 'yellow', 'hatch_ok'];
+      btn = [cx - 30, B2 - 22, 60, 18, L(['OK', 'OK']), () => finish(), 'yellow', 'hatch_ok'];
     } else {
       const fr = dinoFrame(res.sp, { baby: true, anim: 'happy', frame: Math.floor(a.ot * 6) % 4, mut: res.mut });
       if (fr) c.drawImage(fr, Math.round(cx - fr.width / 2), cy + 10 - fr.height);
@@ -203,7 +205,7 @@ export function makeMenus(G) {
       text(c, L(RARITY[rar].n).toUpperCase() + (res.mut ? ' ★ ' + L(['MUTANT', 'MUTANT']) : ''), cx, 25, { align: 'center', color: res.mut ? MUTATIONS[res.mut].col : col, shadow: C.dark });
       if (res.first) text(c, L(['New in the Dino Book!', 'Ny i Dinoboken!']), cx, 35, { align: 'center', color: C.gold, shadow: C.dark });
       icon(c, sexIcon(res.dino), cx + 14, cy - 6);
-      btn = [cx - 46, H2 - 21, 92, 18, L(['Find it a home', 'Ge den ett hem']), () => finish(true), 'green', 'hatch_home'];
+      btn = [cx - 46, B2 - 22, 92, 18, L(['Find it a home', 'Ge den ett hem']), () => finish(true), 'green', 'hatch_home'];
       a.conf ||= Array.from({ length: 30 }, () => ({ x: Math.random() * W2, y: -Math.random() * 50, v: 15 + Math.random() * 25, c: [C.gold, col, '#e8604c', '#86c04a', '#fff8ec'][(Math.random() * 5) | 0] }));
       for (const p of a.conf) { p.y += p.v / 60; c.fillStyle = p.c; c.fillRect(Math.round(p.x + Math.sin(p.y / 9) * 2), Math.round(p.y), 1, 1); }
     }
