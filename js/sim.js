@@ -76,8 +76,8 @@ export function dinoName(sp) {
   return pick(N);
 }
 
-// kioskernas nivåer: 1–3 som förut, 4–20 kom i balansrundan 22 dec 2026 så att mynten har något att gå till hela vägen
-export const KIOSK_MAX = 20;
+// kioskernas nivåer: 1–3 som förut, 4–25 kom i balansrundan 22 dec 2026 så att mynten har något att gå till hela vägen
+export const KIOSK_MAX = 25;
 const kioskPris = (k, lvl) => BUILD[k].price * (1 + 0.25 * Math.min(2, lvl - 1)) + Math.max(1, Math.round(BUILD[k].price * 0.08)) * Math.max(0, lvl - 3);
 export const kioskSteg = (k, lvl) => Math.round((kioskPris(k, lvl + 1) / kioskPris(k, lvl) - 1) * 100);   // så många procent höjer nästa nivå priset
 const kioskKo = (lvl) => 4 + 2 * Math.min(2, lvl - 1) + Math.max(0, lvl - 3);
@@ -114,12 +114,14 @@ export function makeSim(s, hooks = {}) {
   // kioskernas nivå och pris (rapportens del 27): nivå 2–3 höjer priset 25 % per nivå utan att fler går förbi,
   // pris −2…+2 steg om 20 %. Intäkten räknas per kiosk och speldag.
   const shopPrice = (o) => Math.max(1, Math.round(kioskPris(o.k, o.lvl || 1) * (1 + 0.2 * (o.step || 0))));
+  // bättre kiosker lockar gäster som har mer med sig att handla för: +0,6 % per nivå över 3, i hela parken (högst +200 %)
+  const planbok = () => 1 + Math.min(2, 0.006 * s.objs.reduce((n, o) => n + (BUILD[o.k]?.sell ? Math.max(0, (o.lvl || 1) - 3) : 0), 0));
   // över nivå 3 betalar en gäst med lite pengar det den har, så att en högre nivå aldrig kostar en gäst
   const betalar = (o, g) => { const p = shopPrice(o); return (o.lvl || 1) > 3 && g.money < p ? Math.max(shopPrice({ ...o, lvl: 3 }), Math.floor(g.money)) : p; };
   sim.shopPrice = shopPrice;
   sim.intakt = intakt;
   function shopInk(o, n) { o.ink ||= { idag: 0, kidag: 0, igar: 0, kigar: 0 }; o.ink.idag += n; o.ink.kidag++; }
-  sim.shopUpCost = (o) => { const l = o.lvl || 1; return l >= KIOSK_MAX ? 0 : l < 3 ? Math.round(BUILD[o.k].cost * (l === 1 ? 1.5 : 3)) : Math.round(BUILD[o.k].cost * 3 * Math.pow(1.3, l - 2) / 50) * 50; };
+  sim.shopUpCost = (o) => { const l = o.lvl || 1; return l >= KIOSK_MAX ? 0 : l < 3 ? Math.round(BUILD[o.k].cost * (l === 1 ? 1.5 : 3)) : Math.round(BUILD[o.k].cost * 3 * Math.pow(1.22, l - 2) / 50) * 50; };
   // rivning ger 40 % tillbaka, även av det som lagts på kioskens nivåer
   sim.rivPengar = (o) => { let n = BUILD[o.k].cost || 0; if (BUILD[o.k].sell) for (let l = 1; l < (o.lvl || 1); l++) n += sim.shopUpCost({ k: o.k, lvl: l }); return Math.round(n * 0.4); };
   function spend(n) { if (s.cash < n) return false; s.cash -= n; s.stats.costDay += n; return true; }
@@ -363,7 +365,7 @@ export function makeSim(s, hooks = {}) {
     const g = {
       id: gid++, seed: (rnd() * 1e9) | 0, x: (g0.x + 1.5) * TS, y: (g0.y + 2) * TS + 4, tx: g0.x + 1, ty: g0.y + 1,
       path: [[g0.x + 1, g0.y + 1], [g0.x + 1, g0.y]], st: 'walk', goal: null, t: 0, dir: 1,
-      hunger: rnd() * 0.4, thirst: rnd() * 0.4, bladder: rnd() * 0.3, energy: 0.8 + rnd() * 0.2, happy: 0.7, money: 40 + rnd() * 60,
+      hunger: rnd() * 0.4, thirst: rnd() * 0.4, bladder: rnd() * 0.3, energy: 0.8 + rnd() * 0.2, happy: 0.7, money: (40 + rnd() * 60) * planbok(),
       trash: 0, trashT: 0, seen: new Set(), visits: 0, maxVisits: 4 + Math.floor(rnd() * 5),
       lane: (rnd() < 0.5 ? -1 : 1) * (2 + rnd() * 5),   // led på vägen (rapportens del 17), bredare i rapport 2 (r2a3)
     };
