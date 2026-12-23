@@ -7,12 +7,17 @@ Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad 
 ## Efter omritningen (23 dec 2026) – läs först
 
 - All grafik är omritad och ute som självuppdatering **1.3.11** (`js/art/*`, se `docs/GRAFIK.md`).
-- **PPO-testet «Kläckningen först» (383a8b97) startade 22 dec 2026 och går i högst 90 dagar, alltså senast till 22 mars 2027.**
-  En ny appversion skulle avbryta det. Skicka därför ingen version förrän testet har ett utfall eller är slut.
-- **Skicka in appversion 1.2 direkt när testet är slut** (AFTER_APPROVAL). Den ska ha:
-  - den nya appikonen (`assets/appicon.png`) och startskärmen (`Splash.imageset`), som redan ligger i repot,
-  - de nya App Store-bilderna i `app/store/skarmbilder/{en,sv}` (`node app/tools/asc-app.mjs bilder --om`). Vann varianten: lägg kläckningen först.
-  - Game Center-bilderna, om de visar gammal grafik (kolla med `app/tools/asc-gamecenter.mjs`).
+- **1.2 (bygge 4) skickades till App Review 23 dec 2026 kl. 07:11**, inskick 5897e47f, `AFTER_APPROVAL`: ny appikon, startskärm,
+  nya App Store-bilder (en-US och sv) och «Nytt i versionen» på 15 språk. Självuppdateringar som blir klara under granskningen
+  går till TestFlight i stället (`rules/appstore.md`).
+- **PPO-testet «Kläckningen först» (383a8b97) påverkas inte av en ny version** (App Store-läget kollade det hos Apple 23 dec).
+  Stoppa det inte. Det startade 22 dec 19:51 och kan gå till 22 mars 2027. Läget var `APPROVED`, 50 %, både före och efter inskicket.
+  - Testets variant visar de gamla bilderna, och originalet byter till de nya när 1.2 är ute. Siffrorna före och efter det
+    datumet går därför inte att jämföra rakt av. Skriv in datumet här när 1.2 är ute.
+  - **Kolla testet igen när 1.2 är ute:** `node app/tools/asc-ppo.mjs lista`.
+- Game Center: de fem topplistorna är ute och har inga bilder. De fem prestationerna (`dinotycoon.ach.*`) är gamla utkast som
+  spelet inte använder. De skickades inte in.
+- Apples timkvot (3 600 anrop) delas av alla spel. Vid 429: vänta till nästa timme.
 - `app/store/iap/granskning.jpg` är ny men inte uppladdad.
 - Grenen `balans` (`C:\GamesProjects\_balans\dino-zoo`) bygger på 1.3.10 och måste ta in main före sitt släpp.
 - Prov: `tools/ux-prov.mjs` stannar i delen «par» (inhägnaden får inte plats). Det gjorde det även före omritningen.
@@ -34,18 +39,16 @@ Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad 
 
 | Del | Vad | Väntar på |
 |---|---|---|
-| r2p5 | PPO-test «Kläckningen först» (383a8b97, 50 %, en-US + sv) | Granskning, inskick 170d7d26 (21 dec) |
+| r2p5 | PPO-test «Kläckningen först» (383a8b97, 50 %, en-US + sv) | Startat 22 dec, går |
 | r2p6 | In-App Event Vulkanveckan 2027 (6850318677), 7–18 jan | App Review (WAITING_FOR_REVIEW, inskick 9faf6c18) |
 
 ## Nästa steg när tornet väcker mig
 
-1. **PPO-testet godkänt:** `node app/tools/asc-ppo.mjs starta`, sedan `framsteg.mjs … --klar r2p5` och en
-   klart-notis. Utvärdera tidigast efter 14 dagar (`asc-ppo.mjs lista`).
+1. **PPO-testet** är godkänt och startat 22 dec. Kolla det när 1.2 är ute.
 2. **Vulkanveckan godkänd:** `framsteg.mjs … --klar r2p6` och en klart-notis.
 3. **Avslag (PPO eller event):** läs mejlet, lägg en rad i `D:\GamesProjects\APPLE-FEL.md`, rätta och skicka om.
-4. **Släpp ingen ny appversion medan PPO-testet går** (App Store-läget 21 dec): en ny version avslutar testet.
-   Testet ska gå tills det har fått ett utfall. Självuppdateringar går bra under tiden.
-5. Ingen ny appversion behövs just nu. Nästa version blir aktuell först om vinterdekoren eller något annat kräver
+4. En ny appversion avbryter inte PPO-testet (rättat 23 dec). Stoppa inte testet.
+5. 1.2 väntar på granskning. Nästa version blir aktuell först om vinterdekoren eller något annat kräver
    native-kod. Allt annat går som självuppdatering.
 
 ## Bra att veta
