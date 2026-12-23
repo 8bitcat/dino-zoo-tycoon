@@ -26,6 +26,8 @@ const MUT = {
   neon: { col: [0x2ed69a, 0x147a78, 0xc8ffd0, 0xe8ff70], eye: INK },
   crystal: { col: [0x8cd4f0, 0x4680c4, 0xe4faff, 0xf4ffff], eye: 0x284a88 },
   shadow: { col: [0x5a3884, 0x24163c, 0x8058ac, 0xc078f0], eye: 0xfff070 },
+  sten: { col: [0xb4aa9c, 0x6c645e, 0xccc2b2, 0x968c80], eye: 0x443e3c },   // parkens staty
+  plysch: { col: [0x84cc5c, 0x4a9450, 0xf6f0c0, 0xf08c4c], eye: INK },
   frost: { col: [0xd4e2f4, 0x6a84b0, 0xffffff, 0x5cc0f0], eye: 0x284a88 },   // bara ur vinterägget
 };
 // ryggens mönster per kroppsform: [sort, färg, steg]
@@ -495,6 +497,9 @@ export function dinoIcon(art, mut = null) {
     ritaDino(F, art, false, p, mut, ks);
     const P = F.bake(); P.kontur(); return P.canvas(); });
 }
+
+// en dinosaurie i valfri skala, ritad (inte förminskad) till statyer och souvenirer. Ger en Pix med fötternas mitt i (ox, oy).
+export function dinoLiten(art, w, h, ox, oy, ks, { mut = null, baby = false, anim = 'idle', frame = 0 } = {}) { const F = Form(w, h); F.ox = ox; F.oy = oy; ritaDino(F, art, baby, pose(art, anim, frame), mut, ks); return F.bake(); }
 
 // guldbysten till Dinobokens guldstaty: porträttet omfärgat i guld efter ljushet (mörkt → brun kontur, ljust → gräddvitt)
 const GULD = [[0x5a, 0x38, 0x18], [0xa8, 0x70, 0x20], [0xd8, 0xa0, 0x30], [0xf6, 0xd0, 0x50], [0xff, 0xf0, 0xa0], [0xff, 0xf8, 0xec]];
