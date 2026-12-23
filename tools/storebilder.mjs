@@ -36,7 +36,7 @@ try {
       await page.addInitScript((l) => { try { if (!sessionStorage.getItem('x')) { localStorage.clear(); sessionStorage.setItem('x', '1'); } localStorage.setItem('dinozoo.sprak', l); localStorage.setItem('dinozoo.guide', '{"done":true}'); } catch { /* */ } }, lang);
       await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
       await page.route('https://dinotycoon.8bitcat.io/**', (r) => r.fulfill({ status: 503, body: '' }));
-      await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+      await page.goto(`http://127.0.0.1:${PORT}/index.html?vinter=0&kvall=0&eld=0`);   // alltid sommar och dag, vilken dag bilderna än tas
       await page.waitForFunction(() => window.__dz?.scene === 'start', null, { timeout: 20000 });
       console.log(lang, enhet, (await page.evaluate(bygg)).join(' · '));
       let n = 0;
@@ -45,7 +45,7 @@ try {
       const center = (tx, ty) => ev(([x, y]) => { const g = window.__dz.G.game; g.center(x * 16, y * 16); }, [tx, ty]);
       // 1. parken i full gång
       await center(24, 16.5);
-      await shot('parken', 2500);
+      await shot('parken', 9000);
       // 2. kläckningen: en guldmutant av Tyrannosaurus
       await ev(() => {
         const G = window.__dz.G, s = G.s;

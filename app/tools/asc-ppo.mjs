@@ -2,7 +2,7 @@
 // toy-tycoon/app/tools/asc-ppo.mjs (21 dec) och anpassad. Originalet visar parken först; varianten «Kläckningen först»
 // visar samma sex bilder med kläckningen (guldmutanten) först. Hälften av besökarna i en-US och sv ser varianten.
 // Apple granskar varianten innan testet kan starta, och testet går på versionen som är ute: skicka och starta när 1.1
-// är READY_FOR_SALE (en ny version som släpps under testet avbryter det). Vinterikonen ur rapportens förslag ströks:
+// är READY_FOR_SALE (en ny version avbryter inte testet, kollat hos Apple 23 dec). Vinterikonen ur rapportens förslag ströks:
 // en alternativ ikon måste ligga i bygget, och nästa bygge hinner inte ut före 6 januari.
 // Nyckelfilen läses bara här för att signera anropen – den skrivs aldrig ut.
 //   node app/tools/asc-ppo.mjs lista       testerna och deras läge

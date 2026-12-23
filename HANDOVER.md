@@ -1,38 +1,55 @@
-# Dino Zoo Tycoon – avslutande överlämning (2026-12-21, sent)
+# Dino Zoo Tycoon – avslutande överlämning (2026-12-23, morgon)
 
 Ett iOS-spel om en dinosauriepark i Drömgården-pixelstilen (bundle io.eightbitcat.dinotycoon, app 6846571814).
 Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad per del och släpp.
 
+
+## Efter omritningen (23 dec 2026) – läs först
+
+- All grafik är omritad och ute som självuppdatering **1.3.11** (`js/art/*`, se `docs/GRAFIK.md`).
+- **1.2 (bygge 4) skickades till App Review 23 dec 2026 kl. 07:11**, inskick 5897e47f, `AFTER_APPROVAL`: ny appikon, startskärm,
+  nya App Store-bilder (en-US och sv) och «Nytt i versionen» på 15 språk. Självuppdateringar som blir klara under granskningen
+  går till TestFlight i stället (`rules/appstore.md`).
+- **PPO-testet «Kläckningen först» (383a8b97) påverkas inte av en ny version** (App Store-läget kollade det hos Apple 23 dec).
+  Stoppa det inte. Det startade 22 dec 19:51 och kan gå till 22 mars 2027. Läget var `APPROVED`, 50 %, både före och efter inskicket.
+  - Testets variant visar de gamla bilderna, och originalet byter till de nya när 1.2 är ute. Siffrorna före och efter det
+    datumet går därför inte att jämföra rakt av. Skriv in datumet här när 1.2 är ute.
+  - **Kolla testet igen när 1.2 är ute:** `node app/tools/asc-ppo.mjs lista`.
+- Game Center: de fem topplistorna är ute och har inga bilder. De fem prestationerna (`dinotycoon.ach.*`) är gamla utkast som
+  spelet inte använder. De skickades inte in.
+- Apples timkvot (3 600 anrop) delas av alla spel. Vid 429: vänta till nästa timme.
+- `app/store/iap/granskning.jpg` är ny men inte uppladdad.
+- Grenen `balans` (`C:\GamesProjects\_balans\dino-zoo`) bygger på 1.3.10 och måste ta in main före sitt släpp.
+- Prov: `tools/ux-prov.mjs` stannar i delen «par» (inhägnaden får inte plats). Det gjorde det även före omritningen.
+
 ## Läget nu
 
-- **Rapport 2 (33 förslag, Carl: «gör allt»):** 31 av 33 är klara och 2 väntar på Apple (se nedan).
+- **Rapport 2 (33 förslag, Carl: «gör allt»):** alla 33 är klara.
   Tornets framsteg: `framsteg.mjs --rapport jag-skulle-vilja-gora-ett-dino-zoo-tycoo`.
 - **App Store:** **1.1 (bygge 3) är ute** sedan 21 dec 22:41, med Game Center (fem topplistor) och köpet
   Frostpaketet (frostpack, $2.99, APPROVED). Spelkoden för Frostpaketet finns sedan 1.3.6.
-- **TestFlight:** bygge 3 IN_BETA_TESTING ✓, Carl INSTALLED ✓.
-- **Självuppdatering (webb + app):** 1.3.10 ute (version.json kontrollerad).
+- **TestFlight:** bygge 4 (1.2) IN_BETA_TESTING ✓, Carl INSTALLED ✓.
+- **Självuppdatering (webb + app):** 1.3.11 ute (version.json och paketet kontrollerade).
 - **Vinterdekoren (vinterdekor, $1.99):** finns bara som utkast i App Store Connect och inte i spelet. Den skickas
   inte in förrän den är byggd i spelet, släppt som självuppdatering och provad. Först därefter läggs den i js/kop.js
   (asc-app skicka tar bara med köp som står där). Beslut från App Store-läget 21 dec.
-- Inga bakgrundsjobb, vakter eller köjobb kör.
+- Inga bakgrundsjobb, vakter eller köjobb kör. Byggjobben job-000478 och job-000484 (1.2) är avbrutna med flit: Apples timkvot
+  tog slut. Bygge 4 kom ändå upp och är inskickat, så de ska inte köras om.
 
 ## Väntar på Apple
 
-| Del | Vad | Väntar på |
-|---|---|---|
-| r2p5 | PPO-test «Kläckningen först» (383a8b97, 50 %, en-US + sv) | Granskning, inskick 170d7d26 (21 dec) |
-| r2p6 | In-App Event Vulkanveckan 2027 (6850318677), 7–18 jan | App Review (WAITING_FOR_REVIEW, inskick 9faf6c18) |
+| Vad | Läge |
+|---|---|
+| Appversion 1.2 (bygge 4), inskick 5897e47f | App Review, `WAITING_FOR_REVIEW` sedan 23 dec 07:11 |
+
+Klart hos Apple: Vulkanveckan (6850318677) är `APPROVED`, publiceras 7 jan och pågår till 18 jan. PPO-testet 383a8b97 går sedan 22 dec.
 
 ## Nästa steg när tornet väcker mig
 
-1. **PPO-testet godkänt:** `node app/tools/asc-ppo.mjs starta`, sedan `framsteg.mjs … --klar r2p5` och en
-   klart-notis. Utvärdera tidigast efter 14 dagar (`asc-ppo.mjs lista`).
-2. **Vulkanveckan godkänd:** `framsteg.mjs … --klar r2p6` och en klart-notis.
-3. **Avslag (PPO eller event):** läs mejlet, lägg en rad i `D:\GamesProjects\APPLE-FEL.md`, rätta och skicka om.
-4. **Släpp ingen ny appversion medan PPO-testet går** (App Store-läget 21 dec): en ny version avslutar testet.
-   Testet ska gå tills det har fått ett utfall. Självuppdateringar går bra under tiden.
-5. Ingen ny appversion behövs just nu. Nästa version blir aktuell först om vinterdekoren eller något annat kräver
-   native-kod. Allt annat går som självuppdatering.
+1. **1.2 ute:** skriv in datumet för bildbytet ovan, kör `node app/tools/asc-ppo.mjs lista` och kontrollera ikonen och bilderna i App Store.
+2. **1.2 avslagen:** läs mejlet, lägg en rad i `D:\GamesProjects\APPLE-FEL.md`, rätta och skicka om.
+3. **PPO-testet:** läs resultatet tidigast 5 jan (14 dagar). Stoppa det inte.
+4. Nästa version blir aktuell först om vinterdekoren eller något annat kräver native-kod. Allt annat går som självuppdatering.
 
 ## Bra att veta
 

@@ -39,7 +39,7 @@ const lookFor = (kod) => randomLook(hash(String(kod).split('').reduce((a, ch) =>
 function figur(ctx, p, t, namn, col) {
   const anim = p.st === 'walk' ? 'walk' : 'idle';
   const im = person(p.look, p.dir || 0, anim, Math.floor(t * (anim === 'walk' ? 8 : 3)) % 4);
-  if (im) ctx.drawImage(im, Math.round(p.x - 6), Math.round(p.y - 23));
+  if (im) ctx.drawImage(im, Math.round(p.x - 9), Math.round(p.y - 24));
   const w = tw(namn) + 6, x = Math.round(p.x - w / 2), y = Math.round(p.y - 37);
   ctx.fillStyle = '#2a1c1e'; ctx.fillRect(x, y, w, 11);
   ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, w - 2, 9);

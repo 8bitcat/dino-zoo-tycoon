@@ -99,7 +99,7 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
       const im = objCanvas(ob.k, { frame }); if (!im) return;
       if (squash) ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + 1, im.width, im.height - 1);
       else ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + drop);
-      if (ob.k === 'gate' && vinter) ctx.drawImage(vinterEntre(), bx, by - im.height - 10 + drop);
+      if (ob.k === 'gate' && vinter) ctx.drawImage(vinterEntre(), bx - 4, by - im.height - 10 + drop);
       if (ob.k === 'statue_gold' && ob.sp) ctx.drawImage(dinoIconGold(ob.sp), bx + Math.round((fw * TS - 24) / 2), by - im.height + 7 + drop);
       if ((ob.lvl || 1) > 1) for (let i = 0; i < Math.min(2, ob.lvl - 1); i++) {   // kioskens nivå: små guldstjärnor bredvid skylten (två från nivå 3)
         const sx = bx + 25 + i * 5, sy = by - im.height + 3 + drop;
@@ -322,12 +322,12 @@ function drawPerson(ctx, look, g, t) {
   const im = person(look, dir, anim, frame);
   if (!im) return;
   const hy = g.hopp > 0 ? Math.round(Math.sin(Math.PI * (1 - g.hopp / 0.5)) * 4) : 0;   // hoppar till av vrålet (r2a9)
-  ctx.drawImage(im, Math.round(g.x - 6), Math.round(g.y - 23 - hy));
+  ctx.drawImage(im, Math.round(g.x - 9), Math.round(g.y - 24 - hy));
   if (g.wet > 0.25) {   // blöt gäst: droppar faller från kläderna
     ctx.fillStyle = 'rgba(168,228,240,' + Math.min(1, g.wet).toFixed(2) + ')';
     for (const [dx, o] of [[-4, 0], [3, 0.5]]) { const p = (t * 1.6 + (g.id || 0) * 0.37 + o) % 1; ctx.fillRect(Math.round(g.x + dx), Math.round(g.y - 14 + p * 13), 1, p < 0.85 ? 2 : 1); }
   }
-  if (g.vip) drawHatt(ctx, Math.round(g.x), Math.round(g.y - 23 - hy), t, g);
+  if (g.vip) drawHatt(ctx, Math.round(g.x), Math.round(g.y - 24 - hy), t, g);
   if (g.bub) { const e = emoteImg(g.bub.e); if (e) ctx.drawImage(e, Math.round(g.x - 5), Math.round(g.y - im.height - 12 - (g.vip ? 6 : 0))); }
   if (g.tag) g.tag(ctx, g.x, g.y - im.height - 2);
 }

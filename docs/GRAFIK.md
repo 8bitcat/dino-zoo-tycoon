@@ -5,6 +5,14 @@ bilderna i `D:\GamesProjects\grafikstilar\dromgarden\bilder\` innan du ritar. F�
 utom där det står): `D:\GamesProjects\dromgarden-app\src\djur.js`, `figur.js`, `ark\mark.js`, `ark\natur.js`,
 `ark\byggnader.js` och `ark\ui.js`.
 
+## Filerna efter omritningen (23 dec 2026)
+- `js/art/form.js`: formmotorn (volymer med ljus uppifrån vänster: `ell`, `cap`, `kedja`, `tube`, `poly`, `rect`). `bake()` och sedan `P.kontur()`.
+- `js/art/dinos.js`: dinosaurierna och äggen. `T` = mått per kroppsform, `DRAG` = artens drag, `MONSTER` = mönster, `MUT` = mutationer.
+- `js/art/mark.js`, `bygg.js`, `folk.js`: mark och staket, byggnader och natur, människor. `world.js` skickar bara vidare deras funktioner.
+- `js/art/ikoner.js`: ikonerna (`IKON`), loggan (`ritaLogga`) och appikonen (`ritaIkon`). `ui.js` har panelerna, bubblorna och typsnittet.
+- Måtten står i `DINO_META`, `OBJ_META` och `PERSON` (18×25, fötterna på rad 23). De gäller före måtten längre ner i den här filen.
+- Före- och efter-bilder: `node tools/omritning.mjs efter`, tornsidan: `python tools/omritning-sida.py`.
+
 ## Gemensamt
 - Ritverktyget är `js/art/kit.js` (ES-modul): `Pix(w,h)`, `PAL`, `mul`, `mix`, `hash`, `rng`, `bayer`, `css`,
   `cached(key, make)` och `flipX(canvas)`. Rita i en `Pix`, sedan `P.kontur()` och `P.canvas()`.

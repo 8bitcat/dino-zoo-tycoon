@@ -11,9 +11,11 @@ PLAY TOGETHER (friends): tap the two-people button on the right side of the park
 
 IN-APP PURCHASES: the cart button opens the shop. Everything (+1 incubator, eggs hatch twice as fast, 300 amber), Starter Pack (20,000 coins, a Triceratops egg, 50 amber), Extra Incubator, and four amber packs (amber is also earned by playing). The Egg shop sells mystery eggs for amber; the odds for every rarity are shown before buying. Restore purchases is in the shop and in Settings. Everything can be reached without paying.
 
-FROST PACK (new in-app purchase, winter only: 1 December – 6 January by the device date): 3 Winter Eggs, one free Winter Market kiosk (Build > Shops shows "Free") and 150 amber. It is shown in the "Winter has come to the park!" window, at the bottom of the Egg shop tab and under Offers in the shop.
+NEW IN 1.2: all the art is redrawn (dinosaurs, park, buildings, menus) and the app has a new icon. The gameplay is the same.
 
-GAME CENTER (new in 1.1): the game signs in to Game Center after the guide is finished. Menu (top right) > Leaderboards opens the leaderboards: park rating, species in the Dino Book, most guests at once, park level and a weekly contest for most guests at once.
+FROST PACK (in-app purchase, winter only: 1 December – 6 January by the device date): 3 Winter Eggs, one free Winter Market kiosk (Build > Shops shows "Free") and 150 amber. It is shown in the "Winter has come to the park!" window, at the bottom of the Egg shop tab and under Offers in the shop.
+
+GAME CENTER: the game signs in to Game Center after the guide is finished. Menu (top right) > Leaderboards opens the leaderboards: park rating, species in the Dino Book, most guests at once, park level and a weekly contest for most guests at once.
 
 No account, no ads, no tracking. Anonymous usage statistics only (see the privacy policy).
 ```
