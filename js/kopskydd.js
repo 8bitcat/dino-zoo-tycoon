@@ -1,4 +1,4 @@
-/* kopskydd.js (version 1, 24 dec 2026). Källa: D:\GamesProjects\appstore-oversikt\kopkollen\kopskydd.js – kopiera, ändra inte per app.
+/* kopskydd.js (version 2, 24 dec 2026). Källa: D:\GamesProjects\appstore-oversikt\kopkollen\kopskydd.js – kopiera, ändra inte per app.
  * Ska vara det FÖRSTA skriptet i <head>. Gör inget på webben. Lägger sig runt @capgo/native-purchases:
  *  1. Köp som blir klara när appen är stängd (en förälder godkänner, kortet byts, appen dog mitt i köpet) skickas av
  *     pluginen direkt vid start, innan spelet hunnit börja lyssna, och är då redan avslutade hos Apple. De fångas här,
@@ -7,16 +7,52 @@
  *     priserna igen tills App Store svarar (spelen frågar annars bara en gång, vid start).
  *  3. purchaseProduct: går köpet inte igenom visas en ruta på spelarens språk med «Försök igen» och «Stäng».
  *     Avbrutet och väntande köp rörs inte. «Stäng» ger spelet samma fel som förut.
+ *  4. Mätningen: kop_start, kop, kop_avbrutet, kop_vantar och kop_fel (med Apples feltext) skickas med vara och plats om
+ *     spelet inte skickar dem själv. Skickar spelet dem utan vara fylls varan och platsen i. Kräver stats8.js version 2.
  */
 (function () {
   'use strict';
   var C = window.Capacitor, NP;
   try { NP = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.NativePurchases; } catch (e) { return; }
   if (!NP || window.__kopskydd) return;
-  var KO = 'kopskydd:ko', lyssnare = [], X = window.__kopskydd = { version: 1 };
+  var KO = 'kopskydd:ko', lyssnare = [], X = window.__kopskydd = { version: 2 };
   var las = function () { try { var l = JSON.parse(localStorage.getItem(KO) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   var skriv = function (l) { try { localStorage.setItem(KO, JSON.stringify(l.slice(-50))); } catch (e) { /* fullt */ } };
   var st = function (n, f) { try { window.stats8 && window.stats8.h(n, f); } catch (e) { /* ingen statistik */ } };
+
+  // ---- 4. mätningen (står först, används av köpet nedan) ----
+  var sett = {}, nu = null, plats = '', priser = {};
+  var UTFALL = /^kop_(start|avbrutet|fel|vantar)$/, KOPNAMN = /^kop(:|$)|^kop_(?!start|fel|avbrutet|vantar|sent|forsok|tryck|visad|kort|dag|knapp|meny|ruta|sida|oppnad|klar|info|lista|ikon)/;
+  document.addEventListener('pointerdown', function (e) {
+    try { var n = e.target && e.target.closest && e.target.closest('[id]:not(#kopskydd)'); plats = n && n.id ? String(n.id).toLowerCase().replace(/[^a-z0-9_:.-]+/g, '_').slice(0, 40) : ''; } catch (x) { /* ok */ }
+  }, true);
+  function haka() {
+    var S = window.stats8; if (!S || S.__kopskydd || typeof S.h !== 'function') return;
+    S.__kopskydd = true;
+    var markera = function (n) { var t = Date.now(); sett[n] = t; if (KOPNAMN.test(n)) sett.kop = t; };
+    var h = S.h;
+    S.h = function (n, f) {
+      n = String(n || ''); markera(n.replace(/^(kop_(?:start|avbrutet|fel|vantar)):.*/, '$1'));
+      if (UTFALL.test(n) && !(f && f.sku)) {
+        // kop_start skickas före själva köpet: varan är inte känd än, så den väntar tills köpet börjar
+        if (n === 'kop_start') { var gammal = f; setTimeout(function () { h.call(S, n, fyll(gammal)); }, 250); return; }
+        f = fyll(f);
+      }
+      return h.call(S, n, f);
+    };
+    [['kopStart', 'kop_start'], ['kopAvbrutet', 'kop_avbrutet'], ['kopFel', 'kop_fel'], ['kop', 'kop']].forEach(function (p) {
+      var f = S[p[0]]; if (typeof f === 'function') S[p[0]] = function () { markera(p[1]); return f.apply(S, arguments); };
+    });
+  }
+  function fyll(f) {
+    var ut = {}; for (var k in f || {}) if (typeof f[k] !== 'object') ut[k] = f[k];
+    if (nu && Date.now() - nu.t < 600000) { ut.sku = nu.sku; if (!ut.plats) ut.plats = ut.fran || nu.plats || undefined; if (nu.text && !ut.text) ut.text = nu.text; }
+    return ut;
+  }
+  // skickar händelsen om spelet inte gjort det själv
+  function mat(n, fran, vanta, f) { setTimeout(function () { haka(); if (!(sett[n] >= fran)) st(n, f); }, vanta); }
+  haka(); document.addEventListener('DOMContentLoaded', haka); window.addEventListener('load', haka);
+  (function igen(i) { if (i < 40 && !(window.stats8 && window.stats8.__kopskydd)) setTimeout(function () { haka(); igen(i + 1); }, 250); })(0);
 
   // ---- 1. sena köp ----
   var add = NP.addListener;
@@ -55,6 +91,7 @@
     var en = function (o) {
       return hamta.call(NP, o).then(function (r) {
         if (o && o.productIdentifiers && o.productIdentifiers.length && !(r && r.products && r.products.length)) throw new Error('No products from the App Store');
+        try { (r && r.products || []).forEach(function (p) { priser[p.identifier] = { pris: p.price, valuta: p.currencyCode }; }); } catch (e) { /* ok */ }
         return r;
       });
     };
@@ -130,13 +167,21 @@
   var kop = NP.purchaseProduct;
   if (typeof kop === 'function') {
     NP.purchaseProduct = function (o) {
-      var sku = o && o.productIdentifier;
+      var sku = o && o.productIdentifier, start = Date.now(), jag = nu = { sku: sku, plats: plats, t: start };
+      haka(); mat('kop_start', start - 1000, 400, { sku: sku, plats: plats });
       var prova = function () {
-        return kop.call(NP, o).catch(function (e) {
-          var m = String((e && e.message) || e || '');
+        return kop.call(NP, o).then(function (tx) {
+          var p = priser[sku] || {}; jag.text = ''; nu = jag;
+          mat('kop', Date.now(), 3000, { sku: sku, pris: p.pris, valuta: p.valuta, plats: jag.plats });
+          return tx;
+        }, function (e) {
+          var m = String((e && e.message) || e || ''), t = Date.now();
+          jag.text = m.slice(0, 120); nu = jag;
+          if (/pending|deferred/i.test(m)) mat('kop_vantar', t, 600, { sku: sku, plats: jag.plats });
+          else if (/cancel/i.test(m)) mat('kop_avbrutet', t, 600, { sku: sku, plats: jag.plats, text: Math.round((t - start) / 100) / 10 + ' s' });
           if (/cancel|pending|deferred/i.test(m) || document.getElementById('kopskydd')) throw e;
           st('kop_fel_ruta', { sku: sku, text: m.slice(0, 120) });
-          return ruta(m).then(function (igen) { if (!igen) throw e; st('kop_forsok_igen', { sku: sku }); return prova(); });
+          return ruta(m).then(function (igen) { if (!igen) { mat('kop_fel', Date.now(), 600, { sku: sku, plats: jag.plats, text: jag.text }); throw e; } st('kop_forsok_igen', { sku: sku }); return prova(); });
         });
       };
       return prova();
