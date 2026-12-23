@@ -40,7 +40,7 @@
       }
       return h.call(S, n, f);
     };
-    [['kopStart', 'kop_start'], ['kopAvbrutet', 'kop_avbrutet'], ['kopFel', 'kop_fel'], ['kop', 'kop']].forEach(function (p) {
+    [['kopStart', 'kop_start'], ['kopAvbrutet', 'kop_avbrutet'], ['kopFel', 'kop_fel'], ['kopVantar', 'kop_vantar'], ['kop', 'kop']].forEach(function (p) {
       var f = S[p[0]]; if (typeof f === 'function') S[p[0]] = function () { markera(p[1]); return f.apply(S, arguments); };
     });
   }
