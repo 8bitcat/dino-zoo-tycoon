@@ -14,8 +14,9 @@ export const digOpen = (s) => (s.lvl || 1) >= DIG_LVL;
 export const digLeft = (s, now = Date.now()) => (s.dig ? s.dig.t0 + s.dig.dur - now : 0);
 export const digReady = (s, now = Date.now()) => !!s.dig && digLeft(s, now) <= 0;
 export const digDone = (s) => (s.dig ? s.dig.t0 + s.dig.dur : 0);
-// bärnsten för att hämta hem teamet direkt: 1 per påbörjade 4 minuter (Träsket 45, så att mynt inte blir bärnsten)
-export const hemNuCost = (s, now = Date.now()) => Math.max(1, Math.ceil(digLeft(s, now) / 240000));
+// bärnsten för att hämta hem teamet direkt: 1 per påbörjade 4 minuter, med mängdrabatt på långa tider (Öknen 15, Träsket 38,
+// Klipporna 76). Fynden ger alltid mindre bärnsten än så, så att mynt inte kan bli bärnsten.
+export const hemNuCost = (s, now = Date.now()) => { const m = digLeft(s, now) / 60000; return Math.max(1, Math.min(Math.ceil(m / 4), Math.ceil(Math.pow(Math.max(0, m), 0.7)))); };
 
 // fynden slumpas när teamet kommer hem. rnd kan bytas ut i prov.
 export function rollFinds(site, s, rnd = Math.random) {

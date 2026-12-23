@@ -15,7 +15,7 @@ async function sida(eld) {
   const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
   p.on('pageerror', (e) => errs.push(e.message));
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await p.addInitScript((l) => { localStorage.setItem('dinozoo.lang', l); localStorage.setItem('dinozoo.guide', '{"done":true}'); }, LANG);
+  await p.addInitScript((l) => { localStorage.setItem('dinozoo.lang', l); localStorage.setItem('dinozoo.guide', '{"done":true}'); localStorage.setItem('dinozoo.prog', '{"days":[],"sessions":3,"happy":0,"starterShown":1}'); }, LANG);   // startpaketet redan visat: högst ett erbjudande per pass
   await p.goto(`http://127.0.0.1:${PORT}/index.html?lang=${LANG}&vinter=0&eld=${eld}`);
   await p.waitForFunction(() => window.__dz?.scene === 'start');
   await p.evaluate(bygg); await p.evaluate(() => window.__dz.G.play());

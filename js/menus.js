@@ -12,10 +12,10 @@ import { logo } from './art/ui.js';
 import { play, setMuted, isMuted, setMusicOff, isMusicOff, setMiljoOff, isMiljoOff, hasMiljo, music } from './sound.js';
 import { PRODUCTS, ORDER, owns } from './kop.js';
 import { gcFinns, visaTopplistor } from './gamecenter.js';
-import { buy, restore, priceText, canBuy, finns } from './shop.js';
+import { buy, restore, amberIPengar, priceText, canBuy, finns } from './shop.js';
 import { preview, giftReady, claim, streakNow, gv } from './gavor.js';
 import { askOnce, declineAsk, setNotis, notisOn } from './notify.js';
-import { offlineCapH, encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
+import { KIOSK_MAX, kioskSteg, hatchNowCost, offlineCapH, encDinos, incubCount, isAdult, knows, wrongKnown, dinoAppeal, breedPair, nestMut } from './sim.js';
 import { APP_STORE_ID, VERSION } from './config.js';
 import { parkFoto, delaFoto } from './foto.js';
 import { SITES, SITE_IDS, digLeft, digReady, hemNuCost } from './utgravning.js';
@@ -69,7 +69,7 @@ export function makeMenus(G) {
   const eggName = (k) => (EGG_SHOP[k] ? L(EGG_SHOP[k].n) : SPECIES[k] ? L(['{0} egg', '{0}-ägg'], spName(k)) : L(['Egg', 'Ägg']));
 
   const DRAW = {};
-  const DUBBLA_BORTA = 10;   // bärnsten för att dubbla det parken tjänade medan spelaren var borta (r2p4)
+  const DUBBLA_BORTA = 5;   // bärnsten för att dubbla det parken tjänade medan spelaren var borta (r2p4; 10 före balansrundan, då summan var större)
   // färg mot gräddvitt (0–1), och en kontur av en bild: siluetten i en färg, en bildpunkt större åt alla håll
   const lighten = (hex, k) => { const n = parseInt(hex.slice(1), 16), m = [n >> 16, (n >> 8) & 255, n & 255], w = [255, 248, 236]; return '#' + m.map((v, i) => Math.round(v + (w[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
   const silCache = new WeakMap();
@@ -106,8 +106,8 @@ export function makeMenus(G) {
         text(c, timeLeft(left), x + iw / 2, y + 41, { align: 'center' });
         // den blå knappen kläcker direkt mot bärnsten (rapport 2, r2u4: den förklarades inte)
         text(c, fit(L(['Hatch now:', 'Kläck nu:']), iw - 6), x + iw / 2, y + 49, { align: 'center', color: C.ink2 });
-        const cost = Math.max(1, Math.ceil(left / 60000));
-        button(c, x + 4, y + 56, iw - 8, 24, String(cost), () => { const q = sim().act('speedUp', i); if (!q.ok && q.amber) G.openShop('amber2'); }, { icon: 'amber', color: 'blue', sub: null });
+        const cost = hatchNowCost(s, left);
+        button(c, x + 4, y + 57, iw - 8, 27, cost ? String(cost) : L(['Free', 'Gratis']), () => { const q = sim().act('speedUp', i); if (!q.ok && q.amber) G.openShop('amber2'); }, { icon: 'amber', color: 'blue', sub: amberIPengar(cost), name: 'hatch_now_' + i });
       }
     }
     // äggen i lager
@@ -571,7 +571,7 @@ export function makeMenus(G) {
           odds(['Odds:', 'Chans:'], rarRows, 8);
           if (k === 'mutant') odds(['Mutation odds:', 'Mutationschans:'], mutRows, 104);
         }
-        button(c, x + 8, top + 92, w - 16, 22, locked ? (smal ? L(['Locked', 'Låst']) : L(['Research mutation lab', 'Forska mutationslabb'])) : String(E.amber), () => { const q = sim().act('buyEgg', k); if (q.ok) { G.toast(L(['{0} is in the hatchery!', '{0} ligger i kläckeriet!'], L(E.n))); G.st8 && G.st8('agg_kopt', { agg: k }); } else if (q.amber) M.arg = null; }, { color: locked ? 'yellow' : 'green', icon: locked ? 'lock' : 'amber', disabled: locked, name: 'buy_' + k });
+        button(c, x + 8, top + 90, w - 16, 27, locked ? (smal ? L(['Locked', 'Låst']) : L(['Research mutation lab', 'Forska mutationslabb'])) : String(E.amber), () => { const q = sim().act('buyEgg', k); if (q.ok) { G.toast(L(['{0} is in the hatchery!', '{0} ligger i kläckeriet!'], L(E.n))); G.st8 && G.st8('agg_kopt', { agg: k }); } else if (q.amber) M.arg = null; }, { color: locked ? 'yellow' : 'green', icon: locked ? 'lock' : 'amber', sub: locked ? null : amberIPengar(E.amber), disabled: locked, name: 'buy_' + k });
       });
       if (frostSyns()) frostRad(c, r.x, top + 124, r.w);
       else text(c, L(['Amber also comes from daily rewards, goals and events.', 'Bärnsten får du också från dagens belöning, mål och händelser.']), r.x, top + 128, { color: C.ink2 });
@@ -607,7 +607,7 @@ export function makeMenus(G) {
       } else { icon(c, p.icon, x + 4, y + 7); text(c, fit(L(p.n), tw1), x + 23, y + 5); text(c, dl[0] || '', x + 23, y + 16, { color: C.ink2 }); }
       shopBtn(c, k, x + w - 64, y + 4, 60, 22);
       // etiketten sitter i kortets hörn ovanför priset, så att namnet syns
-      if (p.tag) { const tg = p.tag === 'pop' ? L(['Most popular', 'Populärast']) : L(['Best value', 'Bäst värde']); const tx = x + w - 4 - tw(tg) - 8; nine(c, 'tooltip', tx, y - 5, tw(tg) + 8, 11); text(c, tg, tx + 4, y - 3, { color: C.red }); }
+      if (p.tag) { const tg = L(['Best value', 'Bäst värde']); const tx = x + w - 4 - tw(tg) - 8; nine(c, 'tooltip', tx, y - 5, tw(tg) + 8, 11); text(c, tg, tx + 4, y - 3, { color: C.red }); }
     });
     ui.unclip(c);
     const kvar = items.length - Math.min(items.length, (first + vis) * 2);
@@ -656,7 +656,7 @@ export function makeMenus(G) {
     const dagLbl = (d) => [d.cash ? num(d.cash) : '', d.amber ? d.amber + '◆' : '', d.egg ? L(['egg', 'ägg']) : ''].filter(Boolean).join(' ');
     const head = ready ? L(['Day {0} of 7', 'Dag {0} av 7'], p.ix + 1) : L(['Next: day {0} tomorrow', 'Nästa: dag {0} i morgon'], p.ix + 1);
     icon(c, 'fire', r.x, r.y - 4); const hw = text(c, head, r.x + 18, r.y, { big: true });
-    const extra = (ready ? L(['Tomorrow: {0}', 'I morgon: {0}'], dagLbl(DAILY[(p.ix + 1) % 7])) : '') + (st >= 2 ? (ready ? '  ·  ' : '') + L(['{0} days in a row', '{0} dagar i rad'], st) + (p.bonus > 0 ? ` (+${Math.round(p.bonus * 100)} %)` : '') : '');
+    const extra = (ready ? L(['Tomorrow: {0}', 'I morgon: {0}'], dagLbl(DAILY[(p.ix + 1) % 7])) : '') + (st >= 2 ? (ready ? '  ·  ' : '') + L(['{0} days in a row', '{0} dagar i rad'], st) : '') + (p.bonus > 0 ? ` (+${Math.round(p.bonus * 100)} %)` : '');
     if (extra) text(c, fit(extra, r.w - hw - 50), r.x + 26 + hw, r.y + 3, { color: C.ink2 });
     const cw = Math.floor((r.w - 6 * 4) / 7);
     DAILY.forEach((d, i) => {
@@ -734,9 +734,9 @@ export function makeMenus(G) {
     // kioskerna (rapportens del 27): intäkt per dag, pris −/+ och nivå 2–3
     if (b.sell) {
       const lvl = o.lvl || 1, pris = sim().shopPrice(o), step = o.step || 0, ink = o.ink || { idag: 0, kidag: 0, igar: 0, kigar: 0 };
-      const r = box(c, 300, 156, L(b.n) + (lvl > 1 ? ' ' + '★'.repeat(lvl - 1) : ''));
+      const r = box(c, 300, 156, L(b.n) + (lvl > 1 ? ' ' + '★'.repeat(Math.min(2, lvl - 1)) : ''));
       icon(c, b.icon, r.x, r.y);
-      text(c, L(['Level {0} of 3', 'Nivå {0} av 3'], lvl), r.x + 20, r.y + 1, { big: true });
+      text(c, L(['Level {0} of {1}', 'Nivå {0} av {1}'], lvl, KIOSK_MAX), r.x + 20, r.y + 1, { big: true });
       text(c, fit(L(['Today: {0} coins from {1} guests', 'I dag: {0} mynt från {1} gäster'], num(ink.idag), ink.kidag), r.w - 20), r.x + 20, r.y + 14);
       text(c, fit(L(['Yesterday: {0} coins from {1} guests', 'I går: {0} mynt från {1} gäster'], num(ink.igar), ink.kigar), r.w - 20), r.x + 20, r.y + 24, { color: C.ink2 });
       // priset
@@ -750,12 +750,12 @@ export function makeMenus(G) {
       para(c, L(tips), px + 92, py, r.x + r.w - px - 92, { color: C.ink2 });
       // nivån
       const uy = r.y + 70;
-      if (lvl < 3) {
+      if (lvl < KIOSK_MAX) {
         const cost = sim().shopUpCost(o);
-        para(c, L(['Next level: +25 % price without losing guests, faster service and room for more in the queue.', 'Nästa nivå: +25 % pris utan att tappa gäster, snabbare service och plats för fler i kön.']), r.x, uy, r.w, { color: C.ink });
+        para(c, L(['Next level: +{0} % price without losing guests, faster service and room for more in the queue.', 'Nästa nivå: +{0} % pris utan att tappa gäster, snabbare service och plats för fler i kön.'], kioskSteg(o.k, lvl)), r.x, uy, r.w, { color: C.ink });
         button(c, r.x + r.w - 150, r.y + r.h - 22, 150, 22, L(['Level {0}: {1}', 'Nivå {0}: {1}'], lvl + 1, num(cost)), () => { const q = sim().act('shopUp', o.id); if (q.ok) { play('fanfare'); G.toast(L(['{0} is now level {1}!', '{0} har nu nivå {1}!'], L(b.n), q.lvl)); } }, { color: S().cash >= cost ? 'green' : 'yellow', icon: 'coin', name: 'kiosk_upp' });
       } else text(c, L(['Highest level – the best kiosk in the park!', 'Högsta nivån – parkens bästa kiosk!']), r.x, uy, { color: C.green || C.ink });
-      button(c, r.x, r.y + r.h - 22, 100, 22, L(['Remove', 'Riv']), () => M.show('confirm', { title: L(['Remove {0}?', 'Riva {0}?'], L(b.n)), text: L(['You get {0} coins back.', 'Du får {0} mynt tillbaka.'], num(Math.round((b.cost || 0) * 0.4))), ok: () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); } }), { color: 'red', icon: 'bulldoze', name: 'obj_remove' });
+      button(c, r.x, r.y + r.h - 22, 100, 22, L(['Remove', 'Riv']), () => M.show('confirm', { title: L(['Remove {0}?', 'Riva {0}?'], L(b.n)), text: L(['You get {0} coins back.', 'Du får {0} mynt tillbaka.'], num(sim().rivPengar(o))), ok: () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); } }), { color: 'red', icon: 'bulldoze', name: 'obj_remove' });
       return;
     }
     const r = box(c, 260, 120, L(b.n));
@@ -764,7 +764,7 @@ export function makeMenus(G) {
     else if (o.k === 'bench_roof') { text(c, L(['Two guests stay dry here when it rains.', 'Två gäster håller sig torra här när det regnar.']), r.x + 20, r.y + 4); text(c, L(['Dry guests give a tip after the shower.', 'Torra gäster ger dricks efter skuren.']), r.x + 20, r.y + 16, { color: C.ink2 }); }
     else text(c, L(['Makes guests happier.', 'Gör gästerna gladare.']), r.x + 20, r.y + 4);
     if (b.cat === 'shop' && !sim().guests && false) { /* inget */ }
-    button(c, r.x, r.y + r.h - 22, 110, 22, L(['Remove', 'Riv']), () => M.show('confirm', { title: L(['Remove {0}?', 'Riva {0}?'], L(b.n)), text: L(['You get {0} coins back.', 'Du får {0} mynt tillbaka.'], num(Math.round((b.cost || 0) * 0.4))), ok: () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); } }), { color: 'red', icon: 'bulldoze', name: 'obj_remove' });
+    button(c, r.x, r.y + r.h - 22, 110, 22, L(['Remove', 'Riv']), () => M.show('confirm', { title: L(['Remove {0}?', 'Riva {0}?'], L(b.n)), text: L(['You get {0} coins back.', 'Du får {0} mynt tillbaka.'], num(sim().rivPengar(o))), ok: () => { sim().act('bulldoze', o.x, o.y); M.closeAll(); } }), { color: 'red', icon: 'bulldoze', name: 'obj_remove' });
   };
   DRAW.guest = (c, id) => {
     const g = sim().guests.find((q) => q.id === id);
@@ -948,7 +948,7 @@ export function makeMenus(G) {
       bar(c, r.x, y2 + 16, r.w - 140, 1 - left / ute.dur, C.gold, 6);
       text(c, timeLeft(left), r.x, y2 + 26);
       text(c, fit(L(['Home now:', 'Hem nu:']), 60), r.x + r.w - 128, y2 + 18, { color: C.ink2 });
-      button(c, r.x + r.w - 64, y2 + 10, 64, 24, String(hemNuCost(s)), () => { const q = sim().act('digHome'); if (!q.ok && q.amber) G.openShop('amber2'); }, { icon: 'amber', color: 'blue', name: 'dig_home' });
+      button(c, r.x + r.w - 64, y2 + 8, 64, 27, String(hemNuCost(s)), () => { const q = sim().act('digHome'); if (!q.ok && q.amber) G.openShop('amber2'); }, { icon: 'amber', color: 'blue', sub: amberIPengar(hemNuCost(s)), name: 'dig_home' });
     } else {
       text(c, fit(L(['Pick a dig site. You get a notification when the team is back.', 'Välj en plats. Du får en notis när teamet är hemma.']), r.w), r.x, y2 + 6, { color: C.ink2 });
       if (s.digN) text(c, L(['Digs so far: {0}', 'Utgrävningar hittills: {0}'], s.digN), r.x, y2 + 20, { color: C.ink2 });
@@ -997,7 +997,7 @@ export function makeMenus(G) {
     if (a.grown) news.push(['star', L(['{0} dinosaur(s) grew up', '{0} dinosaurier har vuxit upp'], a.grown), null]);
     if (a.hungry) news.push(['trough', L(['{0} feeder(s) are empty', '{0} foderbord är tomma'], a.hungry), null]);
     if (a.guests) news.push(['guest', L(['{0} guests in the park', '{0} gäster i parken'], a.guests), null]);
-    const r = box(c, 260, 88 + (a.cash ? 38 : 0) + news.length * 16, L(['Welcome back!', 'Välkommen tillbaka!']), null);
+    const r = box(c, 260, 88 + (a.cash ? 44 : 0) + news.length * 16, L(['Welcome back!', 'Välkommen tillbaka!']), null);
     let y = r.y;
     if (a.cash) {
       text(c, fit(L(['Your park earned money while you were away.', 'Parken har tjänat pengar medan du var borta.']), r.w), r.x, y);
@@ -1012,13 +1012,13 @@ export function makeMenus(G) {
     if (!a.cash) { button(c, r.x + r.w / 2 - 50, r.y + r.h - 22, 100, 22, L(['Great!', 'Toppen!']), () => M.hide(), { color: 'green', name: 'offline_ok' }); return; }
     // rapport 2 (r2p4): dubbla det parken tjänade för 10 bärnsten. Räcker inte bärnstenen öppnas butiken.
     const S0 = S();
-    button(c, r.x + r.w / 2 - 112, r.y + r.h - 22, 108, 22, L(['Collect', 'Hämta']), () => { if (a.tagen) return; a.tagen = true; sim().give({ cash: a.cash }); play('cash'); M.hide(); }, { color: 'yellow', icon: 'coin', name: 'offline_ok' });
-    button(c, r.x + r.w / 2 + 4, r.y + r.h - 22, 108, 22, L(['Double', 'Dubbla']) + ' · ' + DUBBLA_BORTA, () => {
+    button(c, r.x + r.w / 2 - 112, r.y + r.h - 26, 108, 27, L(['Collect', 'Hämta']), () => { if (a.tagen) return; a.tagen = true; sim().give({ cash: a.cash }); play('cash'); M.hide(); }, { color: 'yellow', icon: 'coin', name: 'offline_ok' });
+    button(c, r.x + r.w / 2 + 4, r.y + r.h - 26, 108, 27, L(['Double', 'Dubbla']) + ' · ' + DUBBLA_BORTA, () => {
       if (a.tagen) return;
-      if (S0.amber < DUBBLA_BORTA) { G.toast(L(['Not enough amber', 'För lite bärnsten'])); G.st8('dubbla_borta_saknas'); M.show('shop'); return; }
+      if (S0.amber < DUBBLA_BORTA) { G.toast(L(['Not enough amber', 'För lite bärnsten'])); G.st8('dubbla_borta_saknas'); window.balans8?.valutaSlut(); M.show('shop'); return; }
       a.tagen = true; S0.amber -= DUBBLA_BORTA; sim().give({ cash: a.cash * 2 }); play('cash'); G.st8('dubbla_borta', { mynt: a.cash }); M.hide();
       G.reward({ cash: a.cash * 2 }, L(['Doubled!', 'Dubblat!']), L(['Welcome back!', 'Välkommen tillbaka!']));
-    }, { color: 'green', icon: 'amber', name: 'offline_dubbla' });
+    }, { color: 'green', icon: 'amber', sub: amberIPengar(DUBBLA_BORTA), name: 'offline_dubbla' });
   };
   // vinterparken: en gång per vinter, när guiden är klar
   DRAW.vinter = (c) => {
@@ -1048,7 +1048,7 @@ export function makeMenus(G) {
   };
   DRAW.starter = (c) => {
     const p = PRODUCTS.starter;
-    const r = box(c, 300, 140, L(['Special offer – 72 hours', 'Specialerbjudande – 72 timmar']));
+    const r = box(c, 300, 140, L(['Special offer', 'Specialerbjudande']));
     img(c, eggCanvas('trike', {}), r.x, r.y + 4);
     text(c, L(p.n), r.x + 24, r.y + 4, { big: true });
     para(c, L(p.d), r.x + 24, r.y + 18, r.w - 24);

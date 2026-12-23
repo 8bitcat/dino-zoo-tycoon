@@ -39,7 +39,7 @@ export function plan(save, now = Date.now()) {
   // grävteamet är hemma (rapport 2, r2s1); på natten flyttas notisen till morgonen
   if (save.dig && !save.dig.told) { const done = save.dig.t0 + save.dig.dur; if (done > now + 60000) out.push({ id: IDS.dig, prio: 0, t: allowed(done), body: L(['Your dig team is back with finds! What did they dig up?', 'Grävteamet är tillbaka med fynd! Vad hittade de?']), noShift: true }); }
   const st = streakNow(now);
-  if (!giftReady(now) && st >= 2) out.push({ id: IDS.streak, prio: 1, t: at(1, 18, 30), body: L(['Keep your streak alive: {0} days in a row!', 'Håll sviten vid liv: {0} dagar i rad!'], st) });
+  if (!giftReady(now) && st >= 2) out.push({ id: IDS.streak, prio: 1, t: at(1, 18, 30), body: L(['Your daily reward is waiting in the park!', 'Dagens belöning väntar i parken!']) });
   const d = new Date(now).getDate();
   out.push({ id: IDS.tomorrow, prio: 2, t: at(1, usualHour()), body: L(TOMORROW[d % TOMORROW.length]) });
   out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: L(['Your daily reward is waiting in the park!', 'Dagens belöning väntar i parken!']) });

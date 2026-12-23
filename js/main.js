@@ -98,16 +98,15 @@ const G = {
     G.maybeEld();
   },
   // vinterparken: välkomstrutan en gång per vinter, när guiden är klar (rapportens del 26)
+  // högst ett erbjudande som visar sig självt per spelpass (G._erbjudet): startpaketet först, vintern eller vulkanen nästa gång
   maybeVinter() {
-    if (!vinterNu() || !G.guide.isDone() || prog.vinter === vinterAr() || G.sceneName !== 'game') return;
-    if (prog.starterShown && Date.now() - prog.starterShown < 10000) return;   // startpaketet först, vintern nästa gång
-    setTimeout(() => { if (G.menus.open || G.sceneName !== 'game') return; prog.vinter = vinterAr(); writeJSON(PROG, prog); G.menus.show('vinter'); G.st8('vinter_visad'); }, 1800);
+    if (!vinterNu() || !G.guide.isDone() || prog.vinter === vinterAr() || G.sceneName !== 'game' || G._erbjudet) return;
+    setTimeout(() => { if (G.menus.open || G.sceneName !== 'game' || G._erbjudet) return; G._erbjudet = true; prog.vinter = vinterAr(); writeJSON(PROG, prog); G.menus.show('vinter'); G.st8('vinter_visad'); }, 1800);
   },
   // Vulkanveckan: välkomstrutan en gång per år (rapport 2, r2s2)
   maybeEld() {
-    if (!eldNu() || !G.guide.isDone() || prog.eld === eldAr() || G.sceneName !== 'game') return;
-    if (prog.starterShown && Date.now() - prog.starterShown < 10000) return;
-    setTimeout(() => { if (G.menus.open || G.sceneName !== 'game') return; prog.eld = eldAr(); writeJSON(PROG, prog); G.menus.show('eld'); G.st8('eld_visad'); }, 1800);
+    if (!eldNu() || !G.guide.isDone() || prog.eld === eldAr() || G.sceneName !== 'game' || G._erbjudet) return;
+    setTimeout(() => { if (G.menus.open || G.sceneName !== 'game' || G._erbjudet) return; G._erbjudet = true; prog.eld = eldAr(); writeJSON(PROG, prog); G.menus.show('eld'); G.st8('eld_visad'); }, 1800);
   },
   newPark() { localStorage.removeItem(SAVE); G.s = null; G.load(); G.guide.reset(); G.play(); },
   goto(name) {
@@ -134,18 +133,22 @@ const G = {
   moreGames() { return G._more || []; },
   // efter första kläckningen: notisfrågan (spelets egen ruta först)
   afterFirstWin() { if (canAsk()) setTimeout(() => { if (!G.menus.open) G.menus.show('notis'); else G.notisLater = true; }, 1500); },
-  // startpaketet (G2): en gång, i 72 timmar. Rapport 2 (r2p3): från andra speltillfället efter guiden (förut efter
+  // startpaketet (G2): visar sig självt en gång och finns sedan kvar i butiken till samma pris.
+  // Rapport 2 (r2p3): från andra speltillfället efter guiden (förut efter
   // första boägget eller femte starten). Stenmuren ingår nu, så Triceratopsen kan alltid flytta in.
   guideKlar() { if (prog.guideSess == null) { prog.guideSess = prog.sessions; writeJSON(PROG, prog); } },
   maybeStarter() {
     if (owns('starter') || prog.starterShown || !(G.s?.stats.hatched >= 1) || !G.guide.isDone()) return;
     if (prog.guideSess == null) { prog.guideSess = 0; writeJSON(PROG, prog); }   // guiden klar före den här versionen
-    if (prog.sessions <= prog.guideSess) return;
+    if (prog.sessions <= prog.guideSess || G._erbjudet) return;
+    G._erbjudet = true;
     prog.starterShown = Date.now(); writeJSON(PROG, prog);
     const visa = (n) => { if (!G.menus.open && G.sceneName === 'game' && !G.visiting) { G.menus.show('starter'); G.st8('erbjudande_visat'); } else if (n < 120) setTimeout(() => visa(n + 1), 1000); };
     setTimeout(() => visa(0), 2500);
   },
   onSim(ev, a) {
+    if (ev === 'nope' && window.balans8 && !G.visiting) { if (a.amber) window.balans8.valutaSlut(); if (a.money) window.balans8.ingetAttKopa(); }
+    if (ev === 'level' && !G.visiting) window.balans8?.niva(a);
     if (ev === 'nope') { G.game?.toast(a.arg != null ? L(a.why, Array.isArray(a.arg) ? L(a.arg) : a.arg) : a.why); play('fel'); if (a.money && !G.menus.open) { /* kort väg till butiken */ } }
     if (ev === 'pop') G.game?.pop(a);
     // VIP-gästen (rapport 2, r2s4)
@@ -254,6 +257,7 @@ const layers = {
 };
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (G.sceneName === 'game' && !document.hidden) window.balans8?.tick(dt);
   gcKolla(G);   // topplistorna (r2s6): bara i appen från bygge 1.1, högst var 15:e s
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#2a1c1e'; ctx.fillRect(0, 0, canvas.width, canvas.height);

@@ -36,7 +36,7 @@ if (!plan.includes(520)) fel.push('ingen notis för grävteamet: ' + plan);
 await p.evaluate(() => { window.__dz.G.s.amber = 100; });
 await tap('dig_home');
 const efter = await p.evaluate(() => ({ amber: window.__dz.G.s.amber, klar: window.__dz.G.s.dig.t0 + window.__dz.G.s.dig.dur <= Date.now() }));
-if (!efter.klar || efter.amber !== 55) fel.push('Hem nu: ' + JSON.stringify(efter));
+if (!efter.klar || efter.amber !== 62) fel.push('Hem nu: ' + JSON.stringify(efter));
 await p.waitForTimeout(300); await shot('4-hemma');
 await tap('dig_claim'); await shot('5-fynd');
 const slut = await p.evaluate(() => ({ dig: window.__dz.G.s.dig, eggs: window.__dz.G.s.eggs.length, amber: window.__dz.G.s.amber, n: window.__dz.G.s.digN, menu: window.__dz.G.menus.open }));

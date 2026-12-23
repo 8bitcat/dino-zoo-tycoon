@@ -13,6 +13,15 @@ const prices = {}, belopp = {};                         // priset som text och s
 const S8 = (f, ...a) => { try { window.stats8?.[f]?.(...a); } catch { /* ingen statistik */ } };
 let kopPagar = false;                                    // ett köp via buy() pågår (statistiken räknar det där)
 export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
+// vad bärnsten motsvarar i pengar, räknat på det minsta köpet i spelarens egen valuta. Tomt om priset inte går att läsa.
+export function amberIPengar(n) {
+  const t = priceText('amber1'), m = t.match(/\d[\d.,\s\u00a0\u202f]*\d|\d/);
+  if (!m || !(n > 0)) return '';
+  const d = m[0].match(/[.,](\d{1,2})$/), v = Number(d ? m[0].slice(0, -d[0].length).replace(/\D/g, '') + '.' + d[1] : m[0].replace(/\D/g, ''));
+  if (!(v > 0)) return '';
+  const p = (v / PRODUCTS.amber1.amber) * n;
+  return t.replace(m[0], d || p < 10 ? p.toFixed(2).replace('.', d ? d[0][0] : ',') : String(Math.round(p)));
+}
 // ett nytt köp som App Store inte har gett ut än (t.ex. under granskning) visas inte i appen, så att ingen trycker
 // på ett köp som inte går. Svarar App Store inte alls visas allt som förut.
 let prisKlar = false;

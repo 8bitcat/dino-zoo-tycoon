@@ -1,5 +1,5 @@
-// Prov (rapport 2, r2p4): «Välkommen tillbaka» med «Dubbla · 10». Kollar att Hämta ger det parken tjänade, att Dubbla
-// ger dubbelt och kostar 10 bärnsten, att en spelare med för lite bärnsten hamnar i butiken utan att något dras, och
+// Prov (rapport 2, r2p4): «Välkommen tillbaka» med «Dubbla · 5». Kollar att Hämta ger det parken tjänade, att Dubbla
+// ger dubbelt och kostar 5 bärnsten, att en spelare med för lite bärnsten hamnar i butiken utan att något dras, och
 // att rutan inte går att ta ut två gånger.   node tools/prov/dubbla.mjs [lang]   → skärmbilder i tools/prov/ut/
 import fs from 'node:fs';
 import { chromium } from 'playwright';
@@ -28,11 +28,11 @@ await visa(50); await p.screenshot({ path: OUT + LANG + '-dubbla-1-ruta.png' });
 let f = await lage(); await tryck('offline_dubbla'); let e = await lage();
 console.log('dubbla', JSON.stringify(f), '→', JSON.stringify(e));
 if (e.cash - f.cash !== 2468) fel.push('dubbla gav ' + (e.cash - f.cash));
-if (f.amber - e.amber !== 10) fel.push('dubbla kostade ' + (f.amber - e.amber));
+if (f.amber - e.amber !== 5) fel.push('dubbla kostade ' + (f.amber - e.amber));
 if (e.open !== 'reward') fel.push('ingen tackruta efter dubbla: ' + e.open);
 await p.screenshot({ path: OUT + LANG + '-dubbla-2-tack.png' });
 // 2) för lite bärnsten: butiken, inget dras
-await visa(5); f = await lage(); await tryck('offline_dubbla'); e = await lage();
+await visa(4); f = await lage(); await tryck('offline_dubbla'); e = await lage();
 console.log('för lite', JSON.stringify(f), '→', JSON.stringify(e));
 if (e.open !== 'shop') fel.push('butiken öppnades inte: ' + e.open);
 if (e.cash !== f.cash || e.amber !== f.amber) fel.push('något drogs utan bärnsten');

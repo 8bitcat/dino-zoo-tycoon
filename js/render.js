@@ -101,7 +101,7 @@ export function drawWorld(ctx, s, sim, cam, vw, vh, t, o = {}) {
       else ctx.drawImage(im, bx + Math.round((fw * TS - im.width) / 2), by - im.height + drop);
       if (ob.k === 'gate' && vinter) ctx.drawImage(vinterEntre(), bx, by - im.height - 10 + drop);
       if (ob.k === 'statue_gold' && ob.sp) ctx.drawImage(dinoIconGold(ob.sp), bx + Math.round((fw * TS - 24) / 2), by - im.height + 7 + drop);
-      if ((ob.lvl || 1) > 1) for (let i = 0; i < ob.lvl - 1; i++) {   // kioskens nivå: små guldstjärnor bredvid skylten
+      if ((ob.lvl || 1) > 1) for (let i = 0; i < Math.min(2, ob.lvl - 1); i++) {   // kioskens nivå: små guldstjärnor bredvid skylten (två från nivå 3)
         const sx = bx + 25 + i * 5, sy = by - im.height + 3 + drop;
         ctx.fillStyle = '#2a1c1e'; ctx.fillRect(sx - 2, sy - 1, 5, 3); ctx.fillRect(sx - 1, sy - 2, 3, 5);
         ctx.fillStyle = '#f6d050'; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); ctx.fillStyle = '#fff8ec'; ctx.fillRect(sx, sy, 1, 1);
