@@ -3,6 +3,20 @@
 Ett iOS-spel om en dinosauriepark i Drömgården-pixelstilen (bundle io.eightbitcat.dinotycoon, app 6846571814).
 Planen står i [PLAN.md](PLAN.md) och alla val i [BESLUT.md](BESLUT.md), en rad per del och släpp.
 
+
+## Efter omritningen (23 dec 2026) – läs först
+
+- All grafik är omritad och ute som självuppdatering **1.3.11** (`js/art/*`, se `docs/GRAFIK.md`).
+- **PPO-testet «Kläckningen först» (383a8b97) startade 22 dec 2026 och går i högst 90 dagar, alltså senast till 22 mars 2027.**
+  En ny appversion skulle avbryta det. Skicka därför ingen version förrän testet har ett utfall eller är slut.
+- **Skicka in appversion 1.2 direkt när testet är slut** (AFTER_APPROVAL). Den ska ha:
+  - den nya appikonen (`assets/appicon.png`) och startskärmen (`Splash.imageset`), som redan ligger i repot,
+  - de nya App Store-bilderna i `app/store/skarmbilder/{en,sv}` (`node app/tools/asc-app.mjs bilder --om`). Vann varianten: lägg kläckningen först.
+  - Game Center-bilderna, om de visar gammal grafik (kolla med `app/tools/asc-gamecenter.mjs`).
+- `app/store/iap/granskning.jpg` är ny men inte uppladdad.
+- Grenen `balans` (`C:\GamesProjects\_balans\dino-zoo`) bygger på 1.3.10 och måste ta in main före sitt släpp.
+- Prov: `tools/ux-prov.mjs` stannar i delen «par» (inhägnaden får inte plats). Det gjorde det även före omritningen.
+
 ## Läget nu
 
 - **Rapport 2 (33 förslag, Carl: «gör allt»):** 31 av 33 är klara och 2 väntar på Apple (se nedan).
