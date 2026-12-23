@@ -106,10 +106,11 @@ function huvud(F, x, hd, ang, h, p, C, drag) {
   const gap = p.open ? (h.open ?? 0.42) * (p.roar ? 1.45 : 1) : p.chew ? 0.16 : 0, drop = (h.drop || 0) * hr;
   if (drag.head) drag.head(F, x, C, p);
   // underkäken
-  const j0 = hp(-hr * 0.15, -hr * 0.5), a2 = ang - gap, jl = h.len - h.r1 * 0.35, j1 = [j0[0] + Math.cos(a2) * jl, j0[1] - Math.sin(a2) * jl - 0], jr = Math.max(0.7, h.r1 * (h.jaw ?? 0.62));
+  const j0 = hp(-hr * 0.1, -hr * 0.58), a2 = ang - gap, jl = h.len - h.r1 * 0.35, j1 = [j0[0] + Math.cos(a2) * jl, j0[1] - Math.sin(a2) * jl - 0], jr = Math.max(0.7, h.r1 * (h.jaw ?? 0.62) * (gap > 0.2 ? 0.72 : 1));
   F.part({ mjuk: true, shadow: false });
   if (gap > 0.1 && h.len > 3) { const t = hp(h.len * 0.86, -hr * 0.2 - drop); F.poly([hp(0, -hr * 0.1), t, [j1[0], j1[1] - jr * 0.4], j0], [C.mouth, C.mouth], { bev: 0 }); if (hr > 3) F.line(lp(j0, j1, 0.3)[0], lp(j0, j1, 0.3)[1] - 1, lp(j0, j1, 0.75)[0], lp(j0, j1, 0.75)[1] - 1, [0xf08090, 0xd86074], 0.5); }
-  F.cap(j0[0], j0[1], j1[0], j1[1], hr * 0.5, jr, h.nabb ? C.beak : C.be);
+  F.cap(j0[0], j0[1], j1[0], j1[1], hr * 0.44, jr, h.nabb ? C.beak : h.tand && gap > 0.2 ? C.skin : C.be);
+  if (h.tand && gap > 0.2) for (let a = 0.55; a < 1.01; a += h.tand / jl) { const q = lp(j0, j1, a); F.px(q[0], q[1] - lerp(hr * 0.44, jr, a) - 0.4, CREAM); }
   // skallen och nosen
   F.part({ mjuk: true, line: gap > 0.1 || h.linje !== false });
   const tip = hp(h.len, -drop), mid = hp(h.len * 0.5, (h.panna ?? 0.05) * hr - drop * 0.35), rm = lerp(hr, h.r1, 0.5) * (h.mid ?? 1), sk = C.mat(k, 1);
@@ -127,7 +128,8 @@ function huvud(F, x, hd, ang, h, p, C, drag) {
 function huvudmal(n0, N, h, idle, eat, lie) {
   if (lie) return [n0[0] + Math.max(N.len * 0.9, h.r * 1.3), -(h.r * 0.95 + 0.5)];
   if (!eat) return idle;
-  const gy = -(h.r + 1.4), dyy = gy - n0[1]; let t = [n0[0] + Math.max(N.len * 0.6, Math.sqrt(Math.max(0, N.len * N.len - dyy * dyy))), gy];
+  if (eat < 0) return [idle[0] - N.len * 0.12 + eat * 2, idle[1] + eat * (h.r + 1.5)];
+  const nos = Math.sin(rad((h.eat ?? 30) * 0.95 - (h.ang || 0))) * h.len + h.r1 + (h.drop || 0) * h.r + 1.2, gy = -Math.max(h.r + 1.4, nos), dyy = gy - n0[1]; let t = [n0[0] + Math.max(N.len * 0.6, Math.sqrt(Math.max(0, N.len * N.len - dyy * dyy))), gy];
   const vx = t[0] - n0[0], vy = t[1] - n0[1], l = Math.hypot(vx, vy), mx = N.len * (N.str ?? 1.6) + 1; if (l > mx) t = [n0[0] + vx / l * mx, n0[1] + vy / l * mx];
   return lp(idle, t, eat);
 }
@@ -149,7 +151,8 @@ function tben(F, c, hip, st, far, C, p, drag, x) {
   F.cap(an[0], an[1], fx, fy - L.r1 - 0.2, L.r1, L.r1 * 0.95, mR, o);
   F.cap(fx, fy - L.r1 * 0.8 - 0.3, fx + L.fot, fy - 0.9, L.r1 * 0.95, Math.max(0.5, L.r1 * 0.62), mR, o);
   if (!far) { const kl = Math.max(1, R(L.r1 * 0.7)); for (let i = 0; i < kl; i++) F.px(fx + L.fot + L.r1 * 0.5 - i * 2, fy - 1, C.klo); }
-  F.ell(hip[0] + dx * 0.16 + L.r0 * 0.1, hip[1] + L.r0 * 0.35, L.r0, L.r0 * 1.22, mR, { rot: -0.25, ...o });
+  if (!far) F.part({ mjuk: true, line: false });
+  F.tube([[hip[0] + dx * 0.1 - L.r0 * 0.1, hip[1] + L.r0 * 0.1, L.r0 * 0.96], [hip[0] + dx * 0.25 + L.r0 * 0.3, hip[1] + L.r0 * 0.75, L.r0 * 0.86], [kn[0], kn[1], L.r0 * 0.58]], () => mR, o);
   if (!far && drag.fot) drag.fot(F, x, C, p, [fx + L.fot, fy]);
 }
 function tarm(F, x, A, aS, aa, C, far, p, drag) {
@@ -168,7 +171,7 @@ function biped(F, c, p, C, drag) {
   const sv = svans([hip[0] - dx * c.r0 * 0.3, hip[1] - c.r0 * 0.12], T, ta, lie, c.r0);
   const N = c.neck, na = rad(N.ang) + (th - rad(c.pitch)) * 0.5, n0 = [ch[0] + dx * c.r1 * 0.15, ch[1] - c.r1 * 0.3];
   const hd = huvudmal(n0, N, c.head, [n0[0] + Math.cos(na) * N.len, n0[1] - Math.sin(na) * N.len + (p.br ? 0.8 : 0)], eat, lie);
-  const ha = lie ? 0 : rad(c.head.ang || 0) - eat * rad(c.head.eat ?? 40);
+  const ha = lie ? 0 : rad(c.head.ang || 0) - eat * rad(c.head.eat ?? 30);
   const bend = N.len * (N.s ?? 0.16), nm = lp(n0, hd, 0.5); nm[0] -= Math.sin(na) * -bend * (eat > 0.3 ? -0.6 : 1); nm[1] += Math.cos(na) * bend * (eat > 0.3 ? -0.6 : 1) * 0.5;
   const an = [hip[0] + dx * c.L * 0.5, (hip[1] + ch[1]) / 2 + c.r0 * (c.buk ?? 0.12) + (p.br ? 0.3 : 0)];
   const pts = [...sv, [hip[0], hip[1], c.r0], [an[0], an[1], lerp(c.r0, c.r1, 0.42)], [ch[0], ch[1], c.r1], [nm[0], nm[1], N.r], [hd[0] - Math.cos(ha) * c.head.r * 0.2, hd[1], N.r1 ?? N.r * 0.9]];
@@ -235,7 +238,7 @@ function hinna(F, S, el, tip, rot, C, far, k) {
 function flygande(F, c, p, C, drag) {
   const k = c.k, f = p.fly, W = c.wing, y = -W.alt - c.r0 - [0, 1, 0, -1][f] - (p.hop || 0), hip = [-c.L * 0.55, y + 0.8 * k], ch = [c.L * 0.45, y - 0.8 * k], x = { c, k, hip, ch, fly: 1, baby: c.baby, dx: 1, dy: 0 };
   const S = [ch[0], ch[1] - c.r1 * 0.4], rot = [hip[0] - c.r0 * 0.6, hip[1]], v = [-0.95, -0.45, 0.62, 0.05][f], sp = W.span;
-  const E = (d) => [S[0] - sp * 0.12, S[1] + v * sp * 0.42 * d], Ti = (d) => [S[0] - sp * (0.62 - Math.abs(v) * 0.15), S[1] + v * sp * 0.95 * d];
+  const E = (d) => [S[0] - sp * 0.12, S[1] + v * sp * 0.42 * d], Ti = (d) => [S[0] - sp * (0.62 - Math.abs(v) * 0.32), S[1] + v * sp * 0.95 * d];
   const flytt = (q, d) => [q[0] + d, q[1]], u = 2.2 * k;
   hinna(F, flytt(S, u), flytt(E(0.9), u + 1), flytt(Ti(0.88), u + 1), flytt(rot, u), C, 1, k);
   F.part({ mjuk: true }); const l = c.H * 0.7; F.cap(hip[0], hip[1] + 0.5, hip[0] - l, hip[1] + 1 + (f & 1), 0.9 * k, 0.6 * k, C.skin);
@@ -336,7 +339,7 @@ const DRAG = {
     pre(F, x, C) { fjadrar(F, x.sv[2], [[-7 * x.k, -3 * x.k], [-7.6 * x.k, 0.4 * x.k], [-5.6 * x.k, 3 * x.k]], C.dk, 1.8 * x.k); },
     head(F, x, C) { const k = x.k; fjadrar(F, x.hl(-0.4, 0.6), [[-4.4 * k, -0.4 * k], [-3.8 * k, -2.6 * k], [-2 * k, -3.8 * k]], C.de, 0.9 * k); },
     post(F, x, C) { const k = x.k; if (x.baby) return; for (let i = 0; i < 5; i++) { const g = rygg(x, 0.44 + i * 0.075, 0); fjadrar(F, g.q, [[-2.4 * k, 1 * k]], C.dk, 0.8 * k); } },
-    hand(F, x, C, p, h, far) { const k = x.k, m = far ? C.farDet : C.de; if (x.lie) { F.cap(h[0], h[1], h[0] + 6 * k, h[1], 0.7 * k, 0.3, m); return; } for (const [d, l] of [[-0.2, 6.6], [1.7, 7], [3.4, 5.8]]) { const e = [h[0] + (d + 2.6) * k, Math.min(-1, h[1] + l * k)]; F.part({ shadow: false }); F.tube([[h[0] + d * 0.4 * k, h[1], 0.85 * k], [h[0] + (d + 2) * k, h[1] + l * 0.45 * k, 0.75 * k], [...e, 0.3]], () => m); } },
+    hand(F, x, C, p, h, far) { const k = x.k, m = far ? C.farDet : C.de; if (x.lie) { F.cap(h[0], h[1], h[0] + 6 * k, h[1], 0.7 * k, 0.3, m); return; } for (const [d, l] of [[-2, 7.4], [1.2, 7.6], [4.6, 6.2]]) { const e = [h[0] + (d + 2.6) * k, Math.min(-1, h[1] + l * k)]; F.part({ shadow: false }); F.tube([[h[0] + d * 0.4 * k, h[1], 0.7 * k], [h[0] + (d + 1.9) * k, h[1] + l * 0.4 * k, 0.6 * k], [...e, 0.3]], () => m); } },
   },
   frill_quad: {
     head(F, x, C) { krage(F, x, C, { a: -0.7, b: 0.62, f: 1.22, h: 1.3, R: (c) => c.skin, I: (c) => c.de, tagg: 0 }); },
@@ -356,7 +359,7 @@ const DRAG = {
   },
   armor: {
     pre(F, x, C) { const e = x.sv[0], k = x.k, r = 3.4 * k; F.part(); F.ell(e[0] - r * 0.2, Math.min(e[1], -r - 0.6), r * 1.15, r * 0.95, C.horn); F.ell(e[0] + r * 0.5, Math.min(e[1], -r - 0.6) - r * 0.2, r * 0.7, r * 0.7, C.horn); },
-    post(F, x, C) { const k = x.k, n = x.baby ? 5 : 8, a = 0.24, b = tAv(x, x.ch) + 0.06; for (const [rad0, s, o] of [[-0.62, 1, 0], [-0.18, 1.1, 0.5]]) for (let i = 0; i < n; i++) { const t = lerp(a, b, (i + o) / n), S = x.S[R(t * (x.S.length - 1))], q = [S[0] - S[4] * S[2] * rad0, S[1] + S[3] * S[2] * rad0], r = Math.max(0.8, (0.7 + S[2] * 0.1) * k * s); F.part({ mjuk: true, shadow: false }); F.ell(q[0], q[1], r, r * 0.85, C.horn); }
+    post(F, x, C) { const k = x.k, n = x.baby ? 4 : 6, a = 0.24, b = tAv(x, x.ch) + 0.06; for (const [rad0, s, o] of [[-0.62, 1, 0], [-0.18, 1.1, 0.5]]) for (let i = 0; i < n; i++) { const t = lerp(a, b, (i + o) / n), S = x.S[R(t * (x.S.length - 1))], q = [S[0] - S[4] * S[2] * rad0, S[1] + S[3] * S[2] * rad0], r = Math.max(1, (0.8 + S[2] * 0.14) * k * s); F.part({ mjuk: true, shadow: false }); F.ell(q[0], q[1], r, r * 0.8, C.de, { dl: 0.12 }); }
       if (x.lie) return; for (let i = 0; i < (x.baby ? 3 : 6); i++) { const t = lerp(a + 0.05, b + 0.02, i / (x.baby ? 3 : 6)), S = x.S[R(t * (x.S.length - 1))], q = [S[0], S[1] + S[2] * 0.34]; F.part({ shadow: false }); spets(F, q, [q[0] - 1.6 * k, q[1] + 2.8 * k], 1.05 * k, C.horn); } },
     headPost(F, x, C) { for (const [a, b, c, d] of [[-0.55, 0.62, -1.3, 1.25], [-0.6, -0.4, -1.35, -0.75]]) { F.part({ shadow: false }); spets(F, x.hl(a, b), x.hl(c, d), x.hr * 0.3, C.horn); } },
   },
@@ -418,9 +421,9 @@ const T = {
   longneck: { kind: 'q', sk: 22, c: { Hr: 20, Hf: 23, L: 17, r0: 8.8, r1: 9, dip: 0, tail: { len: 25, up: -20, curl: -3.4, tj: 0.62 }, neck: { len: 34, r: 3.8, r1: 2.8, ang: 66, fx: 0.4, fy: 0.5, str: 1 },
     head: { r: 3.8, len: 6, r1: 2.6, ang: -8, eat: 50 }, leg: { r0: 4.6, r1: 2.8, s: 3 } } },
   flyer: { kind: 'f', sk: 7, c: { H: 5.4, L: 5.6, r0: 3, r1: 2.7, pitch: 38, eatP: -32, tail: { len: 3, up: -20, tj: 0.5 }, neck: { len: 5.6, r: 1.6, r1: 1.5, ang: 66 },
-    head: { r: 2.6, len: 9.4, r1: 0.8, ang: -8, jaw: 0.8, nabb: 0.55, linje: false }, leg: { r0: 1.7, r1: 0.7, fot: 2, s: 2 }, wing: { span: 18, alt: 8, vik: 12 } } },
+    head: { r: 2.6, len: 9.4, r1: 0.8, ang: -8, jaw: 0.8, nabb: 0.55, linje: false }, leg: { r0: 1.7, r1: 0.7, fot: 2, s: 2 }, wing: { span: 22, alt: 9, vik: 12 } } },
   giant_flyer: { kind: 'f', sk: 11, c: { H: 10.5, L: 9, r0: 4.8, r1: 4.2, pitch: 40, eatP: -36, tail: { len: 3.4, up: -20, tj: 0.5 }, neck: { len: 16, r: 2.2, r1: 2, ang: 76, str: 1.1 },
-    head: { r: 3.5, len: 16.5, r1: 0.9, ang: -11, jaw: 0.8, nabb: 0.6, linje: false }, leg: { r0: 2.8, r1: 1, fot: 3, s: 3 }, wing: { span: 27, alt: 13, vik: 20 } } },
+    head: { r: 3.5, len: 16.5, r1: 0.9, ang: -11, jaw: 0.8, nabb: 0.6, linje: false }, leg: { r0: 2.8, r1: 1, fot: 3, s: 3 }, wing: { span: 32, alt: 14, vik: 20 } } },
   // havsödlorna: H = kroppens mitt över marken, fl = fenornas längd (f fram, r bak) och bredd, jump = hopphöjd
   fish_swim: { kind: 's', sk: 12, c: { H: 5.4, L: 12, r0: 4.2, r1: 4.6, tail: { len: 10, r1: 1.3, up: -3, curl: -1, wag: 0.12, tj: 0.75 }, neck: { len: 3, r: 4.2, r1: 3.8, ang: 10 },
     head: { r: 3.8, len: 9.4, r1: 0.95, ang: -4, jaw: 0.8, oga: 3 }, fl: { f: 6, r: 4, w: 1.5 }, jump: 1.1 } },
