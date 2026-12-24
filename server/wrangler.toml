@@ -47,3 +47,7 @@ new_sqlite_classes = ["Vanner"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Rum"]
+
+# Servern ligger på egna servern (C:/GamesProjects/spelservrar), inte hos Cloudflare. Driftsätt med tools/server-deploy.sh.
+[build]
+command = "node D:/GamesProjects/spelservrar/tools/stopp.mjs"
