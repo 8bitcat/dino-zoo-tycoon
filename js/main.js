@@ -83,7 +83,7 @@ const G = {
       escOk: () => G.sceneName === 'game' && !G.guide?.active && G.s.lvl >= 3 && !G.menus.open,
       on: (ev, a) => G.onSim(ev, a),
     });
-    bindGive((r) => G.sim.give(r));
+    bindGive((r) => { G.sim.give(r); G.persist(); });   // spara genast: köpet är redan bokfört och kan inte ges igen
     if (!fresh) { const off = G.sim.offline(); if (off) G.pendingOffline = off; }
     return fresh;
   },
