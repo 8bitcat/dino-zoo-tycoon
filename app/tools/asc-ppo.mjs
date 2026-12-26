@@ -1,3 +1,4 @@
+try { await import('file:///C:/GamesProjects/_lock/asc-vakt.mjs'); } catch { /* gemensam spärr för Apples timkvot, se APPSTORE-AUTOMATION.md */ }
 // Rapport 2 (r2p5): Product Page Optimization (PPO) för Dino Zoo Tycoon via App Store Connect API. Kopierad från
 // toy-tycoon/app/tools/asc-ppo.mjs (21 dec) och anpassad. Originalet visar parken först; varianten «Kläckningen först»
 // visar samma sex bilder med kläckningen (guldmutanten) först. Hälften av besökarna i en-US och sv ser varianten.

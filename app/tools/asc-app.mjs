@@ -1,3 +1,4 @@
+try { await import('file:///C:/GamesProjects/_lock/asc-vakt.mjs'); } catch { /* gemensam spärr för Apples timkvot, se APPSTORE-AUTOMATION.md */ }
 // Dino Zoo Tycoon (Dino Zoo Tycoon) i App Store Connect via App Store Connect API – kopierad från
 // mobilfabriken/app/tools/asc-app.mjs 2026-12-13 och anpassad: en app, liggande skärmbilder iPhone 6,9" + 6,5" + iPad 13",
 // kategori Games → Simulation, Casual. Texterna läses ur app/appstore-en.md (en-US, huvudspråk) och app/appstore.md (sv).
@@ -178,7 +179,7 @@ async function version() {
 // ---------- skärmbilder ----------
 const BILDSET = [
   { typ: 'APP_IPHONE_67', prefix: 'iphone69-', mått: [2868, 1320] },   // 6,9"
-  { typ: 'APP_IPHONE_65', prefix: 'iphone65-', mått: [2688, 1242] },   // 6,5"
+  { typ: 'APP_IPHONE_65', prefix: 'iphone65-', mått: [2688, 1242], bort: true },   // 6,5"
   { typ: 'APP_IPAD_PRO_3GEN_129', prefix: 'ipad-', mått: [2752, 2064] },   // 13" (bygget har UIDeviceFamily 1,2)
 ];
 async function laddaUppBild(setId, fil) {
@@ -216,6 +217,12 @@ async function bilder() {
 async function bilderFor(sv, mapp) {
   const sets = await alla(`/v1/appStoreVersionLocalizations/${sv.id}/appScreenshotSets`);
   for (const B of BILDSET) {
+    // Carl 23 dec 2026: bara 6,9"-bilderna laddas upp, Apple skalar ner dem. Gamla 6,5"-bilder tas bort så att gammal grafik inte ligger kvar
+    if (B.bort && fs.readdirSync(mapp).some((f) => f.startsWith('iphone69-'))) {
+      const g65 = sets.find((s) => s.attributes.screenshotDisplayType === B.typ);
+      if (g65) { await call('DELETE', `/v1/appScreenshotSets/${g65.id}`); console.log(`✓ ${B.typ}: borttagna, Apple skalar ner 6,9"-bilderna`); }
+      continue;
+    }
     const filer = fs.readdirSync(mapp).filter((f) => f.startsWith(B.prefix) && f.endsWith('.png')).sort((a, b) => +a.match(/-(\d+)\.png$/)[1] - +b.match(/-(\d+)\.png$/)[1]).slice(0, 10);
     if (!filer.length) { console.log(`✗ inga ${B.prefix}*.png i ${mapp} – kör node tools/storebilder.mjs`); continue; }
     for (const f of filer) { const b = fs.readFileSync(path.join(mapp, f)); const w = b.readUInt32BE(16), h = b.readUInt32BE(20); if (w !== B.mått[0] || h !== B.mått[1]) throw new Error(`${f} är ${w}×${h}, ${B.typ} vill ha ${B.mått.join('×')}`); }

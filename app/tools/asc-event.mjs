@@ -1,3 +1,4 @@
+try { await import('file:///C:/GamesProjects/_lock/asc-vakt.mjs'); } catch { /* gemensam spärr för Apples timkvot, se APPSTORE-AUTOMATION.md */ }
 // In-App Events för Dino Zoo Tycoon: «Vinterparken» (vinter) och «Vulkanveckan» (vulkan, rapport 2 r2s2/r2p6).
 // Händelsen väljs med det andra ordet (standard vinter):
 // In-App Event «Vinterparken» för Dino Zoo Tycoon i App Store Connect (rapportens del 38 / p6), via App Store Connect API.
