@@ -40,6 +40,8 @@ export function newSave() {
 export function fixSave(s) {
   s.litter ||= []; s.seen ||= {}; s.dietKnown ||= {}; s.dietWrong ||= {}; s.stats ||= {};
   s.daily ||= { last: null, idx: 0, streak: 0 };
+  // kiosknivåerna blev billigare 24 dec 2026: äldre kiosker får det de verkligen kostade noterat, så att rivningen ger lika mycket tillbaka som förut
+  for (const o of s.objs || []) if (o.lagt == null && (o.lvl || 1) > 1 && BUILD[o.k]?.sell) { o.lagt = 0; for (let l = 1; l < o.lvl; l++) o.lagt += gammalNiva(o.k, l); }
   rebuild(s);
   return s;
 }
@@ -76,8 +78,11 @@ export function dinoName(sp) {
   return pick(N);
 }
 
-// kioskernas nivåer: 1–3 som förut, 4–25 kom i balansrundan 22 dec 2026 så att mynten har något att gå till hela vägen
-export const KIOSK_MAX = 25;
+// kioskernas nivåer: 1–3 som förut, 4–25 kom i balansrundan 22 dec 2026 så att mynten har något att gå till hela vägen.
+// 24 dec 2026: 26–60, och från nivå 13 blir varje nivå 5 % dyrare i stället för 22 %, så att det finns något att köpa även efter dag 26
+export const KIOSK_MAX = 60;
+const kioskNiva = (k, l, v) => (l < 3 ? Math.round(BUILD[k].cost * (l === 1 ? 1.5 : 3)) : Math.round((BUILD[k].cost * 3 * v) / 50) * 50);
+const gammalNiva = (k, l) => kioskNiva(k, l, Math.pow(1.22, l - 2));
 const kioskPris = (k, lvl) => BUILD[k].price * (1 + 0.25 * Math.min(2, lvl - 1)) + Math.max(1, Math.round(BUILD[k].price * 0.08)) * Math.max(0, lvl - 3);
 export const kioskSteg = (k, lvl) => Math.round((kioskPris(k, lvl + 1) / kioskPris(k, lvl) - 1) * 100);   // så många procent höjer nästa nivå priset
 const kioskKo = (lvl) => 4 + 2 * Math.min(2, lvl - 1) + Math.max(0, lvl - 3);
@@ -121,9 +126,9 @@ export function makeSim(s, hooks = {}) {
   sim.shopPrice = shopPrice;
   sim.intakt = intakt;
   function shopInk(o, n) { o.ink ||= { idag: 0, kidag: 0, igar: 0, kigar: 0 }; o.ink.idag += n; o.ink.kidag++; }
-  sim.shopUpCost = (o) => { const l = o.lvl || 1; return l >= KIOSK_MAX ? 0 : l < 3 ? Math.round(BUILD[o.k].cost * (l === 1 ? 1.5 : 3)) : Math.round(BUILD[o.k].cost * 3 * Math.pow(1.22, l - 2) / 50) * 50; };
+  sim.shopUpCost = (o) => { const l = o.lvl || 1; return l >= KIOSK_MAX ? 0 : kioskNiva(o.k, l, Math.pow(1.22, Math.min(l, 12) - 2) * Math.pow(1.05, Math.max(0, l - 12))); };
   // rivning ger 40 % tillbaka, även av det som lagts på kioskens nivåer
-  sim.rivPengar = (o) => { let n = BUILD[o.k].cost || 0; if (BUILD[o.k].sell) for (let l = 1; l < (o.lvl || 1); l++) n += sim.shopUpCost({ k: o.k, lvl: l }); return Math.round(n * 0.4); };
+  sim.rivPengar = (o) => Math.round(((BUILD[o.k].cost || 0) + (o.lagt || 0)) * 0.4);
   function spend(n) { if (s.cash < n) return false; s.cash -= n; s.stats.costDay += n; return true; }
   function addXp(n) {
     if (s.lvl >= MAX_LEVEL) return;
@@ -1098,7 +1103,7 @@ export function makeSim(s, hooks = {}) {
       const o = s.objs.find((q) => q.id === id); if (!o || !BUILD[o.k]?.sell || (o.lvl || 1) >= KIOSK_MAX) return { ok: false };
       const c = sim.shopUpCost(o);
       if (!spend(c)) return { ok: false, why: ['Not enough coins', 'För lite mynt'], money: true };
-      o.lvl = (o.lvl || 1) + 1; sound('place'); s.stats.built = (s.stats.built || 0) + 1; addXp(10); emit('shopUp', o); return { ok: true, lvl: o.lvl };
+      o.lvl = (o.lvl || 1) + 1; o.lagt = (o.lagt || 0) + c; sound('place'); s.stats.built = (s.stats.built || 0) + 1; addXp(10); emit('shopUp', o); return { ok: true, lvl: o.lvl };
     },
     entry(v) { s.entry = Math.max(0, Math.min(99, Math.round(v))); return { ok: true }; },
     buyEgg(kind) {

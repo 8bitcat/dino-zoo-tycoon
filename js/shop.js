@@ -12,7 +12,7 @@ export const canBuy = () => !!plug() || TEST;
 const prices = {}, belopp = {};                         // priset som text och som tal + valuta (till statistiken)
 const S8 = (f, ...a) => { try { window.stats8?.[f]?.(...a); } catch { /* ingen statistik */ } };
 let kopPagar = false;                                    // ett köp via buy() pågår (statistiken räknar det där)
-export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
+export const priceText = (k) => prices[k] || (plug() ? '...' : PRODUCTS[k].usd);   // kopkollen: inget pris förrän App Store har svarat
 // vad bärnsten motsvarar i pengar, räknat på det minsta köpet i spelarens egen valuta. Tomt om priset inte går att läsa.
 export function amberIPengar(n) {
   const t = priceText('amber1'), m = t.match(/\d[\d.,\s\u00a0\u202f]*\d|\d/);
@@ -83,7 +83,7 @@ export function startShop(onBought) {
   const NP = plug();
   if (!NP) return;
   try { NP.addListener?.('transactionUpdated', (tx) => { const k = book(tx); if (k) { if (!kopPagar) kopt(k, 'senare'); onBought?.(k); } }); } catch { /* ok */ }
-  NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp' })
+  NP.getProducts({ productIdentifiers: Object.keys(PRODUCTS).map((k) => PFX + k), productType: 'inapp', vantaTills: true })
     .then((r) => { for (const pr of r?.products || []) { const k = String(pr.identifier || pr.productIdentifier || '').slice(PFX.length); if (PRODUCTS[k] && pr.priceString) { prices[k] = pr.priceString; if (typeof pr.price === 'number') belopp[k] = [pr.price, pr.currencyCode]; } } prisKlar = Object.keys(prices).length > 0; onBought?.(null); })
     .catch(() => {});
   setTimeout(() => { restore(true).then((n) => { if (n > 0) onBought?.(null); }).catch(() => {}); }, 3000);

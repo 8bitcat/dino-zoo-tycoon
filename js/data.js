@@ -213,7 +213,8 @@ export const RESEARCH = [
 // ---------- parknivåer ----------
 // xp till nästa nivå. Nivån höjer också hur många gäster som kommer och hur mycket mark som går att köpa.
 export const MAX_LEVEL = 25;
-export const xpFor = (lvl) => Math.round(60 * Math.pow(lvl, 1.55));
+// nivå 12–18 kräver mindre än förut (24 dec 2026): annars gick det två dagar mellan nivåerna runt dag 14 utan något nytt. Aldrig mer än förut.
+export const xpFor = (lvl) => Math.round(lvl > 11 && lvl < 19 ? 2466 + 235 * (lvl - 11) : 60 * Math.pow(lvl, 1.55));
 // vad varje nivå låser upp (visas i «Nästa mål» och i progressionen)
 export function unlocksAt(lvl) {
   const out = [];
